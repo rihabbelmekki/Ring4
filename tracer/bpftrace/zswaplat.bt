@@ -1,0 +1,84 @@
+#!/usr/bin/env bpftrace
+/*
+ * zswaplat.bt - per-cgroup zswap compress/decompress latency (Linux v7.1)
+ *
+ * Run as root; Ctrl-C prints the result maps. The first key of every result
+ * map is the cgroup id of the page owner (`stat -c %i /sys/fs/cgroup/<cgroup>`).
+ *
+ *   @comp_ns[cg, self]    compress latency (ns); self=1 if a task of the owner did the work
+ *   @comp_pages[cg]       pages compressed (zswpout)
+ *   @comp_bytes[cg]       compressed bytes
+ *   @comp_fail[cg]        pages rejected
+ *   @comp_by[cg, comm]    task that compressed
+ *   @decomp_ns[cg, wb]    decompress latency (ns); wb=0 swap-in (zswpin), wb=1 writeback (zswpwb)
+ *   @decomp_by[cg, comm]  task that decompressed
+ */
+
+/* The owner is the objcg of the page, not the current task. */
+fentry:vmlinux:zswap_store_page
+{
+	@own[tid] = args.objcg->memcg->css.cgroup->kn->id;
+}
+
+fexit:vmlinux:zswap_store_page
+{
+	delete(@own, tid);
+}
+
+fentry:vmlinux:zswap_compress
+{
+	@c0[tid] = nsecs;
+}
+
+fexit:vmlinux:zswap_compress
+/@c0[tid]/
+{
+	$cg = @own[tid];
+	$self = (cgroup == $cg);
+	@comp_ns[$cg, $self] = hist(nsecs - @c0[tid]);
+	if (retval) {
+		@comp_pages[$cg] = count();
+		@comp_bytes[$cg] = sum(args.entry->length);
+	} else {
+		@comp_fail[$cg] = count();
+	}
+	@comp_by[$cg, comm] = count();
+	delete(@c0, tid);
+}
+
+/* A decompression inside zswap_writeback_entry() is a writeback, not a swap-in. */
+fentry:vmlinux:zswap_writeback_entry
+{
+	@wb[tid] = 1;
+}
+
+fexit:vmlinux:zswap_writeback_entry
+{
+	delete(@wb, tid);
+}
+
+fentry:vmlinux:zswap_decompress
+{
+	@d0[tid] = nsecs;
+	@dcg[tid] = args.entry->objcg->memcg->css.cgroup->kn->id;
+}
+
+fexit:vmlinux:zswap_decompress
+/@d0[tid]/
+{
+	$cg = @dcg[tid];
+	@decomp_ns[$cg, @wb[tid]] = hist(nsecs - @d0[tid]);
+	@decomp_by[$cg, comm] = count();
+	delete(@d0, tid);
+	delete(@dcg, tid);
+}
+
+/* Do not print the helper maps. */
+END
+{
+	clear(@own);
+	clear(@c0);
+	clear(@wb);
+	clear(@d0);
+	clear(@dcg);
+}
