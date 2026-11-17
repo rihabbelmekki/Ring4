@@ -2,9 +2,10 @@
  * pageout_test.c - makes the kernel compress, then decompress, a known number
  * of pages, to validate the tracer.
  *
- * Run: ./pageout_test [pages] [high|medium|low]
+ * Run: ./pageout_test [pages] [high|medium|low] [hold]
  *   pages  default 25600 (100 MiB)
  *   mode   data compressibility, default high
+ *   hold   do not page out; wait for another process to reclaim the pages
  */
 #define _GNU_SOURCE            /* for MADV_PAGEOUT in <sys/mman.h> */
 #include <stdint.h>
@@ -50,6 +51,7 @@ int main(int argc, char **argv)
 {
 	size_t n = argc > 1 ? strtoul(argv[1], NULL, 0) : 25600;
 	const char *name = argc > 2 ? argv[2] : "high";
+	int hold = argc > 3 && !strcmp(argv[3], "hold");
 
 	if (!strcmp(name, "high"))
 		fill_mode = HIGH;
@@ -58,7 +60,7 @@ int main(int argc, char **argv)
 	else if (!strcmp(name, "low"))
 		fill_mode = LOW;
 	else {
-		fprintf(stderr, "usage: %s [pages] [high|medium|low]\n", argv[0]);
+		fprintf(stderr, "usage: %s [pages] [high|medium|low] [hold]\n", argv[0]);
 		return 1;
 	}
 
@@ -78,10 +80,15 @@ int main(int argc, char **argv)
 	for (size_t i = 0; i < n; i++)
 		fill_page(buf + i * page_size, i);
 
-	/* Swap the pages out now: zswap compresses them. */
-	if (madvise(buf, len, MADV_PAGEOUT))
-		perror("madvise(MADV_PAGEOUT)");
-	printf("%zu pages (%s) paged out. Press Enter to read them back.\n", n, name);
+	/* Swap the pages out now (zswap compresses them), unless another
+	 * process is going to reclaim them. */
+	if (hold) {
+		printf("%zu pages (%s) resident. Reclaim them, then press Enter.\n", n, name);
+	} else {
+		if (madvise(buf, len, MADV_PAGEOUT))
+			perror("madvise(MADV_PAGEOUT)");
+		printf("%zu pages (%s) paged out. Press Enter to read them back.\n", n, name);
+	}
 	getchar();
 
 	/* Reading one byte per page decompresses each page. */
