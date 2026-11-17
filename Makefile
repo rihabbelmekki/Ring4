@@ -11,6 +11,11 @@ all: $(TEST)
 $(TEST): $(TEST).c
 	$(CC) $(CFLAGS) -o $@ $<
 
+# Runs pageout_test under the tracer and prints the kernel's counters next to
+# the tracer's output. Needs root. `make run MODE=self` runs one scenario.
+run: $(TEST)
+	sudo bash tracer/tests/run_pageout.sh $(MODE)
+
 # Needs root. Ctrl-C stops the tracer and prints the result maps.
 trace:
 	sudo bpftrace tracer/bpftrace/zswaplat.bt

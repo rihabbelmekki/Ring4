@@ -89,6 +89,7 @@ int main(int argc, char **argv)
 			perror("madvise(MADV_PAGEOUT)");
 		printf("%zu pages (%s) paged out. Press Enter to read them back.\n", n, name);
 	}
+	fflush(stdout);
 	getchar();
 
 	/* Reading one byte per page decompresses each page. */
