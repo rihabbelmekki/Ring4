@@ -2,6 +2,17 @@ CC         ?= gcc
 CFLAGS     ?= -O2 -Wall -Wextra
 KERNEL_SRC ?= $(HOME)/linux
 
+# The lab gives one option file per architecture (x86_64, or ARM64 for Apple
+# Silicon VMs). Override with `make config MACHINE=aarch64` if needed.
+MACHINE ?= $(shell uname -m)
+ifneq (,$(filter aarch64 arm64,$(MACHINE)))
+DEFCONFIG   := defconfig
+BASE_CONFIG := env/base-arm64.config
+else
+DEFCONFIG   := x86_64_defconfig
+BASE_CONFIG := env/base.config
+endif
+
 TEST := tracer/tests/pageout_test
 
 .PHONY: all trace config kernel clean
@@ -20,11 +31,13 @@ run: $(TEST)
 trace:
 	sudo bpftrace tracer/bpftrace/zswaplat.bt
 
-# Rebuild $(KERNEL_SRC)/.config from scratch: the x86_64 defaults, then
-# base.config (course VM), then ring4.config (this project). Overwrites .config.
+# Rebuild $(KERNEL_SRC)/.config from scratch: the architecture's defaults,
+# then the lab's options (base.config, or base-arm64.config on ARM), then
+# ring4.config (this project). Overwrites .config. olddefconfig drops options
+# the architecture does not support, so the last line warns about missing ones.
 config:
-	$(MAKE) -C $(KERNEL_SRC) x86_64_defconfig
-	cd $(KERNEL_SRC) && scripts/kconfig/merge_config.sh -m .config $(CURDIR)/env/base.config $(CURDIR)/env/ring4.config
+	$(MAKE) -C $(KERNEL_SRC) $(DEFCONFIG)
+	cd $(KERNEL_SRC) && scripts/kconfig/merge_config.sh -m .config $(CURDIR)/$(BASE_CONFIG) $(CURDIR)/env/ring4.config
 	$(MAKE) -C $(KERNEL_SRC) olddefconfig
 
 # `make kernel` creates .config only if it is missing; `make config` redoes it.
