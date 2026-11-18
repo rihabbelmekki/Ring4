@@ -23,7 +23,7 @@ $(TEST): $(TEST).c
 	$(CC) $(CFLAGS) -o $@ $<
 
 # Runs pageout_test under the tracer and prints the kernel's counters next to
-# the tracer's output. Needs root. `make run MODE=self` runs one scenario.
+# the tracer's output. Needs root. `make run MODE=self` (or external, writeback) runs one.
 run: $(TEST)
 	sudo bash tracer/tests/run_pageout.sh $(MODE)
 

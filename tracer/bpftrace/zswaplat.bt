@@ -11,6 +11,7 @@
  *   @comp_fail[cg]        pages rejected
  *   @comp_by[cg, comm]    task that compressed
  *   @decomp_ns[cg, wb]    decompress latency (ns); wb=0 swap-in (zswpin), wb=1 writeback (zswpwb)
+ *   @decomp_n[cg, wb]     decompressions: wb=0 equals zswpin, wb=1 equals zswpwb
  *   @decomp_by[cg, comm]  task that decompressed
  */
 
@@ -68,6 +69,7 @@ fexit:vmlinux:zswap_decompress
 {
 	$cg = @dcg[tid];
 	@decomp_ns[$cg, @wb[tid]] = hist(nsecs - @d0[tid]);
+	@decomp_n[$cg, @wb[tid]] = count();
 	@decomp_by[$cg, comm] = count();
 	delete(@d0, tid);
 	delete(@dcg, tid);
