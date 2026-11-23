@@ -25,7 +25,7 @@ def write_memory_high(cgroup_path, limit):
     path.write_text(str(limit))
 
 
-def decide(pressure, current_limit, usage, args):
+def decide(pressure, current_limit, usage, args, swap_rate=None):
     """Compute the next memory.high limit."""
 
     step = args.step * MIB
@@ -33,10 +33,14 @@ def decide(pressure, current_limit, usage, args):
     min_high = args.min_high * MIB
     max_high = args.max_high * MIB
 
-    if pressure > args.psi_high:
+    if pressure > args.psi_high or (
+        swap_rate is not None and swap_rate > args.swap_high
+    ):
         new_limit = min(current_limit + step, max_high)
 
-    elif pressure < args.psi_low:
+    elif pressure < args.psi_low and (
+        swap_rate is not None and swap_rate < args.swap_low
+    ):
         safe_floor = max(min_high, usage + margin)
         new_limit = max(current_limit - step, safe_floor)
         new_limit = min(new_limit, current_limit)
@@ -63,6 +67,9 @@ def main():
 
     parser.add_argument("--psi-low", type=float, default=1.0)
     parser.add_argument("--psi-high", type=float, default=5.0)
+
+    parser.add_argument("--swap-low", type=float, default=50)
+    parser.add_argument("--swap-high", type=float, default=500)
 
     parser.add_argument("--step", type=int, default=64)
     parser.add_argument("--margin", type=int, default=64)
@@ -93,6 +100,9 @@ def main():
     if args.step <= 0 or args.margin < 0:
         parser.error("Invalid step or margin")
 
+    if not 0 <= args.swap_low < args.swap_high:
+        parser.error("Invalid swap thresholds")
+
     current_limit = read_memory_high(cgroup)
 
     if current_limit is None:
@@ -117,6 +127,10 @@ def main():
     print(f"Cgroup: {cgroup}")
     print(f"Initial limit: {current_limit / MIB:.1f} MiB")
 
+    previous_swapin = None
+    previous_swapout = None
+    previous_time = None
+
     with output.open("w", newline="") as file:
         writer = csv.writer(file)
 
@@ -127,6 +141,9 @@ def main():
             "psi_full_avg10",
             "memory_current_mib",
             "swap_current_mib",
+            "swapin_pages_per_sec",
+            "swapout_pages_per_sec",
+            "swap_activity_pages_per_sec",
             "zswap_mib",
             "zswpin",
             "zswpout",
@@ -146,6 +163,42 @@ def main():
                 swap = read_swap_current(cgroup)
                 stat = read_memory_stat(cgroup)
 
+                now = time.monotonic()
+                swapin = stat.get("pswpin")
+                swapout = stat.get("pswpout")
+
+                swapin_rate = None
+                swapout_rate = None
+                swap_rate = None
+
+                if (
+                    previous_time is not None
+                    and swapin is not None
+                    and swapout is not None
+                    and previous_swapin is not None
+                    and previous_swapout is not None
+                ):
+                    elapsed = now - previous_time
+
+                    if (
+                        elapsed > 0
+                        and swapin >= previous_swapin
+                        and swapout >= previous_swapout
+                    ):
+                        swapin_rate = (
+                            swapin - previous_swapin
+                        ) / elapsed
+
+                        swapout_rate = (
+                            swapout - previous_swapout
+                        ) / elapsed
+
+                        swap_rate = swapin_rate + swapout_rate
+
+                previous_swapin = swapin
+                previous_swapout = swapout
+                previous_time = now
+
                 pressure = psi["some"]["avg10"]
                 full_pressure = psi["full"]["avg10"]
 
@@ -163,7 +216,7 @@ def main():
                     raise RuntimeError("Limit outside configured bounds")
 
                 action, new_limit = decide(
-                    pressure, old_limit, usage, args
+                    pressure, old_limit, usage, args, swap_rate
                 )
 
                 if args.apply and new_limit != old_limit:
@@ -181,6 +234,7 @@ def main():
                     f"PSI={pressure:.2f}% | "
                     f"RAM={usage / MIB:.1f} MiB | "
                     f"Swap={swap / MIB:.1f} MiB | "
+                    f"Swap rate={swap_rate if swap_rate is not None else 'N/A'} pages/s | "
                     f"{action}: "
                     f"{old_limit / MIB:.1f} -> "
                     f"{new_limit / MIB:.1f} MiB | "
@@ -195,6 +249,12 @@ def main():
                     full_pressure,
                     round(usage / MIB, 2),
                     round(swap / MIB, 2),
+                    round(swapin_rate, 2)
+                        if swapin_rate is not None else "",
+                    round(swapout_rate, 2)
+                        if swapout_rate is not None else "",
+                    round(swap_rate, 2)
+                        if swap_rate is not None else "",
                     round(stat["zswap"] / MIB, 2)
                         if "zswap" in stat else "",
                     stat.get("zswpin", ""),
