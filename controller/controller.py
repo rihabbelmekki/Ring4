@@ -4,19 +4,14 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from metrics import read_psi, read_memory_current
+from metrics import (
+    read_psi,
+    read_memory_current,
+    read_swap_current,
+    read_memory_stat,
+)
 
 MIB = 1024 ** 2
-
-# Initial experimental parameters
-MIN_HIGH = 128 * MIB
-MAX_HIGH = 1024 * MIB
-STEP = 64 * MIB
-
-PSI_LOW = 1.0
-PSI_HIGH = 5.0
-
-CSV_FILE = Path("controller/decisions.csv")
 
 
 def read_memory_high(cgroup_path):
@@ -24,25 +19,36 @@ def read_memory_high(cgroup_path):
     return None if value == "max" else int(value)
 
 
-def decide(psi_some, current_limit, memory_usage):
-    """Propose a new memory.high limit without applying it."""
+def write_memory_high(cgroup_path, limit):
+    """Apply a new memory.high limit."""
+    path = Path(cgroup_path) / "memory.high"
+    path.write_text(str(limit))
 
-    if psi_some > PSI_HIGH:
-        new_limit = min(current_limit + STEP, MAX_HIGH)
-        action = "increase"
 
-    elif psi_some < PSI_LOW:
-        # Avoid proposing a limit below current usage plus a margin.
-        safe_floor = max(MIN_HIGH, memory_usage + 64 * MIB)
-        new_limit = max(current_limit - STEP, safe_floor)
+def decide(pressure, current_limit, usage, args):
+    """Compute the next memory.high limit."""
+
+    step = args.step * MIB
+    margin = args.margin * MIB
+    min_high = args.min_high * MIB
+    max_high = args.max_high * MIB
+
+    if pressure > args.psi_high:
+        new_limit = min(current_limit + step, max_high)
+
+    elif pressure < args.psi_low:
+        safe_floor = max(min_high, usage + margin)
+        new_limit = max(current_limit - step, safe_floor)
         new_limit = min(new_limit, current_limit)
-        action = "decrease" if new_limit < current_limit else "hold"
 
     else:
         new_limit = current_limit
-        action = "hold"
 
-    if new_limit == current_limit:
+    if new_limit > current_limit:
+        action = "increase"
+    elif new_limit < current_limit:
+        action = "decrease"
+    else:
         action = "hold"
 
     return action, new_limit
@@ -50,72 +56,167 @@ def decide(psi_some, current_limit, memory_usage):
 
 def main():
     parser = argparse.ArgumentParser()
+
     parser.add_argument("--cgroup", required=True)
     parser.add_argument("--iterations", type=int, default=10)
+    parser.add_argument("--apply", action="store_true")
+
+    parser.add_argument("--psi-low", type=float, default=1.0)
+    parser.add_argument("--psi-high", type=float, default=5.0)
+
+    parser.add_argument("--step", type=int, default=64)
+    parser.add_argument("--margin", type=int, default=64)
+    parser.add_argument("--min-high", type=int, default=128)
+    parser.add_argument("--max-high", type=int, default=1024)
+    parser.add_argument("--interval", type=float, default=2.0)
+
+    parser.add_argument(
+        "--output",
+        default="controller/decisions.csv"
+    )
+
     args = parser.parse_args()
-
-    cgroup = Path(args.cgroup)
-
-    if args.iterations < 1:
-        parser.error("--iterations must be positive")
+    cgroup = Path(args.cgroup).resolve()
 
     if not cgroup.is_dir():
-        parser.error(f"Cgroup does not exist: {cgroup}")
+        parser.error("Cgroup does not exist")
+
+    if args.iterations < 1 or args.interval <= 0:
+        parser.error("Invalid iterations or interval")
+
+    if not 0 <= args.psi_low < args.psi_high <= 100:
+        parser.error("Invalid PSI thresholds")
+
+    if not 0 < args.min_high <= args.max_high:
+        parser.error("Invalid memory bounds")
+
+    if args.step <= 0 or args.margin < 0:
+        parser.error("Invalid step or margin")
 
     current_limit = read_memory_high(cgroup)
 
     if current_limit is None:
-        parser.error("This prototype requires a finite memory.high")
+        parser.error("A finite memory.high is required")
 
-    # Simulation state: never write to memory.high.
+    if not args.min_high * MIB <= current_limit <= args.max_high * MIB:
+        parser.error("Initial limit is outside configured bounds")
+
+    max_value = (cgroup / "memory.max").read_text().strip()
+
+    if max_value != "max":
+        if args.max_high * MIB > int(max_value):
+            parser.error("Set --max-high at or below memory.max")
+
     simulated_limit = current_limit
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
 
-    CSV_FILE.parent.mkdir(parents=True, exist_ok=True)
+    mode = "ACTIVE" if args.apply else "DRY-RUN"
 
-    with CSV_FILE.open("w", newline="") as file:
+    print(f"P3 Controller started ({mode})")
+    print(f"Cgroup: {cgroup}")
+    print(f"Initial limit: {current_limit / MIB:.1f} MiB")
+
+    with output.open("w", newline="") as file:
         writer = csv.writer(file)
+
         writer.writerow([
-            "timestamp", "psi_some_avg10",
-            "memory_current_mib", "old_limit_mib",
-            "action", "proposed_limit_mib"
+            "timestamp",
+            "mode",
+            "psi_some_avg10",
+            "psi_full_avg10",
+            "memory_current_mib",
+            "swap_current_mib",
+            "zswap_mib",
+            "zswpin",
+            "zswpout",
+            "zswpwb",
+            "actual_limit_mib",
+            "old_limit_mib",
+            "action",
+            "proposed_limit_mib",
+            "resulting_actual_limit_mib",
         ])
 
-        print("P3 Controller started (DRY-RUN)")
-        print(f"Cgroup: {cgroup}")
-        print(f"Actual memory.high: {current_limit / MIB:.0f} MiB")
-
         for i in range(args.iterations):
-            psi = read_psi(cgroup)
-            usage = read_memory_current(cgroup)
-            pressure = psi["some"]["avg10"]
 
-            action, new_limit = decide(
-                pressure, simulated_limit, usage
-            )
+            try:
+                psi = read_psi(cgroup)
+                usage = read_memory_current(cgroup)
+                swap = read_swap_current(cgroup)
+                stat = read_memory_stat(cgroup)
 
-            print(
-                f"[{i + 1}] PSI={pressure:.2f}% | "
-                f"Memory={usage / MIB:.1f} MiB | "
-                f"Simulated limit={simulated_limit / MIB:.0f} MiB | "
-                f"{action} -> {new_limit / MIB:.0f} MiB"
-            )
+                pressure = psi["some"]["avg10"]
+                full_pressure = psi["full"]["avg10"]
 
-            writer.writerow([
-                datetime.now(timezone.utc).isoformat(),
-                pressure,
-                round(usage / MIB, 2),
-                round(simulated_limit / MIB, 2),
-                action,
-                round(new_limit / MIB, 2)
-            ])
-            file.flush()
+                actual_limit = read_memory_high(cgroup)
 
-            simulated_limit = new_limit
+                if actual_limit is None:
+                    raise RuntimeError("memory.high became unlimited")
+
+                old_limit = (
+                    actual_limit if args.apply
+                    else simulated_limit
+                )
+
+                if not args.min_high * MIB <= old_limit <= args.max_high * MIB:
+                    raise RuntimeError("Limit outside configured bounds")
+
+                action, new_limit = decide(
+                    pressure, old_limit, usage, args
+                )
+
+                if args.apply and new_limit != old_limit:
+                    write_memory_high(cgroup, new_limit)
+
+                resulting_limit = read_memory_high(cgroup)
+
+                if resulting_limit is None:
+                    raise RuntimeError("memory.high became unlimited")
+
+                simulated_limit = new_limit
+
+                print(
+                    f"[{i + 1}] "
+                    f"PSI={pressure:.2f}% | "
+                    f"RAM={usage / MIB:.1f} MiB | "
+                    f"Swap={swap / MIB:.1f} MiB | "
+                    f"{action}: "
+                    f"{old_limit / MIB:.1f} -> "
+                    f"{new_limit / MIB:.1f} MiB | "
+                    f"Actual={resulting_limit / MIB:.1f} MiB",
+                    flush=True
+                )
+
+                writer.writerow([
+                    datetime.now(timezone.utc).isoformat(),
+                    mode,
+                    pressure,
+                    full_pressure,
+                    round(usage / MIB, 2),
+                    round(swap / MIB, 2),
+                    round(stat["zswap"] / MIB, 2)
+                        if "zswap" in stat else "",
+                    stat.get("zswpin", ""),
+                    stat.get("zswpout", ""),
+                    stat.get("zswpwb", ""),
+                    actual_limit / MIB,
+                    old_limit / MIB,
+                    action,
+                    new_limit / MIB,
+                    resulting_limit / MIB,
+                ])
+
+                file.flush()
+
+            except FileNotFoundError:
+                print("Cgroup disappeared. Stopping controller.")
+                break
 
             if i < args.iterations - 1:
-                time.sleep(2)
+                time.sleep(args.interval)
 
-    print(f"Decisions saved to {CSV_FILE}")
+    print(f"Decisions saved to {output}")
 
 
 if __name__ == "__main__":
