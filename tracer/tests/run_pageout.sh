@@ -2,13 +2,15 @@
 # run_pageout.sh - run pageout_test under the tracer and print the kernel's
 # counters next to the tracer's output for the test cgroup. Run as root.
 #
-#   run_pageout.sh [self|external]
+#   run_pageout.sh [self|external|writeback]
 #
-#   self      pageout_test pages its own memory out
-#   external  another process (tee) reclaims the test cgroup's memory
-#             through memory.reclaim
+#   self       pageout_test pages its own memory out
+#   external   another process (tee) reclaims the test cgroup's memory
+#              through memory.reclaim
+#   writeback  like self, with a tiny memory.zswap.max, so that zswap has to
+#              write entries to the disk swap device
 #
-# Without an argument, both run.
+# Without an argument, all three run.
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 BT=$ROOT/tracer/bpftrace/zswaplat.bt
@@ -16,10 +18,10 @@ TEST=$ROOT/tracer/tests/pageout_test
 CGROOT=${CGROOT:-/sys/fs/cgroup}
 PAGES=${PAGES:-25600}
 
-# kernel_stats CGROUP LABEL: the zswap lines of the cgroup's memory.stat
+# kernel_stats CGROUP LABEL: the zswap and swap lines of the cgroup's memory.stat
 kernel_stats() {
     echo "-- kernel, $2:"
-    grep -E '^(zswpout|zswpin|zswpwb|zswapped|zswap) ' "$1/memory.stat"
+    grep -E '^(zswpout|zswpin|zswpwb|zswapped|zswap|pswpout|pswpin) ' "$1/memory.stat"
 }
 
 # show_maps ID FILE: the tracer's maps for one cgroup, histograms included
@@ -87,6 +89,8 @@ run() {
     cg=$(new_cgroup "pageout-$$-$mode") || return 1
     id=$(stat -c %i "$cg")
     echo "== $mode (cgroup $id) =="
+    # A tiny pool limit makes zswap write older entries to the disk (writeback).
+    [ "$mode" = writeback ] && echo 10M > "$cg/memory.zswap.max"
 
     start_tracer "$out" || return 1
     if [ "$mode" = external ]; then
@@ -120,10 +124,10 @@ main() {
     WORK=$(mktemp -d)
     trap cleanup EXIT
 
-    case "${1:-both}" in
-    (self|external)    run "$1" ;;
-    (both)        run self; echo; run external ;;
-    (*)        echo "usage: $0 [self|external]"; exit 1 ;;
+    case "${1:-all}" in
+    (self|external|writeback)    run "$1" ;;
+    (all|both)    run self; echo; run external; echo; run writeback ;;
+    (*)        echo "usage: $0 [self|external|writeback]"; exit 1 ;;
     esac
 }
 
