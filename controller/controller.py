@@ -164,8 +164,8 @@ def main():
                 stat = read_memory_stat(cgroup)
 
                 now = time.monotonic()
-                swapin = stat.get("pswpin")
-                swapout = stat.get("pswpout")
+                swapin = stat.get("pswpin", 0) + stat.get("zswpin", 0)
+                swapout = stat.get("pswpout", 0) + stat.get("zswpout", 0)
 
                 swapin_rate = None
                 swapout_rate = None
