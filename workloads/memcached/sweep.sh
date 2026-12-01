@@ -30,7 +30,7 @@ for r in $(seq 1 "$REPEATS"); do
     for limit in $LIMITS; do
         echo "=== repeat $r/$REPEATS, limit $limit"
         log=$(mktemp)
-        if ! make -s memcached LIMIT="$limit" DATA_MB=100 DURATION=30 TRACE=0 > "$log" 2>&1; then tail -20 "$log"; exit 1; fi
+        if ! make -s memcached LIMIT="$limit" DATA_MB=100 DURATION=${DURATION:-30} TRACE=0 > "$log" 2>&1; then tail -20 "$log"; exit 1; fi
         rps=$(awk '/requests\/s/ { print $1 }' "$log")
         lat=$(sed -n 's/.*p50 \([0-9]*\), p95 \([0-9]*\), p99 \([0-9]*\),.*/\1,\2,\3/p' "$log")
         json=$(sed -n 's/^== saved: //p' "$log")
