@@ -1,1 +1,2 @@
 tracer/tests/pageout_test
+workloads/memcached_client

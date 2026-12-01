@@ -13,19 +13,27 @@ DEFCONFIG   := x86_64_defconfig
 BASE_CONFIG := env/base.config
 endif
 
-TEST := tracer/tests/pageout_test
+TEST   := tracer/tests/pageout_test
+CLIENT := workloads/memcached_client
 
-.PHONY: all trace config kernel clean
+.PHONY: all trace memcached config kernel clean
 
-all: $(TEST)
+all: $(TEST) $(CLIENT)
 
-$(TEST): $(TEST).c
-	$(CC) $(CFLAGS) -o $@ $<
+$(CLIENT): LDLIBS += -pthread -lm
+
+$(TEST) $(CLIENT): %: %.c
+	$(CC) $(CFLAGS) -o $@ $< $(LDLIBS)
 
 # Runs pageout_test under the tracer and prints the kernel's counters next to
 # the tracer's output. Needs root. `make run MODE=self` (or external, writeback) runs one.
 run: $(TEST)
 	sudo bash tracer/tests/run_pageout.sh $(MODE)
+
+# Runs memcached in its own cgroup with the client. No root. The settings are at
+# the top of the script, for example `make memcached LIMIT=20M`.
+memcached: $(CLIENT)
+	bash workloads/run_memcached.sh
 
 # Needs root. Ctrl-C stops the tracer and prints the result maps.
 trace:
@@ -52,4 +60,4 @@ kernel: $(KERNEL_SRC)/.config
 	$(MAKE) -C $(KERNEL_SRC) CFLAGS_zswap.o=-fno-inline-functions-called-once -j$(shell nproc)
 
 clean:
-	rm -f $(TEST)
+	rm -f $(TEST) $(CLIENT)
