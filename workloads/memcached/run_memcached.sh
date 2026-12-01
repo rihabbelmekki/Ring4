@@ -1,7 +1,8 @@
 #!/bin/bash
 # run_memcached.sh - start memcached in its own cgroup, fill it, send requests
 # to it, and print the results with the memory numbers of the cgroup. No root
-# needed: the user's systemd creates the cgroup. The client runs outside it.
+# needed without TRACE=1: the user's systemd creates the cgroup. The client runs
+# outside it.
 #
 # Each run is also saved in runs/memcached/<date>_<time>.json. Git ignores
 # runs/: copy the runs used in the report to results/memcached/.
@@ -21,6 +22,8 @@
 #                   client -k -v -m (default 30 200 high)
 #   CLIENT_THREADS SET_PERCENT SKEW DURATION
 #                   client -t -w -z -d (default 1 0 0.99 10)
+#   TRACE           1: also run the zswap tracer, with sudo (default 0). It makes
+#                   one recording for fill and settling, and one for run
 
 LIMIT=${LIMIT:-infinity}
 ITEM_MB=${ITEM_MB:-1024}
@@ -51,11 +54,14 @@ CLIENT_THREADS=${CLIENT_THREADS:-1}
 SET_PERCENT=${SET_PERCENT:-0}
 SKEW=${SKEW:-0.99}
 DURATION=${DURATION:-10}
+TRACE=${TRACE:-0}
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 CLIENT=$ROOT/workloads/memcached/memcached_client
+BT=$ROOT/tracer/bpftrace/zswaplat.bt
 PORT=11211
 UNIT=memcached-$$.service
+TRACER_UNIT=    # set while the tracer runs
 WORK=$(mktemp -d)
 OUTPUT=$ROOT/runs/memcached/$(date +%Y-%m-%d_%H%M%S).json
 DATA=(-p "$PORT" -n "$KEYS" -k "$KEY_SIZE" -v "$VALUE_SIZE" -m "$MODE")
@@ -63,6 +69,33 @@ DATA=(-p "$PORT" -n "$KEYS" -k "$KEY_SIZE" -v "$VALUE_SIZE" -m "$MODE")
 # port_open: is something listening on the port?
 port_open() {
     (exec 3<> "/dev/tcp/127.0.0.1/$PORT") 2> /dev/null
+}
+
+# start_tracer NAME: record to $WORK/trace_NAME.json, wait until it is ready.
+# The tracer runs as a system service, so that stopping the service sends it
+# SIGINT (like Ctrl-C) and waits until it has written its results.
+start_tracer() {
+    local out=$WORK/trace_$1.json err=$WORK/trace_$1.err i
+    [ "$TRACE" = 1 ] || return 0
+    : > "$out"
+    : > "$err"
+    TRACER_UNIT=zswaplat-$$-$1.service
+    sudo systemd-run --quiet --collect --unit="$TRACER_UNIT" -p KillSignal=SIGINT \
+        -p StandardOutput=file:"$out" -p StandardError=file:"$err" \
+        bpftrace -f json "$BT" || return 1
+    for i in $(seq 100); do
+        grep -q attached_probes "$out" && return 0
+        sleep 0.2
+    done
+    echo "the tracer did not attach:"
+    cat "$out" "$err"
+    return 1
+}
+
+stop_tracer() {
+    [ -n "$TRACER_UNIT" ] || return 0
+    sudo systemctl stop "$TRACER_UNIT"
+    TRACER_UNIT=
 }
 
 # save_memory NAME: copy the cgroup's files to $WORK/NAME, so that the printed
@@ -75,7 +108,8 @@ save_memory() {
     done
 }
 
-# The counters are cumulative: subtract "before_run" from "after_run".
+# The counters are cumulative: subtract "before_run" from "after_run". They
+# start at 0 with the cgroup, so "after_fill" covers fill and settling.
 show_memory() {
     echo "-- cgroup, $1:"
     echo "memory.current $(cat "$WORK/$1/memory.current")"
@@ -100,6 +134,7 @@ settle() {
 }
 
 cleanup() {
+    stop_tracer
     systemctl --user stop "$UNIT" 2> /dev/null
     rm -rf "$WORK"
 }
@@ -108,6 +143,10 @@ set -o pipefail    # a failed client must also fail behind tee
 
 [ -x "$CLIENT" ] || { echo "build the client first: make"; exit 1; }
 port_open && { echo "port $PORT is already in use"; exit 1; }
+if [ "$TRACE" = 1 ]; then
+    sudo -v || exit 1    # ask for the password before starting anything
+fi
+start_tracer fill || exit 1
 
 # Writeback is off, so no page of memcached goes to the disk.
 systemd-run --user --quiet --collect --unit="$UNIT" \
@@ -121,6 +160,8 @@ for i in $(seq 50); do
 done
 port_open || { echo "memcached did not start"; exit 1; }
 CG=/sys/fs/cgroup$(systemctl --user show -P ControlGroup "$UNIT")
+
+stat -c %i "$CG" > "$WORK/cgroup_id"
 
 echo "== $CG"
 cat "$CG/memory.high" > "$WORK/memory.high"
@@ -137,11 +178,15 @@ echo "hash table: 2^$HASHPOWER buckets"
 echo "== fill"
 taskset -c "$CLIENT_CPUS" "$CLIENT" fill "${DATA[@]}" | tee "$WORK/fill.txt" || exit 1
 settle
+save_memory after_fill
+stop_tracer
 
+start_tracer run || exit 1
 save_memory before_run
 taskset -c "$CLIENT_CPUS" "$CLIENT" run "${DATA[@]}" -t "$CLIENT_THREADS" \
     -w "$SET_PERCENT" -z "$SKEW" -d "$DURATION" > "$WORK/run.txt" || exit 1
 save_memory after_run
+stop_tracer
 memcstat --servers="127.0.0.1:$PORT" > "$WORK/memcstat.txt"
 
 show_memory before_run
@@ -152,6 +197,6 @@ echo "== memcached"
 grep -E '^[[:space:]]*(curr_items|evictions|hash_power_level|hash_is_expanding|get_hits|get_misses|cmd_set|bytes|limit_maxbytes|threads):' "$WORK/memcstat.txt"
 
 export ROOT ITEM_MB THREADS HASHPOWER SERVER_CPUS CLIENT_CPUS KEYS KEY_SIZE VALUE_SIZE \
-    PAIR_SIZE MODE CLIENT_THREADS SET_PERCENT SKEW DURATION
+    PAIR_SIZE MODE CLIENT_THREADS SET_PERCENT SKEW DURATION TRACE
 python3 "$ROOT/workloads/memcached/memcached_json.py" "$WORK" "$OUTPUT" || exit 1
 echo "== saved: $OUTPUT"

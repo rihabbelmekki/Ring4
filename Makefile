@@ -30,8 +30,9 @@ $(TEST) $(CLIENT): %: %.c
 run: $(TEST)
 	sudo bash tracer/tests/run_pageout.sh $(MODE)
 
-# Runs memcached in its own cgroup with the client. No root. The settings are at
-# the top of the script, for example `make memcached LIMIT=20M`.
+# Runs memcached in its own cgroup with the client. The settings are at the top
+# of the script, for example `make memcached LIMIT=20M`. No root, except for
+# TRACE=1, which also runs the tracer.
 memcached: $(CLIENT)
 	bash workloads/memcached/run_memcached.sh
 

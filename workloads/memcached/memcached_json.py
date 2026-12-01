@@ -70,6 +70,48 @@ def run_result(text):
     return result
 
 
+def trace_result(path, cgroup):
+    """The tracer's maps for one cgroup, without the cgroup id in the keys.
+
+    bpftrace writes one JSON object per line, for example
+    {"type": "map", "data": {"@decomp_n": {"22275,0": 25600}}}
+    """
+    result = {}
+    for line in path.read_text().splitlines():
+        if not line.startswith("{"):
+            continue
+        message = json.loads(line)
+        if message["type"] == "lost_events":
+            result["lost_events"] = result.get("lost_events", 0) + message["data"]["events"]
+        if message["type"] not in ("map", "hist", "stats"):
+            continue
+        for name, values in message["data"].items():
+            for key, value in values.items():
+                owner, _, rest = key.partition(",")
+                if owner != cgroup:
+                    continue
+                if rest:
+                    result.setdefault(name, {})[rest] = value
+                else:
+                    result[name] = value
+    return result
+
+
+def print_trace(name, trace, start, end):
+    """The tracer's page counts next to the kernel's, for one recording."""
+    decompressed = trace.get("@decomp_n", {})
+    print(f"-- tracer and kernel, {name}:")
+    for counter, pages in (("zswpout", trace.get("@comp_pages", 0)),
+                           ("zswpin", decompressed.get("0", 0)),
+                           ("zswpwb", decompressed.get("1", 0))):
+        kernel = end["memory.stat"][counter] - (start["memory.stat"][counter] if start else 0)
+        print(f"{counter}: kernel {kernel}, tracer {pages}")
+    for kind in ("@comp_time", "@decomp_time"):
+        for key, t in trace.get(kind, {}).items():
+            print(f"{kind}[{key}]: count {t['count']}, average {t['average']} ns, "
+                  f"total {t['total'] / 1e6:.1f} ms")
+
+
 def git(*args):
     """Output of a git command, or None outside a git repository."""
     p = subprocess.run(["git", "-C", os.environ["ROOT"], *args],
@@ -109,15 +151,24 @@ data = {
         "set_percent": number(env["SET_PERCENT"]),
         "skew": number(env["SKEW"]),
         "duration": number(env["DURATION"]),
+        "trace": env["TRACE"] == "1",
     },
     "fill": fill_result((work / "fill.txt").read_text()),
     "run": run_result((work / "run.txt").read_text()),
+    "after_fill": cgroup_files("after_fill"),
     "before_run": cgroup_files("before_run"),
     "after_run": cgroup_files("after_run"),
     "memcached_stats": key_values("\n".join(
         line for line in (work / "memcstat.txt").read_text().splitlines()
         if line.startswith(("\t", " ")))),
 }
+
+if data["settings"]["trace"]:
+    cgroup_id = (work / "cgroup_id").read_text().strip()
+    data["trace_fill"] = trace_result(work / "trace_fill.json", cgroup_id)
+    data["trace_run"] = trace_result(work / "trace_run.json", cgroup_id)
+    print_trace("fill and settling", data["trace_fill"], None, data["after_fill"])
+    print_trace("run", data["trace_run"], data["before_run"], data["after_run"])
 
 output.parent.mkdir(parents=True, exist_ok=True)
 output.write_text(json.dumps(data, indent=2) + "\n")
