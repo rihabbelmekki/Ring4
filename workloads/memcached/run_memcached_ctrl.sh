@@ -192,7 +192,7 @@ python3 "$ROOT/controller/controller.py" \
     --min-high 64 \
     --max-high 512 \
     --interval 2 \
-    --output "$ROOT/results/controller/decisions_${POLICY:-swap}.csv" &
+    --output "$ROOT/results/controller/decisions_${POLICY:-swap}_$(date +%Y%m%d_%H%M%S).csv" &
 CONTROLLER_PID=$!
 taskset -c "$CLIENT_CPUS" "$CLIENT" run "${DATA[@]}" -t "$CLIENT_THREADS" \
     -w "$SET_PERCENT" -z "$SKEW" -d "$DURATION" > "$WORK/run.txt" || exit 1
