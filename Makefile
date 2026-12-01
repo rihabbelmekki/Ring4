@@ -14,7 +14,7 @@ BASE_CONFIG := env/base.config
 endif
 
 TEST   := tracer/tests/pageout_test
-CLIENT := workloads/memcached_client
+CLIENT := workloads/memcached/memcached_client
 
 .PHONY: all trace memcached config kernel clean
 
@@ -33,7 +33,7 @@ run: $(TEST)
 # Runs memcached in its own cgroup with the client. No root. The settings are at
 # the top of the script, for example `make memcached LIMIT=20M`.
 memcached: $(CLIENT)
-	bash workloads/run_memcached.sh
+	bash workloads/memcached/run_memcached.sh
 
 # Needs root. Ctrl-C stops the tracer and prints the result maps.
 trace:
