@@ -5,14 +5,23 @@
  * Run as root; Ctrl-C prints the result maps. The first key of every result
  * map is the cgroup id of the page owner (`stat -c %i /sys/fs/cgroup/<cgroup>`).
  *
- *   @comp_ns[cg, self]    compress latency (ns); self=1 if a task of the owner did the work
- *   @comp_pages[cg]       pages compressed (zswpout)
- *   @comp_bytes[cg]       compressed bytes
- *   @comp_fail[cg]        pages rejected
- *   @comp_by[cg, comm]    task that compressed
- *   @decomp_ns[cg, wb]    decompress latency (ns); wb=0 swap-in (zswpin), wb=1 writeback (zswpwb)
- *   @decomp_n[cg, wb]     decompressions: wb=0 equals zswpin, wb=1 equals zswpwb
- *   @decomp_by[cg, comm]  task that decompressed
+ * self is true if a task of the owner's cgroup did the work, otherwise false.
+ * wb=0 for a swap-in (zswpin), wb=1 for a writeback (zswpwb).
+ *
+ *   @comp_ns[cg, self]          compress latency (ns), histogram
+ *   @comp_time[cg, self]        compress latency (ns): count, average, total
+ *   @comp_pages[cg]             pages compressed (zswpout)
+ *   @comp_bytes[cg]             compressed bytes
+ *   @comp_fail[cg]              pages rejected
+ *   @comp_by[cg, comm]          task that compressed
+ *   @decomp_ns[cg, wb, self]    decompress latency (ns), histogram
+ *   @decomp_time[cg, wb, self]  decompress latency (ns): count, average, total
+ *   @decomp_n[cg, wb]           decompressions: wb=0 equals zswpin, wb=1 equals zswpwb
+ *   @decomp_by[cg, comm]        task that decompressed
+ *
+ * @comp_ns and @comp_time also include the pages that were rejected. The
+ * histograms have 8 buckets per power of two, for example 1024 ns wide from
+ * 8192 to 16384 ns.
  */
 
 /* The owner is the objcg of the page, not the current task. */
@@ -36,7 +45,9 @@ fexit:vmlinux:zswap_compress
 {
 	$cg = @own[tid];
 	$self = (cgroup == $cg);
-	@comp_ns[$cg, $self] = hist(nsecs - @c0[tid]);
+	$ns = nsecs - @c0[tid];
+	@comp_ns[$cg, $self] = hist($ns, 3);
+	@comp_time[$cg, $self] = stats($ns);
 	if (retval) {
 		@comp_pages[$cg] = count();
 		@comp_bytes[$cg] = sum(args.entry->length);
@@ -68,7 +79,10 @@ fexit:vmlinux:zswap_decompress
 /@d0[tid]/
 {
 	$cg = @dcg[tid];
-	@decomp_ns[$cg, @wb[tid]] = hist(nsecs - @d0[tid]);
+	$self = (cgroup == $cg);
+	$ns = nsecs - @d0[tid];
+	@decomp_ns[$cg, @wb[tid], $self] = hist($ns, 3);
+	@decomp_time[$cg, @wb[tid], $self] = stats($ns);
 	@decomp_n[$cg, @wb[tid]] = count();
 	@decomp_by[$cg, comm] = count();
 	delete(@d0, tid);
