@@ -1,282 +1,245 @@
+"""P3 memory controller: adjusts memory.high of one cgroup from live signals.
+
+Each policy looks at one sample of the cgroup's signals and answers
+"up", "down" or "hold". The main loop turns that answer into a new
+memory.high, keeps it inside [--min-high, --max-high], applies it
+(only with --apply) and logs every sample and decision to a CSV file.
+"""
 import argparse
 import csv
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from metrics import (
-    read_psi,
-    read_memory_current,
-    read_swap_current,
-    read_memory_stat,
-)
+from metrics import read_psi, read_memory_current, read_memory_stat
 
 MIB = 1024 ** 2
+SWAP_COUNTERS = ("zswpin", "zswpout", "pswpin", "pswpout")
 
 
-def read_memory_high(cgroup_path):
-    value = (Path(cgroup_path) / "memory.high").read_text().strip()
+def read_memory_high(cgroup):
+    value = (cgroup / "memory.high").read_text().strip()
     return None if value == "max" else int(value)
 
 
-def write_memory_high(cgroup_path, limit):
-    """Apply a new memory.high limit."""
-    path = Path(cgroup_path) / "memory.high"
-    path.write_text(str(limit))
+def write_memory_high(cgroup, limit):
+    (cgroup / "memory.high").write_text(str(limit))
 
 
-def decide(pressure, current_limit, usage, args, swap_rate=None):
-    """Compute the next memory.high limit."""
+# ---- Policies ----------------------------------------------------------
+# A policy receives one sample (a dict, see Sampler.read) and the parsed
+# arguments, and returns "up", "down" or "hold". To add a strategy, write
+# one function here and register it in POLICIES.
 
-    step = args.step * MIB
-    margin = args.margin * MIB
-    min_high = args.min_high * MIB
-    max_high = args.max_high * MIB
+def policy_psi(sample, args):
+    if sample["psi_some"] > args.psi_high:
+        return "up"
+    if sample["psi_some"] < args.psi_low:
+        return "down"
+    return "hold"
 
-    if pressure > args.psi_high or (
-        swap_rate is not None and swap_rate > args.swap_high
-    ):
-        new_limit = min(current_limit + step, max_high)
 
-    elif pressure < args.psi_low and (
-        swap_rate is not None and swap_rate < args.swap_low
-    ):
-        safe_floor = max(min_high, usage + margin)
-        new_limit = max(current_limit - step, safe_floor)
-        new_limit = min(new_limit, current_limit)
+def policy_swap(sample, args):
+    rate = sample["swap_rate"]
+    if rate is None:                      # first sample: no rate yet
+        return "hold"
+    if rate > args.swap_high:
+        return "up"
+    if rate < args.swap_low:
+        return "down"
+    return "hold"
 
-    else:
-        new_limit = current_limit
 
-    if new_limit > current_limit:
-        action = "increase"
-    elif new_limit < current_limit:
-        action = "decrease"
-    else:
-        action = "hold"
+def policy_slowdown(sample, args):
+    """To be written: decide from the application's measured slowdown."""
+    raise NotImplementedError("the slowdown policy is not implemented yet")
 
-    return action, new_limit
+
+def policy_combined(sample, args):
+    """Give memory back if any signal is high; take it only if all are low."""
+    votes = [policy_psi(sample, args), policy_swap(sample, args)]
+    if "up" in votes:
+        return "up"
+    if all(vote == "down" for vote in votes):
+        return "down"
+    return "hold"
+
+
+POLICIES = {
+    "psi": policy_psi,
+    "swap": policy_swap,
+    "slowdown": policy_slowdown,
+    "combined": policy_combined,
+}
+
+
+# ---- Signals -------------------------------------------------------------
+
+class Sampler:
+    """Reads the cgroup's signals and keeps a smoothed swap rate.
+
+    The swap rate counts pages moved per second, into or out of zswap
+    and to or from the disk swap. Smoothing is an exponential moving
+    average: rate = smooth * old_rate + (1 - smooth) * new_rate.
+    """
+
+    def __init__(self, cgroup, smooth):
+        self.cgroup = cgroup
+        self.smooth = smooth
+        self.prev_ops = None
+        self.prev_time = None
+        self.rate = None
+
+    def read(self):
+        psi = read_psi(self.cgroup)
+        stat = read_memory_stat(self.cgroup)
+        now = time.monotonic()
+        ops = sum(stat.get(name, 0) for name in SWAP_COUNTERS)
+
+        raw_rate = None
+        if self.prev_ops is not None and now > self.prev_time and ops >= self.prev_ops:
+            raw_rate = (ops - self.prev_ops) / (now - self.prev_time)
+            if self.rate is None:
+                self.rate = raw_rate
+            else:
+                self.rate = self.smooth * self.rate + (1 - self.smooth) * raw_rate
+        self.prev_ops, self.prev_time = ops, now
+
+        return {
+            "psi_some": psi["some"]["avg10"],
+            "psi_full": psi["full"]["avg10"],
+            "memory_current": read_memory_current(self.cgroup),
+            "zswap": stat.get("zswap", 0),
+            "zswapped": stat.get("zswapped", 0),
+            "raw_swap_rate": raw_rate,
+            "swap_rate": self.rate,
+        }
+
+
+def next_limit(decision, limit, args):
+    """Turn a policy decision into a new limit inside the configured bounds."""
+    if decision == "up":
+        limit += args.step_up * MIB
+    elif decision == "down":
+        limit -= args.step_down * MIB
+    return max(args.min_high * MIB, min(limit, args.max_high * MIB))
+
+
+def fmt(value, digits=0):
+    return "n/a" if value is None else f"{value:.{digits}f}"
+
+
+# ---- Main loop -----------------------------------------------------------
+
+def parse_args():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--cgroup", required=True)
+    p.add_argument("--policy", choices=POLICIES, default="swap")
+    p.add_argument("--apply", action="store_true",
+                   help="really write memory.high (default: dry-run)")
+    p.add_argument("--iterations", type=int, default=10)
+    p.add_argument("--interval", type=float, default=2.0, help="seconds")
+    p.add_argument("--psi-low", type=float, default=1.0, help="percent")
+    p.add_argument("--psi-high", type=float, default=5.0, help="percent")
+    p.add_argument("--swap-low", type=float, default=2000, help="pages/s")
+    p.add_argument("--swap-high", type=float, default=3500, help="pages/s")
+    p.add_argument("--smooth", type=float, default=0.5,
+                   help="weight of the past swap rate, 0 = no smoothing")
+    p.add_argument("--step-up", type=int, default=32, help="MiB")
+    p.add_argument("--step-down", type=int, default=16, help="MiB")
+    p.add_argument("--min-high", type=int, default=64, help="MiB")
+    p.add_argument("--max-high", type=int, default=1024, help="MiB")
+    p.add_argument("--output", default="controller/decisions.csv")
+    args = p.parse_args()
+
+    if args.iterations < 1 or args.interval <= 0:
+        p.error("--iterations and --interval must be positive")
+    if not 0 <= args.psi_low < args.psi_high <= 100:
+        p.error("need 0 <= --psi-low < --psi-high <= 100")
+    if not 0 <= args.swap_low < args.swap_high:
+        p.error("need 0 <= --swap-low < --swap-high")
+    if not 0 <= args.smooth < 1:
+        p.error("need 0 <= --smooth < 1")
+    if args.step_up <= 0 or args.step_down <= 0:
+        p.error("steps must be positive")
+    if not 0 < args.min_high <= args.max_high:
+        p.error("need 0 < --min-high <= --max-high")
+    return p, args
 
 
 def main():
-    parser = argparse.ArgumentParser()
-
-    parser.add_argument("--cgroup", required=True)
-    parser.add_argument("--iterations", type=int, default=10)
-    parser.add_argument("--apply", action="store_true")
-
-    parser.add_argument("--psi-low", type=float, default=1.0)
-    parser.add_argument("--psi-high", type=float, default=5.0)
-
-    parser.add_argument("--swap-low", type=float, default=50)
-    parser.add_argument("--swap-high", type=float, default=500)
-
-    parser.add_argument("--step", type=int, default=64)
-    parser.add_argument("--margin", type=int, default=64)
-    parser.add_argument("--min-high", type=int, default=128)
-    parser.add_argument("--max-high", type=int, default=1024)
-    parser.add_argument("--interval", type=float, default=2.0)
-
-    parser.add_argument(
-        "--output",
-        default="controller/decisions.csv"
-    )
-
-    args = parser.parse_args()
+    parser, args = parse_args()
     cgroup = Path(args.cgroup).resolve()
-
     if not cgroup.is_dir():
-        parser.error("Cgroup does not exist")
+        parser.error(f"cgroup does not exist: {cgroup}")
 
-    if args.iterations < 1 or args.interval <= 0:
-        parser.error("Invalid iterations or interval")
+    limit = read_memory_high(cgroup)
+    if limit is None:
+        parser.error("the cgroup needs a finite memory.high to start from")
+    if not args.min_high * MIB <= limit <= args.max_high * MIB:
+        parser.error("the initial memory.high is outside --min-high/--max-high")
+    hard = (cgroup / "memory.max").read_text().strip()
+    if hard != "max" and args.max_high * MIB > int(hard):
+        parser.error("--max-high must not exceed memory.max")
 
-    if not 0 <= args.psi_low < args.psi_high <= 100:
-        parser.error("Invalid PSI thresholds")
-
-    if not 0 < args.min_high <= args.max_high:
-        parser.error("Invalid memory bounds")
-
-    if args.step <= 0 or args.margin < 0:
-        parser.error("Invalid step or margin")
-
-    if not 0 <= args.swap_low < args.swap_high:
-        parser.error("Invalid swap thresholds")
-
-    current_limit = read_memory_high(cgroup)
-
-    if current_limit is None:
-        parser.error("A finite memory.high is required")
-
-    if not args.min_high * MIB <= current_limit <= args.max_high * MIB:
-        parser.error("Initial limit is outside configured bounds")
-
-    max_value = (cgroup / "memory.max").read_text().strip()
-
-    if max_value != "max":
-        if args.max_high * MIB > int(max_value):
-            parser.error("Set --max-high at or below memory.max")
-
-    simulated_limit = current_limit
+    mode = "ACTIVE" if args.apply else "DRY-RUN"
+    policy = POLICIES[args.policy]
+    sampler = Sampler(cgroup, args.smooth)
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
 
-    mode = "ACTIVE" if args.apply else "DRY-RUN"
-
-    print(f"P3 Controller started ({mode})")
+    print(f"P3 controller started ({mode}, policy={args.policy})", flush=True)
     print(f"Cgroup: {cgroup}")
-    print(f"Initial limit: {current_limit / MIB:.1f} MiB")
-
-    previous_swapin = None
-    previous_swapout = None
-    previous_time = None
+    print(f"Initial limit: {limit / MIB:.1f} MiB", flush=True)
 
     with output.open("w", newline="") as file:
         writer = csv.writer(file)
-
         writer.writerow([
-            "timestamp",
-            "mode",
-            "psi_some_avg10",
-            "psi_full_avg10",
-            "memory_current_mib",
-            "swap_current_mib",
-            "swapin_pages_per_sec",
-            "swapout_pages_per_sec",
-            "swap_activity_pages_per_sec",
-            "zswap_mib",
-            "zswpin",
-            "zswpout",
-            "zswpwb",
-            "actual_limit_mib",
-            "old_limit_mib",
-            "action",
-            "proposed_limit_mib",
-            "resulting_actual_limit_mib",
+            "timestamp", "mode", "policy", "psi_some_avg10", "psi_full_avg10",
+            "memory_current_mib", "zswap_mib", "zswapped_mib",
+            "raw_swap_rate", "swap_rate", "decision",
+            "old_limit_mib", "new_limit_mib",
         ])
 
         for i in range(args.iterations):
-
             try:
-                psi = read_psi(cgroup)
-                usage = read_memory_current(cgroup)
-                swap = read_swap_current(cgroup)
-                stat = read_memory_stat(cgroup)
-
-                now = time.monotonic()
-                swapin = stat.get("pswpin", 0) + stat.get("zswpin", 0)
-                swapout = stat.get("pswpout", 0) + stat.get("zswpout", 0)
-
-                swapin_rate = None
-                swapout_rate = None
-                swap_rate = None
-
-                if (
-                    previous_time is not None
-                    and swapin is not None
-                    and swapout is not None
-                    and previous_swapin is not None
-                    and previous_swapout is not None
-                ):
-                    elapsed = now - previous_time
-
-                    if (
-                        elapsed > 0
-                        and swapin >= previous_swapin
-                        and swapout >= previous_swapout
-                    ):
-                        swapin_rate = (
-                            swapin - previous_swapin
-                        ) / elapsed
-
-                        swapout_rate = (
-                            swapout - previous_swapout
-                        ) / elapsed
-
-                        swap_rate = swapin_rate + swapout_rate
-
-                previous_swapin = swapin
-                previous_swapout = swapout
-                previous_time = now
-
-                pressure = psi["some"]["avg10"]
-                full_pressure = psi["full"]["avg10"]
-
-                actual_limit = read_memory_high(cgroup)
-
-                if actual_limit is None:
-                    raise RuntimeError("memory.high became unlimited")
-
-                old_limit = (
-                    actual_limit if args.apply
-                    else simulated_limit
-                )
-
-                if not args.min_high * MIB <= old_limit <= args.max_high * MIB:
-                    raise RuntimeError("Limit outside configured bounds")
-
-                action, new_limit = decide(
-                    pressure, old_limit, usage, args, swap_rate
-                )
-
-                if args.apply and new_limit != old_limit:
-                    write_memory_high(cgroup, new_limit)
-
-                resulting_limit = read_memory_high(cgroup)
-
-                if resulting_limit is None:
-                    raise RuntimeError("memory.high became unlimited")
-
-                simulated_limit = new_limit
-
-                print(
-                    f"[{i + 1}] "
-                    f"PSI={pressure:.2f}% | "
-                    f"RAM={usage / MIB:.1f} MiB | "
-                    f"Swap={swap / MIB:.1f} MiB | "
-                    f"Swap rate={swap_rate if swap_rate is not None else 'N/A'} pages/s | "
-                    f"{action}: "
-                    f"{old_limit / MIB:.1f} -> "
-                    f"{new_limit / MIB:.1f} MiB | "
-                    f"Actual={resulting_limit / MIB:.1f} MiB",
-                    flush=True
-                )
-
-                writer.writerow([
-                    datetime.now(timezone.utc).isoformat(),
-                    mode,
-                    pressure,
-                    full_pressure,
-                    round(usage / MIB, 2),
-                    round(swap / MIB, 2),
-                    round(swapin_rate, 2)
-                        if swapin_rate is not None else "",
-                    round(swapout_rate, 2)
-                        if swapout_rate is not None else "",
-                    round(swap_rate, 2)
-                        if swap_rate is not None else "",
-                    round(stat["zswap"] / MIB, 2)
-                        if "zswap" in stat else "",
-                    stat.get("zswpin", ""),
-                    stat.get("zswpout", ""),
-                    stat.get("zswpwb", ""),
-                    actual_limit / MIB,
-                    old_limit / MIB,
-                    action,
-                    new_limit / MIB,
-                    resulting_limit / MIB,
-                ])
-
-                file.flush()
-
+                sample = sampler.read()
+                if args.apply:
+                    limit = read_memory_high(cgroup)
+                    if limit is None:
+                        raise RuntimeError("memory.high became unlimited")
+                decision = policy(sample, args)
+                new = next_limit(decision, limit, args)
+                if args.apply and new != limit:
+                    write_memory_high(cgroup, new)
             except FileNotFoundError:
-                print("Cgroup disappeared. Stopping controller.")
+                print("Cgroup disappeared. Stopping controller.", flush=True)
                 break
+
+            action = "up" if new > limit else "down" if new < limit else "hold"
+            print(
+                f"[{i + 1}] PSI={sample['psi_some']:.2f}% | "
+                f"RAM={sample['memory_current'] / MIB:.1f} MiB | "
+                f"rate={fmt(sample['swap_rate'])} pages/s | "
+                f"{action}: {limit / MIB:.1f} -> {new / MIB:.1f} MiB",
+                flush=True,
+            )
+            writer.writerow([
+                datetime.now(timezone.utc).isoformat(), mode, args.policy,
+                sample["psi_some"], sample["psi_full"],
+                round(sample["memory_current"] / MIB, 2),
+                round(sample["zswap"] / MIB, 2),
+                round(sample["zswapped"] / MIB, 2),
+                fmt(sample["raw_swap_rate"], 1), fmt(sample["swap_rate"], 1),
+                action, round(limit / MIB, 2), round(new / MIB, 2),
+            ])
+            file.flush()
+            limit = new
 
             if i < args.iterations - 1:
                 time.sleep(args.interval)
 
-    print(f"Decisions saved to {output}")
+    print(f"Decisions saved to {output}", flush=True)
 
 
 if __name__ == "__main__":
