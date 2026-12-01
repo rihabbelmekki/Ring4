@@ -10,6 +10,8 @@
 #   LIMIT           memory.high of memcached (default infinity: no limit)
 #   ITEM_MB         memcached -m, its own limit in MiB for items (default 1024)
 #   THREADS         memcached -t, server threads (default 1)
+#   HASHPOWER       memcached starts with a hash table of 2^HASHPOWER buckets
+#                   (default: the smallest, from 16, that never has to grow)
 #   SERVER_CPUS     CPUs of memcached (default 2,3)
 #   CLIENT_CPUS     CPUs of the client (default 1)
 #   KEYS            client -n, number of keys (default 100000)
@@ -36,6 +38,14 @@ if [ -n "$DATA_MB" ]; then
     KEYS=$((DATA_MB * 1024 * 1024 / PAIR_SIZE))
 fi
 KEYS=${KEYS:-100000}
+# memcached grows its hash table above 1.5 items per bucket. That visits every
+# item, so under a limit it loads many compressed pages and disturbs the run.
+if [ -z "$HASHPOWER" ]; then
+    HASHPOWER=16
+    while [ $((2 * KEYS)) -gt $((3 * (1 << HASHPOWER))) ]; do
+        HASHPOWER=$((HASHPOWER + 1))
+    done
+fi
 MODE=${MODE:-high}
 CLIENT_THREADS=${CLIENT_THREADS:-1}
 SET_PERCENT=${SET_PERCENT:-0}
@@ -103,7 +113,8 @@ port_open && { echo "port $PORT is already in use"; exit 1; }
 systemd-run --user --quiet --collect --unit="$UNIT" \
     -p MemoryHigh="$LIMIT" -p MemoryZSwapWriteback=no \
     taskset -c "$SERVER_CPUS" \
-    memcached -l 127.0.0.1 -p "$PORT" -m "$ITEM_MB" -t "$THREADS" || exit 1
+    memcached -l 127.0.0.1 -p "$PORT" -m "$ITEM_MB" -t "$THREADS" \
+    -o hashpower="$HASHPOWER" || exit 1
 for i in $(seq 50); do
     port_open && break
     sleep 0.1
@@ -121,6 +132,7 @@ echo "vm.page-cluster $(cat /proc/sys/vm/page-cluster)"
 # Only the keys and values: memcached needs more memory than this.
 awk -v n="$KEYS" -v size="$PAIR_SIZE" \
     'BEGIN { printf "data: %d keys x %d bytes = %.1f MiB\n", n, size, n * size / 1048576 }'
+echo "hash table: 2^$HASHPOWER buckets"
 
 echo "== fill"
 taskset -c "$CLIENT_CPUS" "$CLIENT" fill "${DATA[@]}" | tee "$WORK/fill.txt" || exit 1
@@ -137,9 +149,9 @@ echo "== run"
 cat "$WORK/run.txt"
 show_memory after_run
 echo "== memcached"
-grep -E '^[[:space:]]*(curr_items|evictions|get_hits|get_misses|cmd_set|bytes|limit_maxbytes|threads):' "$WORK/memcstat.txt"
+grep -E '^[[:space:]]*(curr_items|evictions|hash_power_level|hash_is_expanding|get_hits|get_misses|cmd_set|bytes|limit_maxbytes|threads):' "$WORK/memcstat.txt"
 
-export ROOT ITEM_MB THREADS SERVER_CPUS CLIENT_CPUS KEYS KEY_SIZE VALUE_SIZE \
+export ROOT ITEM_MB THREADS HASHPOWER SERVER_CPUS CLIENT_CPUS KEYS KEY_SIZE VALUE_SIZE \
     PAIR_SIZE MODE CLIENT_THREADS SET_PERCENT SKEW DURATION
 python3 "$ROOT/workloads/memcached/memcached_json.py" "$WORK" "$OUTPUT" || exit 1
 echo "== saved: $OUTPUT"

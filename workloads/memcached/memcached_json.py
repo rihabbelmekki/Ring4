@@ -97,6 +97,7 @@ data = {
         "memory.zswap.writeback": number((work / "memory.zswap.writeback").read_text().strip()),
         "item_mb": number(env["ITEM_MB"]),
         "server_threads": number(env["THREADS"]),
+        "hashpower": number(env["HASHPOWER"]),
         "server_cpus": env["SERVER_CPUS"],
         "client_cpus": env["CLIENT_CPUS"],
         "keys": number(env["KEYS"]),
