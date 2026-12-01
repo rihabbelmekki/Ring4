@@ -14,7 +14,7 @@ from pathlib import Path
 from metrics import read_psi, read_memory_current, read_memory_stat
 
 MIB = 1024 ** 2
-SWAP_COUNTERS = ("zswpin", "zswpout", "pswpin", "pswpout")
+SWAP_COUNTERS = ("zswpin", "pswpin")  # pages the app had to wait for
 
 
 def read_memory_high(cgroup):
@@ -78,8 +78,8 @@ POLICIES = {
 class Sampler:
     """Reads the cgroup's signals and keeps a smoothed swap rate.
 
-    The swap rate counts pages moved per second, into or out of zswap
-    and to or from the disk swap. Smoothing is an exponential moving
+    The swap rate counts refaults per second: pages the application
+    waited for, read back from zswap or from the disk swap. Smoothing is an exponential moving
     average: rate = smooth * old_rate + (1 - smooth) * new_rate.
     """
 
@@ -141,12 +141,14 @@ def parse_args():
     p.add_argument("--interval", type=float, default=2.0, help="seconds")
     p.add_argument("--psi-low", type=float, default=1.0, help="percent")
     p.add_argument("--psi-high", type=float, default=5.0, help="percent")
-    p.add_argument("--swap-low", type=float, default=2000, help="pages/s")
-    p.add_argument("--swap-high", type=float, default=3500, help="pages/s")
+    p.add_argument("--swap-low", type=float, default=1000, help="pages/s")
+    p.add_argument("--swap-high", type=float, default=2500, help="pages/s")
     p.add_argument("--smooth", type=float, default=0.5,
                    help="weight of the past swap rate, 0 = no smoothing")
-    p.add_argument("--step-up", type=int, default=32, help="MiB")
+    p.add_argument("--step-up", type=int, default=16, help="MiB")
     p.add_argument("--step-down", type=int, default=16, help="MiB")
+    p.add_argument("--cooldown", type=int, default=1,
+                   help="samples to wait after each change")
     p.add_argument("--min-high", type=int, default=64, help="MiB")
     p.add_argument("--max-high", type=int, default=1024, help="MiB")
     p.add_argument("--output", default="controller/decisions.csv")
@@ -201,6 +203,7 @@ def main():
             "old_limit_mib", "new_limit_mib",
         ])
 
+        cooldown = 0
         for i in range(args.iterations):
             try:
                 sample = sampler.read()
@@ -208,10 +211,16 @@ def main():
                     limit = read_memory_high(cgroup)
                     if limit is None:
                         raise RuntimeError("memory.high became unlimited")
-                decision = policy(sample, args)
+                if cooldown > 0:
+                    decision = "hold"
+                    cooldown -= 1
+                else:
+                    decision = policy(sample, args)
                 new = next_limit(decision, limit, args)
-                if args.apply and new != limit:
-                    write_memory_high(cgroup, new)
+                if new != limit:
+                    cooldown = args.cooldown
+                    if args.apply:
+                        write_memory_high(cgroup, new)
             except FileNotFoundError:
                 print("Cgroup disappeared. Stopping controller.", flush=True)
                 break
