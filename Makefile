@@ -15,8 +15,9 @@ endif
 
 TEST   := tracer/tests/pageout_test
 CLIENT := workloads/memcached/memcached_client
+STREAM := workloads/stream/stream
 
-.PHONY: all trace memcached config kernel clean
+.PHONY: all stream trace memcached config kernel clean
 
 all: $(TEST) $(CLIENT)
 
@@ -24,6 +25,11 @@ $(CLIENT): LDLIBS += -pthread -lm
 
 $(TEST) $(CLIENT): %: %.c
 	$(CC) $(CFLAGS) -o $@ $< $(LDLIBS)
+
+stream: $(STREAM)
+
+$(STREAM): $(STREAM).c
+	$(CC) $(CFLAGS) $(STREAM_CPPFLAGS) -fopenmp -o $@ $< -lm
 
 # Runs pageout_test under the tracer and prints the kernel's counters next to
 # the tracer's output. Needs root. `make run MODE=self` (or external, writeback) runs one.
@@ -61,4 +67,4 @@ kernel: $(KERNEL_SRC)/.config
 	$(MAKE) -C $(KERNEL_SRC) CFLAGS_zswap.o=-fno-inline-functions-called-once -j$(shell nproc)
 
 clean:
-	rm -f $(TEST) $(CLIENT)
+	rm -f $(TEST) $(CLIENT) $(STREAM)
