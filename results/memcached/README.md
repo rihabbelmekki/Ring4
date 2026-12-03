@@ -1,13 +1,16 @@
 # memcached results
 
 Main runs for the report. `summary.txt` has one line per run and the averages,
-made by `summary.py`. `2026-12-02_log_1_and_2_threads.txt` is everything the runs
-printed.
+made by `summary.py`. The run files are in `raw/`, with the logs of everything the
+runs printed (`2026-12-02_log_1_and_2_threads.txt`,
+`2026-12-03_log_4_and_8_threads.txt`).
 
 ## Setup
 
-- Code: commit `b10d383` (branch `memcached-eval`), run with
-  `workloads/memcached/run_series.sh` on 2026-12-02 from 19:49 to 20:47.
+- Code: branch `memcached-eval`, run with `workloads/memcached/run_series.sh`.
+  1 and 2 threads: commit `b10d383`, 2026-12-02 from 19:49 to 20:47.
+  4 and 8 threads: commit `d672fb1` (only results added), 2026-12-03 from 17:32
+  to 18:37.
 - VM: Linux 7.1, 12 CPUs, zswap with zstd, writeback off, `vm.page-cluster` 0,
   laptop on the charger.
 - memcached: 720 MiB of keys and values (3,282,498 keys, 30-byte keys, 200-byte
@@ -17,23 +20,31 @@ printed.
 - Each run: fill, warm-up until memcached's crawler has scanned the data once, then
   60 s of measurement with the tracer.
 - Limits (`memory.high`): none, 894M, 695M and 497M (90%, 70% and 50% of the
-  footprint). Three runs for each limit and thread count.
+  footprint). Three runs for each limit and thread count, 48 runs in all.
 
-## Results, 1 and 2 server threads
+## Results
 
 Averages of the three runs. The three runs of a setting are within 2% of each
-other.
+other, except the ones listed under "Spread" below.
 
 | Threads | Limit | Requests/s | Slowdown | DRAM savings | p99 | PSI full | Time in zswap |
 |---|---|---|---|---|---|---|---|
 | 1 | none | 185,483 | 0% | 0% | 165 us | 0% | 0% |
 | 1 | 894M | 129,767 | 43% | 10% | 979 us | 21% | 19% |
 | 1 | 695M | 71,889 | 158% | 30% | 2,742 us | 38% | 41% |
-| 1 | 497M | 40,935 | 353% | 50% | 3,059 us | 46% | 54% |
+| 1 | 497M | 40,935 | 353% | 50% | 3,059 us | 46% | 55% |
 | 2 | none | 363,389 | 0% | 0% | 85 us | 0% | 0% |
 | 2 | 894M | 237,180 | 53% | 10% | 132 us | 23% | 48% |
 | 2 | 695M | 133,100 | 173% | 30% | 2,400 us | 39% | 82% |
 | 2 | 497M | 72,184 | 403% | 50% | 2,990 us | 49% | 109% |
+| 4 | none | 581,134 | 0% | 0% | 58 us | 0% | 0% |
+| 4 | 894M | 338,552 | 72% | 10% | 94 us | 31% | 112% |
+| 4 | 695M | 209,431 | 177% | 30% | 2,120 us | 44% | 182% |
+| 4 | 497M | 126,532 | 359% | 50% | 2,834 us | 54% | 227% |
+| 8 | none | 525,204 | 0% | 0% | 71 us | 0% | 0% |
+| 8 | 894M | 309,533 | 70% | 10% | 273 us | 28% | 110% |
+| 8 | 695M | 187,537 | 180% | 30% | 2,002 us | 42% | 193% |
+| 8 | 497M | 119,321 | 340% | 50% | 2,823 us | 51% | 244% |
 
 - Slowdown: requests/s without a limit / requests/s with the limit - 1, for the
   same number of threads.
@@ -42,22 +53,36 @@ other.
 - PSI full: share of the run during which all of memcached's tasks waited for
   memory (`memory.pressure`).
 - Time in zswap: the tracer's total compression and decompression time during the
-  run, as a share of the 60 s. It adds up all threads, so it can go above 100% with
-  2 threads: per thread it is about 24%, 41% and 55%.
+  run, as a share of the 60 s. It adds up all threads, so it can go above 100%.
+  Divided by the CPUs memcached used (1, 2, 4 and 4), it is about 19-28% at 894M,
+  41-48% at 695M and 55-61% at 497M.
+
+## Spread
+
+- 4 threads, no limit: 552,413 to 598,207 requests/s (8%).
+- 8 threads, 695M: 181,574 to 190,845 (5%).
+- 4 threads, 695M: 205,102 to 212,781 (4%).
+- All other settings: within 2%.
 
 ## Observations
 
-- Two threads were almost twice as fast as one without a limit, and slowed down a
-  bit more under each limit (403% against 353% at 497M).
+- Without a limit, 2 threads were almost twice as fast as 1, and 4 threads 1.6
+  times as fast as 2. 8 threads were 10% slower than 4: memcached has only 4 CPUs
+  (2-5), so 8 threads share them.
+- With 4 server threads, the client may limit the speed without a limit: a test
+  with 24 client threads gave 635k requests/s instead of about 593k with 16. If so,
+  the 4-thread slowdowns are a little too low.
+- The slowdown grows a little with more threads at 90% (43%, 53%, 72%, 70%), and
+  is about the same at 70% (158-180%) and 50% (340-403%).
 - The DRAM savings equal the cut: memcached's memory stays at the limit.
-- The compression ratio was about 2.4:1 at every limit, both for the pages stored
+- The compression ratio was about 2.4:1 in every run, both for the pages stored
   in zswap (`memory.stat`) and for the pages read back during the run (tracer).
-- memcached's request threads (`mc-worker`) did about 98% of the compressions,
-  except with 2 threads at 894M, where they did about 80%. Not explained yet.
+- memcached's request threads (`mc-worker`) did most of the compressions. The rest
+  were done by memcached's LRU maintainer thread (`mc-lrumaint`). At 894M its share
+  grows with the thread count: 2%, 20%, 33% and 30%. At 497M it is 1-4%.
 - The tracer's page counts matched the kernel's (`zswpout`, `zswpin`) in every run,
-  and nothing was written to disk swap.
+  nothing was written to disk swap, and `summary.py` found no problem in any run.
 
 ## Still to do
 
-- Runs with 4 and 8 server threads.
 - Runs without the tracer, to measure its overhead.
