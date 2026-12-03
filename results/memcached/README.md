@@ -3,7 +3,7 @@
 Main runs for the report. `summary.txt` has one line per run and the averages,
 made by `summary.py`. The run files are in `raw/`, with the logs of everything the
 runs printed (`2026-12-02_log_1_and_2_threads.txt`,
-`2026-12-03_log_4_and_8_threads.txt`).
+`2026-12-03_log_4_and_8_threads.txt`, `2026-12-03_log_4_threads_no_tracer.txt`).
 
 ## Setup
 
@@ -83,6 +83,30 @@ other, except the ones listed under "Spread" below.
 - The tracer's page counts matched the kernel's (`zswpout`, `zswpin`) in every run,
   nothing was written to disk swap, and `summary.py` found no problem in any run.
 
-## Still to do
+## Tracer overhead
 
-- Runs without the tracer, to measure its overhead.
+12 more runs with 4 server threads and the tracer off (`TRACE=0`), same settings
+otherwise (2026-12-03 from 18:52 to 19:23, commit `d672fb1`, log
+`2026-12-03_log_4_threads_no_tracer.txt`). Averages of three runs, with the
+lowest and highest run:
+
+| Limit | Tracer on | Tracer off | Off / on - 1 |
+|---|---|---|---|
+| none | 581,134 (552,413-598,207) | 595,374 (586,134-605,510) | +2.5% |
+| 894M | 338,552 (337,344-340,892) | 335,246 (333,946-336,457) | -1.0% |
+| 695M | 209,431 (205,102-212,781) | 207,135 (203,031-210,048) | -1.1% |
+| 497M | 126,532 (126,206-126,946) | 129,799 (127,955-132,626) | +2.6% |
+
+- The differences are between -1% and +3%, about the size of the spread between
+  runs of the same setting.
+- Without a limit the tracer's probes never run (no zswap activity), so the +2.5%
+  there is run-to-run variation (one traced run at 552k), not tracer cost.
+- At 894M and 695M the runs with the tracer were slightly faster, so the tracer's
+  cost is below what these runs can measure.
+- At 497M, where zswap is used most (about 77,000 pages read back per second), the
+  runs without the tracer were 2.6% faster and the ranges do not overlap. This is
+  the clearest estimate of the tracer's cost: about 3% at the highest zswap load.
+- p99 response times under a limit were within 4% with and without the tracer
+  (58 against 54 us without a limit).
+- So the slowdowns and DRAM savings in the main table are not changed much by the
+  tracer: at most a few percent of requests/s.
