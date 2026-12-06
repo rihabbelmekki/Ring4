@@ -1,3 +1,4 @@
 tracer/tests/pageout_test
 workloads/memcached/memcached_client
+/workloads/stream/stream
 /runs/

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 
 import argparse
+from decimal import Decimal, DecimalException
+from fcntl import LOCK_EX, LOCK_NB, flock
 import hashlib
 import json
 import os
@@ -13,17 +15,19 @@ import sys
 import tempfile
 import time
 
+from merge_trace import join_trial, read_capture
+
 ROOT = Path(__file__).resolve().parents[2]
 BINARY = ROOT / "workloads/stream/stream"
+TRACER = ROOT / "tracer/bpftrace/zswaplat.bt"
 ARRAY_SIZE = 22_369_621
 KERNELS = ("Copy", "Scale", "Add", "Triad")
 MIB = 2**20
 SAMPLE_INTERVAL_SECONDS = 0.05
-ZSWAP_BUDGET_MIB = 64
 SWAP_COUNTERS = ("zswpin", "zswpout", "zswpwb", "pswpin", "pswpout")
 METER_FILES = (
     "memory.current", "memory.peak", "memory.high", "memory.zswap.max",
-    "memory.swap.current", "memory.events", "memory.pressure", "memory.stat",
+    "memory.zswap.writeback", "memory.swap.current", "memory.events", "memory.pressure", "memory.stat",
     "cgroup.procs",
 )
 SAMPLE_FILES = ("memory.current", "memory.peak", "memory.swap.current",
@@ -69,7 +73,7 @@ def emit_trial_update(**fields):
     print(json.dumps(fields, allow_nan=False), flush=True)
 
 
-def trial(timeout, requested_threads, memory_high):
+def trial(timeout, requested_threads, memory_high, zswap_mode):
     relative = next(line[3:] for line in Path("/proc/self/cgroup").read_text().splitlines()
                     if line.startswith("0::"))
     runner_cgroup = Path("/sys/fs/cgroup") / relative.lstrip("/")
@@ -81,7 +85,8 @@ def trial(timeout, requested_threads, memory_high):
     cgroup.mkdir()
     try:
         (cgroup / "memory.high").write_text(f"{memory_high}\n")
-        (cgroup / "memory.zswap.max").write_text(f"{ZSWAP_BUDGET_MIB * MIB}\n")
+        if zswap_mode == "on":
+            (cgroup / "memory.zswap.writeback").write_text("0\n")
         measure_stream(cgroup, runner_cgroup, timeout, requested_threads)
     finally:
         cgroup.rmdir()
@@ -94,7 +99,7 @@ def measure_stream(cgroup, runner_cgroup, timeout, requested_threads):
     started = time.monotonic()
     emit_trial_update(process_started=started)
     timed_out = False
-    # The child moves itself before exec. Python stays in the sibling cgroup.
+    # Move STREAM into the cgroup before exec so the sampler stays outside.
     command = [
         "/bin/sh", "-c", 'printf "%s\\n" "$$" > "$1/cgroup.procs" || exit 1; shift; exec "$@"',
         "stream-launch", str(cgroup), "stdbuf", "-oL", str(BINARY),
@@ -158,6 +163,9 @@ def read_trial(result):
                             "runner_cgroup", "runner_pid", "stream_pid",
                             "process_seconds", "exit_code", "validated", "actual_threads",
                             "kernels", "stream_stdout", "stream_stderr"))
+    if result is None:
+        record.update(status="trace-failed", samples=[])
+        return record
     samples = []
     unparsed = []
     final = None
@@ -185,13 +193,14 @@ def read_trial(result):
     return record
 
 
-def validate_cgroup(record, high, zswap_budget):
+def validate_cgroup(record, high, zswap_mode):
     before = record["before"]
     if before is None:
         return
     stream_pid = record["stream_pid"]
     pids = {pid for sample in record["samples"] for pid in sample["cgroup.procs"]}
-    if (before["memory.high"] != high or before["memory.zswap.max"] != zswap_budget
+    if (before["memory.high"] != high
+            or (zswap_mode == "on" and before["memory.zswap.writeback"] != 0)
             or before["cgroup.procs"]
             or record["cgroup"] == record["runner_cgroup"]
             or pids - {stream_pid}
@@ -217,15 +226,13 @@ def measure_trial(record):
         for name in SWAP_COUNTERS
     }
 
-    # Hold each sample until the next one. The final, post-exit reading is for
-    # counters and the peak only, since the workload's memory may be gone.
     start = record["process_started"]
     duration = record["process_seconds"]
     if duration is None and start is not None and samples:
         duration = samples[-1]["monotonic_seconds"] - start
     record["process_observed_seconds"] = duration
     average = None
-    if samples and duration:
+    if before and samples and start is not None and duration:
         sample_end = start + duration
         times = [start] + [sample["monotonic_seconds"] for sample in samples] + [sample_end]
         average = sum(
@@ -237,16 +244,16 @@ def measure_trial(record):
         "peak": end["memory.peak"] if end is not None else None,
     }
 
-    resident = [sample for sample in samples if {"zswapped", "zswap"} <= sample["memory.stat"].keys()]
-    peak = max(resident, key=lambda sample: sample["memory.stat"]["zswapped"], default=None)
-    original = peak["memory.stat"]["zswapped"] if peak else None
-    compressed = peak["memory.stat"]["zswap"] if peak else None
+    zswap_samples = [sample for sample in samples if {"zswapped", "zswap"} <= sample["memory.stat"].keys()]
+    peak_swap = max(zswap_samples, key=lambda sample: sample["memory.stat"]["zswapped"], default=None)
+    original_bytes = peak_swap["memory.stat"]["zswapped"] if peak_swap else None
+    compressed_bytes = peak_swap["memory.stat"]["zswap"] if peak_swap else None
     record["zswap_at_peak_sample"] = {
-        "monotonic_seconds": peak["monotonic_seconds"] if peak else None,
-        "original_bytes": original,
-        "compressed_bytes": compressed,
-        "estimated_saved_bytes": original - compressed if peak else None,
-        "original_to_compressed_ratio": original / compressed if compressed else None,
+        "monotonic_seconds": peak_swap["monotonic_seconds"] if peak_swap else None,
+        "original_bytes": original_bytes,
+        "compressed_bytes": compressed_bytes,
+        "estimated_saved_bytes": original_bytes - compressed_bytes if peak_swap else None,
+        "original_to_compressed_ratio": original_bytes / compressed_bytes if compressed_bytes else None,
     }
     record["zswap_trace"] = None
 
@@ -288,11 +295,68 @@ def summarize_group(group):
 
 
 def save(path, data):
-    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as temp:
-        json.dump(data, temp, indent=2, allow_nan=False)
-        temp.write("\n")
-        temporary = Path(temp.name)
-    temporary.replace(path)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as temp:
+            temporary = Path(temp.name)
+            json.dump(data, temp, indent=2, allow_nan=False)
+            temp.write("\n")
+            temp.flush()
+            os.fsync(temp.fileno())
+        temporary.replace(path)
+        directory_fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+def trial_completed(trial):
+    return (trial["status"] == "completed" and trial.get("validated") is True
+            and (trial["tracer"] == "off" or trial.get("trace_status") in ("matched", "zero_activity")))
+
+
+def swap_devices(snapshot):
+    devices = []
+    for line in snapshot.splitlines()[1:]:
+        name, device_type, size, _used, priority = line.rsplit(maxsplit=4)
+        devices.append((name, device_type, size, priority))
+    return sorted(devices)
+
+
+def load_resume(path, current, args):
+    saved = json.loads(path.read_text())
+    if not isinstance(saved, dict):
+        raise ValueError("Expected a saved STREAM result object.")
+    changed = [key for key, value in current.items()
+               if key not in ("configurations", "swaps") and saved.get(key) != value]
+    if swap_devices(saved["swaps"]) != swap_devices(current["swaps"]):
+        changed.append("swap devices")
+    if changed:
+        raise ValueError(f"Settings differ from the saved run: {', '.join(changed)}.")
+
+    groups = set()
+    modes = ("off", "on") if args.tracer == "both" else (args.tracer,)
+    slots = {(repeat, mode) for repeat in range(1, args.repeats + 1) for mode in modes}
+    for group in saved["configurations"]:
+        threads, high = key = (group["threads"], group["memory_high_bytes"])
+        if (key in groups or threads not in args.threads or high not in args.limits
+                or group["memory_high_mib"] != (None if high == "max" else high / MIB)):
+            raise ValueError(f"Unexpected or duplicate saved configuration: {key}.")
+        groups.add(key)
+
+        completed = [trial for trial in group["trials"] if trial_completed(trial)]
+        complete_slots = {(trial["repeat"], trial["tracer"]) for trial in completed}
+        if len(complete_slots) != len(completed) or not complete_slots <= slots:
+            raise ValueError(f"Unexpected or duplicate completed trial in configuration {key}.")
+        group["trials"] = completed
+        if "summary" in group:
+            group["summary"] = summarize_group(group)
+
+    return saved
 
 
 def set_parameter(path, value):
@@ -304,51 +368,58 @@ def set_parameter(path, value):
         raise RuntimeError(f"Could not set {path.name} to {value}")
 
 
-def reused_groups(path, current):
-    if path is None:
-        return {}
-    base = json.loads(path.read_text())
-    keys = ("schema_version", "source_sha256", "kernel_release", "available_cpus", "array_elements",
-            "iterations", "zswap_budget_bytes", "trial_timeout_seconds", "tracer")
-    if any(base.get(key) != current[key] for key in keys) or base["zswap"] != current["zswap"]:
-        raise ValueError(f"{path} settings do not match this sweep")
-    return {(g.get("compressor", base["zswap"]["compressor"]), g["threads"], g["memory_high_mib"]): g
-            for g in base["configurations"]}
+def parse_limit(value):
+    if value == "max":
+        return value
+    try:
+        byte_count = Decimal(value) * MIB
+        if (byte_count.is_finite() and byte_count >= MIB
+                and byte_count % os.sysconf("SC_PAGE_SIZE") == 0):
+            return int(byte_count)
+    except DecimalException:
+        pass
+    raise argparse.ArgumentTypeError("Use max or a MiB value that lands on a page boundary.")
 
 
 def main():
     parser = argparse.ArgumentParser(description="Run original STREAM under cgroup memory thresholds.")
     parser.add_argument("--threads", required=True, nargs="+", type=int)
-    parser.add_argument("--limits", required=True, nargs="+", metavar="MIB_OR_MAX")
+    parser.add_argument("--limits", required=True, nargs="+", type=parse_limit, metavar="MIB_OR_MAX")
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--iterations", type=int, default=10,
                         help="STREAM's compile-time NTIMES value.")
-    parser.add_argument("--timeout", type=int, default=60)
-    parser.add_argument("--tracer", choices=("off", "on"), default="off",
-                        help="Record whether an externally started tracer is running.")
+    parser.add_argument("--timeout", type=int, default=60, help="Whole trial watchdog in seconds.")
+    parser.add_argument("--tracer", choices=("off", "on", "both"), default="off",
+                        help="Start and collect the zswap tracer for each trial (requires sudo).")
     parser.add_argument("--zswap", choices=("on", "off"), default="on",
                         help="Temporarily disable zswap for a disk-swap control.")
-    parser.add_argument("--compressors", nargs="+", choices=("zstd", "lz4", "lzo"),
-                        help="Temporarily switch compressors for the sweep.")
-    parser.add_argument("--reuse", type=Path, help="Reuse matching groups from an existing batch.")
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--resume", action="store_true",
+                        help="Reuse completed trials with the same settings and retry the remaining slots.")
     args = parser.parse_args()
     if (min(args.threads) < 1 or max(args.threads) > len(os.sched_getaffinity(0))
             or args.repeats < 1 or args.timeout < 1):
         parser.error("Use available thread counts, positive repeats and a positive timeout.")
+    if len(set(args.threads)) != len(args.threads) or len(set(args.limits)) != len(args.limits):
+        parser.error("List each thread count and memory limit once.")
     if args.iterations < 2:
         parser.error("STREAM needs at least two iterations.")
-    if any(limit != "max" and (not limit.isdecimal() or int(limit) < 1) for limit in args.limits):
-        parser.error("Each limit must be a positive integer in MiB or max.")
-    if args.zswap == "off" and (args.compressors or args.reuse):
-        parser.error("Run the zswap-off control separately from the compressor sweep.")
-    if args.zswap == "off" and args.tracer == "on":
+    if args.zswap == "off" and args.tracer != "off":
         parser.error("The zswap trace requires zswap to be enabled.")
-    if args.reuse and not args.compressors:
-        parser.error("--reuse is for the compressor sweep.")
-    if args.output.exists():
+    runtime_dir = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
+    with (runtime_dir / "ring4-stream-benchmark.lock").open("a") as lock:
+        try:
+            flock(lock, LOCK_EX | LOCK_NB)
+        except BlockingIOError:
+            parser.error("A STREAM benchmark is already running.")
+        run_batch(args, parser)
+
+
+def run_batch(args, parser):
+    path = args.output.resolve()
+    if path.exists() and not args.resume:
         parser.error("Output already exists. Use a new file name.")
-    args.output.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     settings = Path("/sys/module/zswap/parameters")
     zswap = {name: (settings / name).read_text().strip()
              for name in ("enabled", "compressor", "max_pool_percent")}
@@ -362,93 +433,211 @@ def main():
         "make", "-B", "stream",
         f"STREAM_CPPFLAGS=-DSTREAM_ARRAY_SIZE={ARRAY_SIZE} -DNTIMES={args.iterations}",
     ]
-    subprocess.run(build, cwd=ROOT, check=True)
     data = {
-        "schema_version": 3,
+        "schema_version": 5,
         "source_sha256": hashlib.sha256(BINARY.with_suffix(".c").read_bytes()).hexdigest(),
         "build_command": build, "kernel_release": os.uname().release,
         "available_cpus": len(os.sched_getaffinity(0)),
         "zswap": {**zswap, "enabled": "Y" if args.zswap == "on" else "N"},
-        "compressors": args.compressors or ["zstd"], "swaps": swaps, "array_elements": ARRAY_SIZE,
+        "swap_readahead_page_cluster": int(Path("/proc/sys/vm/page-cluster").read_text()),
+        "swaps": swaps, "array_elements": ARRAY_SIZE,
         "array_bytes": 3 * ARRAY_SIZE * 8, "page_bytes": os.sysconf("SC_PAGE_SIZE"),
-        "iterations": args.iterations, "zswap_budget_bytes": ZSWAP_BUDGET_MIB * MIB,
-        "thread_counts": args.threads, "memory_high_mib": [None if l == "max" else int(l) for l in args.limits],
+        "iterations": args.iterations,
+        "thread_counts": args.threads,
+        "memory_high_mib": [None if limit == "max" else limit / MIB for limit in args.limits],
         "repetitions": args.repeats, "trial_timeout_seconds": args.timeout,
         "memory_sample_interval_seconds": SAMPLE_INTERVAL_SECONDS,
         "measurement_cgroup": "STREAM child cgroup; Python sampled from its sibling cgroup",
         "tracer": args.tracer, "configurations": [],
+        "trace_mode": "per-trial" if args.tracer != "off" else None,
     }
-    path = args.output.resolve()
-    try:
-        reuse = reused_groups(args.reuse, data)
-    except (OSError, ValueError, KeyError) as error:
-        parser.error(str(error))
+    if path.exists():
+        try:
+            data = load_resume(path, data, args)
+        except (KeyError, OSError, TypeError, ValueError) as error:
+            parser.error(f"Cannot resume {path}: {error}")
+        completed = sum(len(group["trials"]) for group in data["configurations"])
+        expected = len(args.threads) * len(args.limits) * args.repeats * (2 if args.tracer == "both" else 1)
+        print(f"Resuming {path}: {completed}/{expected} completed trials.", flush=True)
+        if completed == expected:
+            return
+
+    subprocess.run(build, cwd=ROOT, check=True)
     save(path, data)
     print(f"Results: {path}", flush=True)
+
     def interrupted(_signum, _frame):
         raise KeyboardInterrupt
 
-    if args.compressors or args.zswap == "off":
+    if args.zswap == "off" or args.tracer != "off":
         signal.signal(signal.SIGTERM, interrupted)
     try:
         if args.zswap == "off":
             set_parameter(settings / "enabled", "N")
-        for compressor in data["compressors"]:
-            if args.compressors:
-                set_parameter(settings / "compressor", compressor)
-            run_configuration_groups(args, compressor, data, path, reuse)
+        run_configuration_groups(args, data, path)
     finally:
-        if args.compressors:
-            set_parameter(settings / "compressor", zswap["compressor"])
         if args.zswap == "off":
             set_parameter(settings / "enabled", zswap["enabled"])
 
 
-def run_configuration_groups(args, compressor, data, path, reuse):
+def stop_tracer(tracer_process, tracer_unit):
+    try:
+        if tracer_process.poll() is None:
+            subprocess.run(["sudo", "-v"], check=True)
+        if tracer_process.poll() is None:
+            subprocess.run(
+                ["sudo", "-n", "systemctl", "stop", tracer_unit],
+                capture_output=True, text=True, check=True, timeout=15,
+            )
+        _, service_notes = tracer_process.communicate(timeout=10)
+        return service_notes
+    finally:
+        if tracer_process.poll() is None:
+            tracer_process.kill()
+            tracer_process.communicate()
+
+
+def run_traced_trial(command, timeout):
+    stream_result = None
+    with tempfile.TemporaryDirectory(prefix="stream-zswap-") as directory:
+        trace_directory = Path(directory)
+        trace_log = trace_directory / "trace.json"
+        trace_notes = trace_directory / "trace.stderr"
+        trace_log.touch()
+        trace_notes.touch()
+        tracer_unit = f"{trace_directory.name}.service"
+        tracer_command = [
+            "sudo", "-n", "systemd-run", "--quiet", "--wait", "--collect", f"--unit={tracer_unit}",
+            "-p", "Type=exec",
+            "-p", "KillSignal=SIGINT",
+            "-p", "TimeoutStopSec=10s",
+            "-p", f"RuntimeMaxSec={timeout + 45}s",
+            "-p", f"StandardOutput=file:{trace_log}",
+            "-p", f"StandardError=file:{trace_notes}",
+            "bpftrace", "-f", "json", str(TRACER),
+        ]
+        try:
+            subprocess.run(["sudo", "-v"], check=True)
+            tracer_process = subprocess.Popen(
+                tracer_command,
+                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
+            )
+            try:
+                attach_deadline = time.monotonic() + 20
+                while '"attached_probes"' not in trace_log.read_text():
+                    if tracer_process.poll() is not None or time.monotonic() >= attach_deadline:
+                        raise RuntimeError("bpftrace did not attach to zswap.")
+                    time.sleep(0.1)
+                trace_ready_at = time.monotonic()
+                stream_result = subprocess.run(command, capture_output=True, text=True, check=False)
+                if tracer_process.poll() is not None:
+                    raise RuntimeError("bpftrace exited before the STREAM trial finished.")
+            finally:
+                trace_stopped_at = time.monotonic()
+                service_notes = stop_tracer(tracer_process, tracer_unit)
+                if service_notes.strip():
+                    with trace_notes.open("a") as log:
+                        log.write(service_notes)
+
+            window = (trace_ready_at, trace_stopped_at, tracer_process.returncode)
+            maps_by_cgroup, capture = read_capture(trace_log, window=window)
+            capture.pop("log")
+            capture["diagnostics"].extend(trace_notes.read_text().splitlines())
+            return stream_result, (maps_by_cgroup, capture), None
+        except (OSError, KeyError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+            command_stderr = getattr(error, "stderr", None) or ""
+            notes = (str(error), command_stderr.strip(), trace_notes.read_text().strip())
+            return stream_result, None, "\n".join(note for note in notes if note)
+
+
+def collect_trial(command, args, data, memory_high, tracer_mode):
+    trace = trace_error = None
+    if tracer_mode == "on":
+        stream_result, trace, trace_error = run_traced_trial(command, args.timeout)
+    else:
+        stream_result = subprocess.run(command, capture_output=True, text=True, check=False)
+
+    record = read_trial(stream_result)
+    if stream_result is not None and stream_result.returncode and record["status"] == "completed":
+        record["status"] = "service-failed"
+    validate_cgroup(record, memory_high, args.zswap)
+    measure_trial(record)
+
+    if trace is not None:
+        maps_by_cgroup, capture = trace
+        record["trace_capture"] = capture
+        try:
+            join_trial(record, maps_by_cgroup, capture, data["page_bytes"])
+        except ValueError as error:
+            trace_error = str(error)
+    if trace_error is not None:
+        record.update(status="trace-failed", trace_status="capture_failed", trace_error=trace_error)
+    record.update(
+        tracer=tracer_mode,
+        service_exit_code=None if stream_result is None else stream_result.returncode,
+        service_stderr=None if stream_result is None else stream_result.stderr,
+    )
+    return record
+
+
+def run_configuration_groups(args, data, path):
+    swap_mode = data["zswap"]["compressor"] if args.zswap == "on" else "disk swap"
+    boot_id = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
     for threads in args.threads:
-        for limit in args.limits:
-            memory_high = None if limit == "max" else int(limit)
-            high = "max" if memory_high is None else memory_high * MIB
-            existing = reuse.get((compressor, threads, memory_high))
-            if existing and len(existing["trials"]) == args.repeats and all(
-                    record["status"] in ("completed", "timeout") for record in existing["trials"]):
-                data["configurations"].append({**existing, "compressor": compressor,
-                                                "reused_from": str(args.reuse)})
-                save(path, data)
-                print(f"{compressor} | {threads} threads | {limit} MiB | reused", flush=True)
-                continue
-            group = {"compressor": compressor, "threads": threads,
-                     "memory_high_mib": memory_high, "trials": []}
-            data["configurations"].append(group)
-            for repeat in range(1, args.repeats + 1):
-                command = [
+        runs_by_limit = {group["memory_high_bytes"]: group for group in data["configurations"]
+                         if group["threads"] == threads}
+        for memory_high in args.limits:
+            if memory_high not in runs_by_limit:
+                group = {"threads": threads, "memory_high_mib": None if memory_high == "max" else memory_high / MIB,
+                         "memory_high_bytes": memory_high, "trials": []}
+                runs_by_limit[memory_high] = group
+                data["configurations"].append(group)
+        finished_slots = {
+            (memory_high, trial["repeat"], trial["tracer"])
+            for memory_high, group in runs_by_limit.items()
+            for trial in group["trials"] if trial_completed(trial)
+        }
+
+        for repeat in range(1, args.repeats + 1):
+            first_limit = (repeat - 1) % len(args.limits)
+            trace_order = (args.tracer,)
+            if args.tracer == "both":
+                trace_order = ("off", "on") if repeat % 2 else ("on", "off")
+            for memory_high in args.limits[first_limit:] + args.limits[:first_limit]:
+                pending_modes = [mode for mode in trace_order if (memory_high, repeat, mode) not in finished_slots]
+                if not pending_modes:
+                    continue
+                trial_command = [
                     "systemd-run", "--user", "--wait", "--pipe",
                     "-p", "Delegate=memory", "-p", "DelegateSubgroup=runner",
                     "-p", f"RuntimeMaxSec={args.timeout + 4}s", "-p", "TimeoutStopSec=2s",
                     "/usr/bin/env", f"OMP_NUM_THREADS={threads}", "OMP_DYNAMIC=FALSE",
-                    sys.executable, str(Path(__file__).resolve()), "--trial", str(args.timeout), str(threads),
-                    str(high),
+                    sys.executable, "-B", str(Path(__file__).resolve()), "--trial", str(args.timeout), str(threads),
+                    str(memory_high), args.zswap,
                 ]
-                result = subprocess.run(command, capture_output=True, text=True, check=False)
-                record = read_trial(result)
-                if result.returncode and record["status"] == "completed":
-                    record["status"] = "service-failed"
-                validate_cgroup(record, high, data["zswap_budget_bytes"])
-                measure_trial(record)
-                record.update(repeat=repeat, service_exit_code=result.returncode,
-                              service_stderr=result.stderr)
-                group["trials"].append(record)
-                group["summary"] = summarize_group(group)
-                save(path, data)
-                print(f"{compressor} | {threads} threads | {limit} MiB | trial {repeat} | {record['status']}", flush=True)
-                if record["status"] in ("service-failed", "settings-mismatch"):
-                    sys.exit(f"Check the saved service diagnostics in {path} before continuing.")
-                if limit != "max":
+                group = runs_by_limit[memory_high]
+                limit_label = "max" if memory_high == "max" else f"{memory_high / MIB:g} MiB"
+                for tracer_mode in pending_modes:
+                    trial_result = collect_trial(trial_command, args, data, memory_high, tracer_mode)
+                    trial_result.update(repeat=repeat, boot_id=boot_id)
+                    group["trials"].append(trial_result)
+                    if args.tracer != "both":
+                        group["summary"] = summarize_group(group)
+                    save(path, data)
+                    trace_status = trial_result.get("trace_status")
+                    trace_note = f" | trace: {trace_status}" if trace_status is not None else ""
+                    print(
+                        f"{swap_mode} | {threads} threads | {limit_label} | trial {repeat} | "
+                        f"tracer {tracer_mode} | {trial_result['status']}{trace_note}", flush=True,
+                    )
+                    if trial_result["status"] in ("service-failed", "settings-mismatch", "trace-failed"):
+                        sys.exit(f"Check the saved service diagnostics in {path} before continuing.")
+                if memory_high != "max":
                     time.sleep(10)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 5 and sys.argv[1] == "--trial":
-        trial(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])
+    if len(sys.argv) == 6 and sys.argv[1] == "--trial":
+        trial(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5])
     else:
         main()
