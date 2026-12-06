@@ -16,7 +16,7 @@
  *   @comp_by[cg, comm]          task that compressed
  *   @decomp_ns[cg, wb, self]    decompress latency (ns), histogram
  *   @decomp_time[cg, wb, self]  decompress latency (ns): count, average, total
- *   @decomp_n[cg, wb]           decompressions: wb=0 equals zswpin, wb=1 equals zswpwb
+ *   @decomp_n[cg, wb]           successful decompressions: wb=0 equals zswpin, wb=1 equals zswpwb
  *   @decomp_bytes[cg, wb]       compressed bytes of the pages decompressed successfully
  *   @decomp_by[cg, comm]        task that decompressed
  *
@@ -25,8 +25,7 @@
  * 8192 to 16384 ns.
  *
  * The compression ratio of the pages read back is
- * 4096 x @decomp_n / @decomp_bytes, if no decompression failed (the kernel
- * logs each failure).
+ * 4096 x @decomp_n / @decomp_bytes.
  */
 
 /* The owner is the objcg of the page, not the current task. */
@@ -88,8 +87,8 @@ fexit:vmlinux:zswap_decompress
 	$ns = nsecs - @d0[tid];
 	@decomp_ns[$cg, @wb[tid], $self] = hist($ns, 3);
 	@decomp_time[$cg, @wb[tid], $self] = stats($ns);
-	@decomp_n[$cg, @wb[tid]] = count();
 	if (retval) {
+		@decomp_n[$cg, @wb[tid]] = count();
 		@decomp_bytes[$cg, @wb[tid]] = sum(args.entry->length);
 	}
 	@decomp_by[$cg, comm] = count();
