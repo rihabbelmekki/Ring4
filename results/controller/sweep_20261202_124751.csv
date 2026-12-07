@@ -1,0 +1,16 @@
+config,repeat,req_per_s,p50_us,p95_us,p99_us,zswpin,zswpout,pswpin,pswpout,mean_ram_mib,json,decisions
+infinity,1,11101,68,187,515,0,0,0,0,,/home/zeineb/Ring4/runs/memcached/2026-12-02_124751.json,
+128M,1,10675,69,200,551,58723,58600,0,0,,/home/zeineb/Ring4/runs/memcached/2026-12-02_124956.json,
+112M,1,10087,70,210,566,162362,162520,0,0,,/home/zeineb/Ring4/runs/memcached/2026-12-02_125200.json,
+96M,1,7950,70,231,691,423701,423653,0,0,,/home/zeineb/Ring4/runs/memcached/2026-12-02_125405.json,
+ctrl-swap,1,11171,67,179,451,172500,184565,0,0,114.8,/home/zeineb/Ring4/runs/memcached/2026-12-02_125611.json,/home/zeineb/Ring4/results/controller/decisions_swap_20261202_125614.csv
+infinity,2,11917,66,162,398,0,0,0,0,,/home/zeineb/Ring4/runs/memcached/2026-12-02_125816.json,
+128M,2,11408,67,177,438,74450,74508,0,0,,/home/zeineb/Ring4/runs/memcached/2026-12-02_130019.json,
+112M,2,11260,68,171,440,188202,188380,0,0,,/home/zeineb/Ring4/runs/memcached/2026-12-02_130223.json,
+96M,2,9996,69,198,572,524040,524142,0,0,,/home/zeineb/Ring4/runs/memcached/2026-12-02_130427.json,
+ctrl-swap,2,11303,67,171,424,199769,207469,0,0,115.3,/home/zeineb/Ring4/runs/memcached/2026-12-02_130633.json,/home/zeineb/Ring4/results/controller/decisions_swap_20261202_130636.csv
+infinity,3,11883,67,163,397,0,0,0,0,,/home/zeineb/Ring4/runs/memcached/2026-12-02_130838.json,
+128M,3,11580,67,169,432,62454,62526,0,0,,/home/zeineb/Ring4/runs/memcached/2026-12-02_131041.json,
+112M,3,11528,68,155,391,196446,196217,0,0,,/home/zeineb/Ring4/runs/memcached/2026-12-02_131245.json,
+96M,3,9730,70,193,529,609438,609505,0,0,,/home/zeineb/Ring4/runs/memcached/2026-12-02_131452.json,
+ctrl-swap,3,10817,67,181,463,212462,220178,0,0,111.9,/home/zeineb/Ring4/runs/memcached/2026-12-02_131658.json,/home/zeineb/Ring4/results/controller/decisions_swap_20261202_131702.csv
