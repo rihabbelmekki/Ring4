@@ -48,9 +48,15 @@ MIB = 2 ** 20
 SWAP_COUNTERS = ('zswpout', 'zswpin', 'zswpwb', 'pswpout', 'pswpin')
 LINE_STATS = SWAP_COUNTERS + ('zswap', 'zswapped', 'pgmajfault')
 SAMPLE_STATS = ('anon', 'file', 'zswap', 'zswapped')
-CGROUP_FILES = ('memory.stat', 'memory.events', 'memory.pressure', 'memory.peak',
+# memory.stat comes last. Under a tight budget, the worker shell's own idle pages
+# go to zswap during the run; when PageRank exits, the shell decompresses them
+# while it reads these files. With memory.stat read first, those decompressions
+# came after the kernel's zswpin was read but before the tracer stopped, so the
+# tracer counted a few more than the kernel (8 of 4.17 million in the first
+# 80% smoke run) and the trace was marked "counts differ".
+CGROUP_FILES = ('memory.events', 'memory.pressure', 'memory.peak',
                 'memory.current', 'memory.swap.current', 'memory.zswap.current',
-                'memory.high', 'memory.max', 'memory.zswap.writeback')
+                'memory.high', 'memory.max', 'memory.zswap.writeback', 'memory.stat')
 
 # This shell, not the Python coordinator, runs inside the measured cgroup. It
 # waits for the coordinator to start sampling, and takes the cgroup snapshots
@@ -153,6 +159,7 @@ def save(path, data):
         f.write('\n')
         f.flush()
         os.fsync(f.fileno())
+    os.chmod(f.name, 0o644)  # NamedTemporaryFile makes it 0600
     os.replace(f.name, path)
 
 
@@ -536,12 +543,17 @@ def main():
         shutil.rmtree(work, ignore_errors=True)
         worker.unlink(missing_ok=True)
         # Let the user who ran sudo read and move the results.
+        # The output file wherever it is (smoke writes to /tmp), and its
+        # folders inside the repository.
         if 'SUDO_UID' in os.environ:
-            for path in (output, *output.parents):
+            owner = int(os.environ['SUDO_UID']), int(os.environ['SUDO_GID'])
+            if output.exists():
+                os.chown(output, *owner)
+            for path in output.parents:
                 if path == ROOT or ROOT not in path.parents:
                     break
                 if path.exists():
-                    os.chown(path, int(os.environ['SUDO_UID']), int(os.environ['SUDO_GID']))
+                    os.chown(path, *owner)
     print('Finished:', output)
 
 
