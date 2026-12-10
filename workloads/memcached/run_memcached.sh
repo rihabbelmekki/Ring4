@@ -25,6 +25,11 @@
 #   WARMUP          1: before run, send the same kind of requests without
 #                   counting them, until the LRU crawler has scanned the data
 #                   once (default 0). Use 1 for the results of the report
+#   POLICY          if set (psi, swap, combined, slowdown): run the P3 controller
+#                   during run, starting from LIMIT (must be finite). Its decisions
+#                   go to results/controller/. CTRL_INTERVAL (default 2 s),
+#                   CTRL_MIN/CTRL_MAX in MiB (default 64/2048), CTRL_ARGS for
+#                   any other controller option, e.g. "--swap-low 800"
 #   TRACE           1: also run the zswap tracer, with sudo (default 0). It makes
 #                   one recording for fill and settling, and one for run
 
@@ -183,6 +188,7 @@ warm_up() {
 
 cleanup() {
     stop_sampler
+    [ -n "${CONTROLLER_PID:-}" ] && kill "$CONTROLLER_PID" 2> /dev/null
     stop_tracer
     systemctl --user stop "$UNIT" 2> /dev/null
     rm -rf "$WORK"
@@ -238,9 +244,24 @@ start_tracer run || exit 1
 memcstat --servers="127.0.0.1:$PORT" > "$WORK/memcstat_before.txt"
 save_memory before_run
 start_sampler
+if [ -n "${POLICY:-}" ]; then
+    echo "== starting P3 controller (policy $POLICY)"
+    CTRL_INTERVAL=${CTRL_INTERVAL:-2}
+    python3 "$ROOT/controller/controller.py" --cgroup "$CG" --apply \
+        --policy "$POLICY" --interval "$CTRL_INTERVAL" \
+        --iterations "$(( DURATION / CTRL_INTERVAL + 1 ))" \
+        --min-high "${CTRL_MIN:-64}" --max-high "${CTRL_MAX:-2048}" ${CTRL_ARGS:-} \
+        --output "$ROOT/results/controller/decisions_${POLICY}_$(date +%Y%m%d_%H%M%S).csv" &
+    CONTROLLER_PID=$!
+fi
 taskset -c "$CLIENT_CPUS" "$CLIENT" run "${DATA[@]}" "${REQUESTS[@]}" \
     -d "$DURATION" > "$WORK/run.txt" || exit 1
 stop_sampler
+if [ -n "${CONTROLLER_PID:-}" ]; then
+    wait "$CONTROLLER_PID" || exit 1
+    CONTROLLER_PID=
+    echo "Final memory.high: $(cat "$CG/memory.high")"
+fi
 save_memory after_run
 stop_tracer
 memcstat --servers="127.0.0.1:$PORT" > "$WORK/memcstat.txt"
