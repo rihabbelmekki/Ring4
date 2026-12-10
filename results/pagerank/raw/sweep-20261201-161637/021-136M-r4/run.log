@@ -1,0 +1,8 @@
+Running as unit: ring4-sweep-8934-21.service; invocation ID: 380fb4243aed48d0bd13492c877ddfe1
+Read Time:           0.04255
+Graph has 1048576 nodes and 15699691 undirected edges for degree: 14
+          Finished with result: oom-kill
+Main processes terminated with: code=killed, status=15/TERM
+               Service runtime: 2.770s
+             CPU time consumed: 2.529s
+                   Memory peak: 136M (swap: 124.6M)

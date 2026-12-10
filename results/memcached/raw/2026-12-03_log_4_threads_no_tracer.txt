@@ -1,0 +1,84 @@
+start Thu Dec  3 06:52:31 PM CET 2026, code d672fb1 results: add the memcached runs with 1 and 2 server threads, 4 threads, tracer off
++ THREADS=4 TRACE=0 bash workloads/memcached/run_series.sh
+##### 18:52:31 repeat 1 of 3, limit none, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 4.65 s, 706363 keys/s
+warm-up: 66 s, 3414035 items scanned
+605510 requests/s (hits and sets)
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_185231.json
+##### 18:54:45 repeat 1 of 3, limit 894M, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 5.81 s, 564982 keys/s
+warm-up: 91 s, 3888173 items scanned
+335335 requests/s (hits and sets)
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_185445.json
+##### 18:57:25 repeat 1 of 3, limit 695M, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 13.30 s, 246714 keys/s
+warm-up: 87 s, 3316623 items scanned
+208327 requests/s (hits and sets)
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_185725.json
+##### 19:00:07 repeat 1 of 3, limit 497M, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 25.31 s, 129707 keys/s
+warm-up: 70 s, 3244907 items scanned
+128815 requests/s (hits and sets)
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_190007.json
+##### 19:02:45 repeat 2 of 3, limit 894M, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 6.01 s, 546000 keys/s
+warm-up: 96 s, 3934364 items scanned
+333946 requests/s (hits and sets)
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_190245.json
+##### 19:05:30 repeat 2 of 3, limit 695M, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 12.79 s, 256637 keys/s
+warm-up: 86 s, 3304379 items scanned
+210048 requests/s (hits and sets)
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_190530.json
+##### 19:08:13 repeat 2 of 3, limit 497M, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 25.81 s, 127172 keys/s
+warm-up: 70 s, 3247723 items scanned
+132626 requests/s (hits and sets)
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_190813.json
+##### 19:10:51 repeat 2 of 3, limit none, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 4.40 s, 745545 keys/s
+warm-up: 66 s, 3411548 items scanned
+594479 requests/s (hits and sets)
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_191051.json
+##### 19:13:05 repeat 3 of 3, limit 695M, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 13.80 s, 237861 keys/s
+warm-up: 91 s, 3318760 items scanned
+203031 requests/s (hits and sets)
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_191305.json
+##### 19:15:53 repeat 3 of 3, limit 497M, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 25.66 s, 127940 keys/s
+warm-up: 69 s, 3259944 items scanned
+127955 requests/s (hits and sets)
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_191553.json
+##### 19:18:30 repeat 3 of 3, limit none, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 4.48 s, 732667 keys/s
+warm-up: 66 s, 3383034 items scanned
+586134 requests/s (hits and sets)
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_191830.json
+##### 19:20:44 repeat 3 of 3, limit 894M, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 5.82 s, 564265 keys/s
+warm-up: 96 s, 3936133 items scanned
+336457 requests/s (hits and sets)
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_192044.json
+
+run                limit    requests/s        p99 us    memory MiB    PSI full %      zswpin/s         ratio  read-back ratio  zswap time %  checks
+2026-12-03_185231  none         605510            54         992.7           0.0           0.0             0             -             -  ok
+2026-12-03_185445  894M         335335            98         893.9          29.6       35198.8           2.4             -             -  ok
+2026-12-03_185725  695M         208327          2097         694.9          43.4       60599.6           2.4             -             -  ok
+2026-12-03_190007  497M         128815          2759         497.0          52.7       77344.9           2.4             -             -  ok
+2026-12-03_190245  894M         333946            92         894.0          29.4       35242.0           2.4             -             -  ok
+2026-12-03_190530  695M         210048          2078         695.0          43.0       61046.1           2.4             -             -  ok
+2026-12-03_190813  497M         132626          2677         497.0          52.9       79873.8           2.4             -             -  ok
+2026-12-03_191051  none         594479            54         993.8           0.0           0.0             0             -             -  ok
+2026-12-03_191305  695M         203031          2143         695.0          43.7       61418.3           2.4             -             -  ok
+2026-12-03_191553  497M         127955          2746         497.0          52.7       78094.7           2.4             -             -  ok
+2026-12-03_191830  none         586134            55         993.2           0.0           0.0             0             -             -  ok
+2026-12-03_192044  894M         336457            93         893.9          29.5       35542.9           2.4             -             -  ok
+
+4 server threads, 3282498 keys, medium, 16 client threads on CPUs 6-11, 60 s, trace False
+limit        runs  requests/s (min-max)        slowdown  savings  p99 us  PSI full %
+none            3     595374 (586134-605510)        0%     0.0%      54        0.0
+894M            3     335246 (333946-336457)       78%    10.0%      94       29.5
+695M            3     207135 (203031-210048)      187%    30.0%    2106       43.4
+497M            3     129799 (127955-132626)      359%    50.0%    2727       52.8
+end Thu Dec  3 07:23:29 PM CET 2026

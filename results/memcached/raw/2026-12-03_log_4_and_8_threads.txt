@@ -1,0 +1,308 @@
+start Thu Dec  3 05:32:45 PM CET 2026, code d672fb1 results: add the memcached runs with 1 and 2 server threads, thread counts 4 8
+##### 17:32:48 repeat 1 of 3, limit none, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 4.61 s, 711681 keys/s
+warm-up: 66 s, 3405164 items scanned
+552413 requests/s (hits and sets)
+zswpout: kernel 0, tracer 0
+zswpin: kernel 0, tracer 0
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 0, tracer 0
+zswpin: kernel 0, tracer 0
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_173248.json
+##### 17:35:04 repeat 1 of 3, limit 894M, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 5.95 s, 551953 keys/s
+warm-up: 96 s, 3926148 items scanned
+337344 requests/s (hits and sets)
+zswpout: kernel 65051, tracer 65051
+zswpin: kernel 23990, tracer 23990
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 2156369, tracer 2155131
+zswpin: kernel 2156727, tracer 2155948
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_173504.json
+##### 17:37:51 repeat 1 of 3, limit 695M, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 13.53 s, 242586 keys/s
+warm-up: 86 s, 3315141 items scanned
+205102 requests/s (hits and sets)
+zswpout: kernel 355367, tracer 355367
+zswpin: kernel 230460, tracer 230460
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 3650885, tracer 3646480
+zswpin: kernel 3650442, tracer 3648247
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_173751.json
+##### 17:40:35 repeat 1 of 3, limit 497M, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 27.36 s, 119994 keys/s
+warm-up: 70 s, 3250977 items scanned
+126206 requests/s (hits and sets)
+zswpout: kernel 850674, tracer 850674
+zswpin: kernel 641519, tracer 641519
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 4593640, tracer 4588062
+zswpin: kernel 4591544, tracer 4588308
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_174035.json
+##### 17:43:17 repeat 2 of 3, limit 894M, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 5.95 s, 551303 keys/s
+warm-up: 91 s, 3914538 items scanned
+340892 requests/s (hits and sets)
+zswpout: kernel 65018, tracer 65018
+zswpin: kernel 24123, tracer 24123
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 2152156, tracer 2151378
+zswpin: kernel 2152042, tracer 2150679
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_174317.json
+##### 17:45:59 repeat 2 of 3, limit 695M, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 13.31 s, 246556 keys/s
+warm-up: 81 s, 3294770 items scanned
+212781 requests/s (hits and sets)
+zswpout: kernel 348331, tracer 348331
+zswpin: kernel 223589, tracer 223589
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 3604478, tracer 3601525
+zswpin: kernel 3603864, tracer 3601714
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_174559.json
+##### 17:48:38 repeat 2 of 3, limit 497M, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 26.43 s, 124175 keys/s
+warm-up: 69 s, 3247374 items scanned
+126444 requests/s (hits and sets)
+zswpout: kernel 855612, tracer 855612
+zswpin: kernel 646360, tracer 646360
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 4629815, tracer 4623140
+zswpin: kernel 4627957, tracer 4625115
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_174838.json
+##### 17:51:18 repeat 2 of 3, limit none, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 4.23 s, 775607 keys/s
+warm-up: 66 s, 3363617 items scanned
+592782 requests/s (hits and sets)
+zswpout: kernel 0, tracer 0
+zswpin: kernel 0, tracer 0
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 0, tracer 0
+zswpin: kernel 0, tracer 0
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_175118.json
+##### 17:53:33 repeat 3 of 3, limit 695M, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 13.57 s, 241977 keys/s
+warm-up: 86 s, 3303102 items scanned
+210409 requests/s (hits and sets)
+zswpout: kernel 365150, tracer 365150
+zswpin: kernel 240274, tracer 240274
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 3632107, tracer 3627511
+zswpin: kernel 3631561, tracer 3629115
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_175333.json
+##### 17:56:17 repeat 3 of 3, limit 497M, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 26.39 s, 124388 keys/s
+warm-up: 65 s, 3257732 items scanned
+126946 requests/s (hits and sets)
+zswpout: kernel 850388, tracer 850388
+zswpin: kernel 641313, tracer 641313
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 4665863, tracer 4657984
+zswpin: kernel 4663871, tracer 4660514
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_175617.json
+##### 17:58:54 repeat 3 of 3, limit none, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 4.34 s, 756812 keys/s
+warm-up: 65 s, 3408016 items scanned
+598207 requests/s (hits and sets)
+zswpout: kernel 0, tracer 0
+zswpin: kernel 0, tracer 0
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 0, tracer 0
+zswpin: kernel 0, tracer 0
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_175854.json
+##### 18:01:09 repeat 3 of 3, limit 894M, 4 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 5.87 s, 559396 keys/s
+warm-up: 91 s, 3903689 items scanned
+337420 requests/s (hits and sets)
+zswpout: kernel 64975, tracer 64975
+zswpin: kernel 24176, tracer 24176
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 2135800, tracer 2133673
+zswpin: kernel 2135936, tracer 2134579
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_180109.json
+
+run                limit    requests/s        p99 us    memory MiB    PSI full %      zswpin/s         ratio  read-back ratio  zswap time %  checks
+2026-12-03_173248  none         552413            66         993.5           0.0           0.0             0             -             -  ok
+2026-12-03_173504  894M         337344            94         893.9          30.8       35945.4           2.4           2.4         112.5  ok
+2026-12-03_173751  695M         205102          2154         694.9          44.3       60840.7           2.4           2.4         184.0  ok
+2026-12-03_174035  497M         126206          2843         497.0          53.7       76525.7           2.4           2.4         226.5  ok
+2026-12-03_174317  894M         340892            94         893.9          30.5       35867.4           2.4           2.4         110.8  ok
+2026-12-03_174559  695M         212781          2089         695.0          43.7       60064.4           2.4           2.4         179.9  ok
+2026-12-03_174838  497M         126444          2835         497.0          53.8       77132.6           2.4           2.4         227.1  ok
+2026-12-03_175118  none         592782            54         993.6           0.0           0.0             0             -             -  ok
+2026-12-03_175333  695M         210409          2117         695.0          43.9       60526.0           2.4           2.4         183.3  ok
+2026-12-03_175617  497M         126946          2824         497.0          53.8       77731.2           2.4           2.4         227.5  ok
+2026-12-03_175854  none         598207            54         992.9           0.0           0.0             0             -             -  ok
+2026-12-03_180109  894M         337420            93         893.9          30.7       35598.9           2.4           2.4         112.3  ok
+
+4 server threads, 3282498 keys, medium, 16 client threads on CPUs 6-11, 60 s, trace True
+limit        runs  requests/s (min-max)        slowdown  savings  p99 us  PSI full %
+none            3     581134 (552413-598207)        0%     0.0%      58        0.0
+894M            3     338552 (337344-340892)       72%    10.0%      94       30.7
+695M            3     209431 (205102-212781)      177%    30.0%    2120       44.0
+497M            3     126532 (126206-126946)      359%    50.0%    2834       53.8
+##### 18:03:51 repeat 1 of 3, limit none, 8 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 4.39 s, 747369 keys/s
+warm-up: 65 s, 3346780 items scanned
+523212 requests/s (hits and sets)
+zswpout: kernel 0, tracer 0
+zswpin: kernel 0, tracer 0
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 0, tracer 0
+zswpin: kernel 0, tracer 0
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_180351.json
+##### 18:06:06 repeat 1 of 3, limit 894M, 8 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 5.93 s, 553954 keys/s
+warm-up: 122 s, 4135685 items scanned
+312496 requests/s (hits and sets)
+zswpout: kernel 65216, tracer 65216
+zswpin: kernel 24169, tracer 24169
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 1955206, tracer 1957161
+zswpin: kernel 1955316, tracer 1958514
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_180606.json
+##### 18:09:18 repeat 1 of 3, limit 695M, 8 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 13.72 s, 239300 keys/s
+warm-up: 111 s, 3389268 items scanned
+190193 requests/s (hits and sets)
+zswpout: kernel 362684, tracer 362684
+zswpin: kernel 237769, tracer 237769
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 3462840, tracer 3454302
+zswpin: kernel 3462149, tracer 3461297
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_180918.json
+##### 18:12:28 repeat 1 of 3, limit 497M, 8 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 26.53 s, 123740 keys/s
+warm-up: 70 s, 3246289 items scanned
+120320 requests/s (hits and sets)
+zswpout: kernel 851004, tracer 851004
+zswpin: kernel 641734, tracer 641734
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 4383630, tracer 4369401
+zswpin: kernel 4381769, tracer 4379108
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_181228.json
+##### 18:15:09 repeat 2 of 3, limit 894M, 8 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 5.96 s, 550551 keys/s
+warm-up: 112 s, 4146877 items scanned
+307069 requests/s (hits and sets)
+zswpout: kernel 65139, tracer 65139
+zswpin: kernel 24133, tracer 24133
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 1899949, tracer 1898090
+zswpin: kernel 1899721, tracer 1899569
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_181509.json
+##### 18:18:11 repeat 2 of 3, limit 695M, 8 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 13.35 s, 245802 keys/s
+warm-up: 91 s, 3312170 items scanned
+190845 requests/s (hits and sets)
+zswpout: kernel 348983, tracer 348983
+zswpin: kernel 224031, tracer 224031
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 3454463, tracer 3448038
+zswpin: kernel 3453857, tracer 3453753
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_181811.json
+##### 18:21:00 repeat 2 of 3, limit 497M, 8 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 25.98 s, 126327 keys/s
+warm-up: 77 s, 3244791 items scanned
+119618 requests/s (hits and sets)
+zswpout: kernel 846040, tracer 846040
+zswpin: kernel 637070, tracer 637070
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 4369088, tracer 4354727
+zswpin: kernel 4367465, tracer 4365578
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_182100.json
+##### 18:23:48 repeat 2 of 3, limit none, 8 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 4.24 s, 774339 keys/s
+warm-up: 66 s, 3331498 items scanned
+522451 requests/s (hits and sets)
+zswpout: kernel 0, tracer 0
+zswpin: kernel 0, tracer 0
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 0, tracer 0
+zswpin: kernel 0, tracer 0
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_182348.json
+##### 18:26:02 repeat 3 of 3, limit 695M, 8 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 13.87 s, 236735 keys/s
+warm-up: 122 s, 3405440 items scanned
+181574 requests/s (hits and sets)
+zswpout: kernel 366115, tracer 366115
+zswpin: kernel 240975, tracer 240975
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 3537349, tracer 3527746
+zswpin: kernel 3537032, tracer 3535649
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_182602.json
+##### 18:29:23 repeat 3 of 3, limit 497M, 8 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 26.54 s, 123669 keys/s
+warm-up: 75 s, 3251274 items scanned
+118025 requests/s (hits and sets)
+zswpout: kernel 853671, tracer 853671
+zswpin: kernel 644566, tracer 644566
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 4315899, tracer 4300798
+zswpin: kernel 4314587, tracer 4312411
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_182923.json
+##### 18:32:09 repeat 3 of 3, limit none, 8 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 4.38 s, 748779 keys/s
+warm-up: 66 s, 3351123 items scanned
+529949 requests/s (hits and sets)
+zswpout: kernel 0, tracer 0
+zswpin: kernel 0, tracer 0
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 0, tracer 0
+zswpin: kernel 0, tracer 0
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_183209.json
+##### 18:34:24 repeat 3 of 3, limit 894M, 8 server threads
+stored 3282498 keys (30-byte keys, 200-byte values) in 5.95 s, 552062 keys/s
+warm-up: 112 s, 4160738 items scanned
+309034 requests/s (hits and sets)
+zswpout: kernel 65019, tracer 65019
+zswpin: kernel 24287, tracer 24287
+zswpwb: kernel 0, tracer 0
+zswpout: kernel 1942679, tracer 1944246
+zswpin: kernel 1942454, tracer 1945979
+zswpwb: kernel 0, tracer 0
+== saved: /home/youssef/Ring4/runs/memcached/2026-12-03_183424.json
+
+run                limit    requests/s        p99 us    memory MiB    PSI full %      zswpin/s         ratio  read-back ratio  zswap time %  checks
+2026-12-03_180351  none         523212            71         993.7           0.0           0.0             0             -             -  ok
+2026-12-03_180606  894M         312496           258         893.9          27.8       32588.6           2.4           2.3         110.7  ok
+2026-12-03_180918  695M         190193          1999         695.0          41.9       57702.5           2.4           2.4         193.6  ok
+2026-12-03_181228  497M         120320          2803         497.0          51.0       73029.5           2.4           2.4         244.2  ok
+2026-12-03_181509  894M         307069           282         893.9          27.7       31662.0           2.4           2.4         108.6  ok
+2026-12-03_181811  695M         190845          1951         694.9          41.9       57564.3           2.4           2.4         185.3  ok
+2026-12-03_182100  497M         119618          2818         497.0          50.9       72791.1           2.4           2.4         243.5  ok
+2026-12-03_182348  none         522451            73         993.6           0.0           0.0             0             -             -  ok
+2026-12-03_182602  695M         181574          2055         695.0          42.9       58940.7           2.4           2.4         199.3  ok
+2026-12-03_182923  497M         118025          2848         497.0          50.7       71909.8           2.4           2.4         243.3  ok
+2026-12-03_183209  none         529949            68         993.6           0.0           0.0             0             -             -  ok
+2026-12-03_183424  894M         309034           278         893.9          27.8       32374.2           2.4           2.4         109.4  ok
+
+8 server threads, 3282498 keys, medium, 16 client threads on CPUs 6-11, 60 s, trace True
+limit        runs  requests/s (min-max)        slowdown  savings  p99 us  PSI full %
+none            3     525204 (522451-529949)        0%     0.0%      71        0.0
+894M            3     309533 (307069-312496)       70%    10.0%     273       27.8
+695M            3     187537 (181574-190845)      180%    30.1%    2002       42.2
+497M            3     119321 (118025-120320)      340%    50.0%    2823       50.9
+end Thu Dec  3 06:37:26 PM CET 2026

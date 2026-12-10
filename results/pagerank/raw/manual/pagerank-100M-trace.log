@@ -1,0 +1,16 @@
+/home/rihab/Desktop/Ring4/tracer/bpftrace/zswaplat.bt:25:2-19: WARNING: Return value discarded.
+    delete(@own, tid);
+    ~~~~~~~~~~~~~~~~~
+/home/rihab/Desktop/Ring4/tracer/bpftrace/zswaplat.bt:46:2-18: WARNING: Return value discarded.
+    delete(@c0, tid);
+    ~~~~~~~~~~~~~~~~
+/home/rihab/Desktop/Ring4/tracer/bpftrace/zswaplat.bt:57:2-18: WARNING: Return value discarded.
+    delete(@wb, tid);
+    ~~~~~~~~~~~~~~~~
+/home/rihab/Desktop/Ring4/tracer/bpftrace/zswaplat.bt:72:2-18: WARNING: Return value discarded.
+    delete(@d0, tid);
+    ~~~~~~~~~~~~~~~~
+/home/rihab/Desktop/Ring4/tracer/bpftrace/zswaplat.bt:73:2-19: WARNING: Return value discarded.
+    delete(@dcg, tid);
+    ~~~~~~~~~~~~~~~~~
+Attached 9 probes

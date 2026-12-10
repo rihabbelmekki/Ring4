@@ -1,0 +1,19 @@
+Running as unit: ring4-sweep-7830-20.service; invocation ID: e86bd4fba37d428ba83c6b2f21a36d6e
+Read Time:           0.01933
+Graph has 1048576 nodes and 15699691 undirected edges for degree: 14
+Trial Time:          0.32736
+Trial Time:          0.32458
+Trial Time:          0.32306
+Trial Time:          0.32199
+Trial Time:          0.33247
+Trial Time:          0.33133
+Trial Time:          0.33631
+Trial Time:          0.33084
+Trial Time:          0.33254
+Trial Time:          0.32608
+Average Time:        0.32866
+          Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+               Service runtime: 3.360s
+             CPU time consumed: 3.080s
+                   Memory peak: 139.7M (swap: 0B)

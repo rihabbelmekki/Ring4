@@ -1,0 +1,34 @@
+{
+  "arguments": {
+    "binary": "/home/rihab/Desktop/gapbs/pr",
+    "graph": "/home/rihab/Desktop/Ring4/graphs/kron20.sg",
+    "limits": [
+      192
+    ],
+    "repeats": 1,
+    "trials": 10,
+    "timeout": 120,
+    "seed": 42,
+    "output": null
+  },
+  "kernel": "7.1.0-ring4+",
+  "schedule": [
+    [
+      192,
+      1
+    ]
+  ],
+  "graph_sha256": "ce900a7147a073835a7450e8f1afedf9f13db6833652bf2f9647819be26bedb3",
+  "swaps": "Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority\n/swap.img                               file\t\t4194300\t\t500328\t\t-1\n",
+  "meminfo": "MemTotal:        5512772 kB\nMemFree:          196120 kB\nMemAvailable:    1575388 kB\nBuffers:           34132 kB\nCached:          1476524 kB\nSwapCached:        73668 kB\nActive:          1391040 kB\nInactive:        3485912 kB\nActive(anon):     340492 kB\nInactive(anon):  3051700 kB\nActive(file):    1050548 kB\nInactive(file):   434212 kB\nUnevictable:       16512 kB\nMlocked:              32 kB\nSwapTotal:       4194300 kB\nSwapFree:        3693972 kB\nZswap:             97448 kB\nZswapped:         406308 kB\nDirty:               952 kB\nWriteback:             0 kB\nAnonPages:       3361980 kB\nMapped:           696500 kB\nShmem:            117236 kB\nKReclaimable:      60576 kB\nSlab:             201412 kB\nSReclaimable:      60576 kB\nSUnreclaim:       140836 kB\nKernelStack:       19408 kB\nPageTables:        57956 kB\nSecPageTables:         0 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:     6950684 kB\nCommitted_AS:   15638260 kB\nVmallocTotal:   135288315904 kB\nVmallocUsed:       30616 kB\nVmallocChunk:          0 kB\nPercpu:             3600 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:    671744 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:     81920 kB\nFilePmdMapped:         0 kB\nCmaTotal:          32768 kB\nCmaFree:             932 kB\nBalloon:               0 kB\nGPUActive:             0 kB\nGPUReclaim:            0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\n",
+  "zswap": {
+    "enabled": "Y",
+    "shrinker_enabled": "N",
+    "max_pool_percent": "20",
+    "compressor": "zstd",
+    "accept_threshold_percent": "90"
+  },
+  "tracing": false,
+  "cache_policy": "existing cache; no global cache dropping",
+  "measurement": "whole process counters; individual PageRank trial timings; one thread"
+}

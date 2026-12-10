@@ -1,0 +1,63 @@
+Running as unit: run-p6561-i13646.service; invocation ID: a8a7d195463142f595105ed7932f0447
+Cgroup: /sys/fs/cgroup/system.slice/run-p6561-i13646.service
+Cgroup ID: 12354
+--- BEFORE ---
+zswpin 0
+zswpout 0
+zswpwb 0
+some avg10=0.00 avg60=0.00 avg300=0.00 total=0
+full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+Read Time:           0.22585
+Graph has 1048576 nodes and 15699691 undirected edges for degree: 14
+Trial Time:          0.30611
+Trial Time:          0.29845
+Trial Time:          0.29615
+Trial Time:          0.29576
+Trial Time:          0.29594
+Trial Time:          0.29458
+Trial Time:          0.31009
+Trial Time:          0.29260
+Trial Time:          0.29163
+Trial Time:          0.29276
+Average Time:        0.29741
+	Command being timed: "/home/rihab/Desktop/gapbs/pr -f /home/rihab/Desktop/Ring4/graphs/kron20.sg -n 10"
+	User time (seconds): 2.96
+	System time (seconds): 0.22
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:03.20
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 143640
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 3
+	Minor (reclaiming a frame) page faults: 10825
+	Voluntary context switches: 13
+	Involuntary context switches: 68
+	Swaps: 0
+	File system inputs: 262824
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+--- AFTER ---
+zswpin 0
+zswpout 0
+zswpwb 0
+some avg10=1.08 avg60=0.19 avg300=0.04 total=126936
+full avg10=1.08 avg60=0.19 avg300=0.04 total=126936
+low 0
+high 0
+max 46
+oom 0
+oom_kill 0
+oom_group_kill 0
+sock_throttled 0
+          Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+               Service runtime: 3.246s
+             CPU time consumed: 3.204s
+                   Memory peak: 192M (swap: 0B)

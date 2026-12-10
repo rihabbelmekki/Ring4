@@ -1,0 +1,81 @@
+{
+  "arguments": {
+    "binary": "/home/rihab/Desktop/Ring4/pr_no_thp",
+    "graph": "/home/rihab/Desktop/Ring4/graphs/kron20.sg",
+    "limits": [
+      256,
+      140,
+      136,
+      128
+    ],
+    "repeats": 3,
+    "trials": 10,
+    "timeout": 120,
+    "seed": 42,
+    "output": null
+  },
+  "kernel": "7.1.0-ring4+",
+  "schedule": [
+    [
+      136,
+      1
+    ],
+    [
+      140,
+      1
+    ],
+    [
+      128,
+      1
+    ],
+    [
+      256,
+      1
+    ],
+    [
+      128,
+      2
+    ],
+    [
+      136,
+      2
+    ],
+    [
+      256,
+      2
+    ],
+    [
+      140,
+      2
+    ],
+    [
+      140,
+      3
+    ],
+    [
+      128,
+      3
+    ],
+    [
+      136,
+      3
+    ],
+    [
+      256,
+      3
+    ]
+  ],
+  "graph_sha256": "ce900a7147a073835a7450e8f1afedf9f13db6833652bf2f9647819be26bedb3",
+  "swaps": "Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority\n/swap.img                               file\t\t4194300\t\t518628\t\t-1\n",
+  "meminfo": "MemTotal:        5512772 kB\nMemFree:          205608 kB\nMemAvailable:    1456404 kB\nBuffers:           31616 kB\nCached:          1404548 kB\nSwapCached:       148424 kB\nActive:          1399900 kB\nInactive:        3491500 kB\nActive(anon):     303956 kB\nInactive(anon):  3231464 kB\nActive(file):    1095944 kB\nInactive(file):   260036 kB\nUnevictable:       16512 kB\nMlocked:              32 kB\nSwapTotal:       4194300 kB\nSwapFree:        3675672 kB\nZswap:             74992 kB\nZswapped:         350652 kB\nDirty:              1988 kB\nWriteback:             0 kB\nAnonPages:       3409364 kB\nMapped:           675988 kB\nShmem:            178296 kB\nKReclaimable:      61192 kB\nSlab:             202636 kB\nSReclaimable:      61192 kB\nSUnreclaim:       141444 kB\nKernelStack:       19072 kB\nPageTables:        57764 kB\nSecPageTables:         0 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:     6950684 kB\nCommitted_AS:   15753064 kB\nVmallocTotal:   135288315904 kB\nVmallocUsed:       30304 kB\nVmallocChunk:          0 kB\nPercpu:             3600 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:    831488 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:     69632 kB\nFilePmdMapped:         0 kB\nCmaTotal:          32768 kB\nCmaFree:             872 kB\nBalloon:               0 kB\nGPUActive:             0 kB\nGPUReclaim:            0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\n",
+  "zswap": {
+    "enabled": "Y",
+    "shrinker_enabled": "N",
+    "max_pool_percent": "20",
+    "compressor": "zstd",
+    "accept_threshold_percent": "90"
+  },
+  "tracing": false,
+  "cache_policy": "existing cache; no global cache dropping",
+  "measurement": "whole process counters; individual PageRank trial timings; one thread"
+}
