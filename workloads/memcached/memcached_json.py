@@ -50,6 +50,12 @@ def cgroup_files(name):
     }
 
 
+def memcached_stats(name):
+    return key_values("\n".join(
+        line for line in (work / name).read_text().splitlines()
+        if line.startswith(("\t", " "))))
+
+
 def fill_result(text):
     m = re.search(r"in ([\d.]+) s, (\d+) keys/s", text)
     return {"seconds": float(m[1]), "keys_per_second": int(m[2])}
@@ -151,6 +157,7 @@ data = {
         "set_percent": number(env["SET_PERCENT"]),
         "skew": number(env["SKEW"]),
         "duration": number(env["DURATION"]),
+        "warmup": env["WARMUP"] == "1",
         "trace": env["TRACE"] == "1",
     },
     "fill": fill_result((work / "fill.txt").read_text()),
@@ -158,10 +165,22 @@ data = {
     "after_fill": cgroup_files("after_fill"),
     "before_run": cgroup_files("before_run"),
     "after_run": cgroup_files("after_run"),
-    "memcached_stats": key_values("\n".join(
-        line for line in (work / "memcstat.txt").read_text().splitlines()
-        if line.startswith(("\t", " ")))),
+    "memcached_stats_before_run": memcached_stats("memcstat_before.txt"),
+    "memcached_stats": memcached_stats("memcstat.txt"),
 }
+
+samples = [int(line) for line in (work / "samples.txt").read_text().split()]
+data["memory_during_run"] = {
+    "average": round(sum(samples) / len(samples)),
+    "samples": samples,
+}
+print(f"-- memory.current during run: average {data['memory_during_run']['average']} "
+      f"({len(samples)} samples)")
+
+if data["settings"]["warmup"]:
+    data["warmup_seconds"] = int((work / "warmup_seconds").read_text())
+scanned = [data[k]["crawler_items_checked"] for k in ("memcached_stats_before_run", "memcached_stats")]
+print(f"-- items scanned by the crawler: {scanned[0]} before run, {scanned[1]} after")
 
 if data["settings"]["trace"]:
     cgroup_id = (work / "cgroup_id").read_text().strip()

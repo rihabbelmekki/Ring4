@@ -22,6 +22,9 @@
 #                   client -k -v -m (default 30 200 high)
 #   CLIENT_THREADS SET_PERCENT SKEW DURATION
 #                   client -t -w -z -d (default 1 0 0.99 10)
+#   WARMUP          1: before run, send the same kind of requests without
+#                   counting them, until the LRU crawler has scanned the data
+#                   once (default 0). Use 1 for the results of the report
 #   TRACE           1: also run the zswap tracer, with sudo (default 0). It makes
 #                   one recording for fill and settling, and one for run
 
@@ -54,6 +57,7 @@ CLIENT_THREADS=${CLIENT_THREADS:-1}
 SET_PERCENT=${SET_PERCENT:-0}
 SKEW=${SKEW:-0.99}
 DURATION=${DURATION:-10}
+WARMUP=${WARMUP:-0}
 TRACE=${TRACE:-0}
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
@@ -62,9 +66,11 @@ BT=$ROOT/tracer/bpftrace/zswaplat.bt
 PORT=11211
 UNIT=memcached-$$.service
 TRACER_UNIT=    # set while the tracer runs
+SAMPLER=        # set while memory.current is recorded
 WORK=$(mktemp -d)
 OUTPUT=$ROOT/runs/memcached/$(date +%Y-%m-%d_%H%M%S).json
 DATA=(-p "$PORT" -n "$KEYS" -k "$KEY_SIZE" -v "$VALUE_SIZE" -m "$MODE")
+REQUESTS=(-t "$CLIENT_THREADS" -w "$SET_PERCENT" -z "$SKEW")
 
 # port_open: is something listening on the port?
 port_open() {
@@ -133,7 +139,50 @@ settle() {
     echo "memory.current was still changing after 60 s"
 }
 
+# start_sampler: write memory.current to $WORK/samples.txt once per second
+start_sampler() {
+    while cat "$CG/memory.current"; do
+        sleep 1
+    done > "$WORK/samples.txt" 2> /dev/null &
+    SAMPLER=$!
+}
+
+stop_sampler() {
+    [ -n "$SAMPLER" ] || return 0
+    kill "$SAMPLER" 2> /dev/null
+    wait "$SAMPLER" 2> /dev/null
+    SAMPLER=
+}
+
+# memcached_stat NAME: one of memcached's own counters
+memcached_stat() {
+    memcstat --servers="127.0.0.1:$PORT" | awk -v name="$1:" '$1 == name { print $2 }'
+}
+
+# warm_up: send requests until the LRU crawler has scanned the data once. Its
+# first scan starts about 65 s after memcached. It is a background scan that
+# loads compressed pages, and the next one starts about 125 s after it ends, so
+# the measurement fits between the two. The seeds differ from the one of run.
+warm_up() {
+    local start=$SECONDS i checked running
+    for i in $(seq 60); do
+        taskset -c "$CLIENT_CPUS" "$CLIENT" run "${DATA[@]}" "${REQUESTS[@]}" \
+            -d 5 -r $((1000 + i)) > /dev/null || return 1
+        checked=$(memcached_stat crawler_items_checked)
+        running=$(memcached_stat lru_crawler_running)
+        # The scan can miss a few items, so do not wait for all of them.
+        if [ "$running" = 0 ] && [ "$checked" -ge $((KEYS * 9 / 10)) ]; then
+            echo "warm-up: $((SECONDS - start)) s, $checked items scanned"
+            echo "$((SECONDS - start))" > "$WORK/warmup_seconds"
+            return 0
+        fi
+    done
+    echo "warm-up: the crawler did not finish its scan in $((SECONDS - start)) s"
+    return 1
+}
+
 cleanup() {
+    stop_sampler
     stop_tracer
     systemctl --user stop "$UNIT" 2> /dev/null
     rm -rf "$WORK"
@@ -181,10 +230,17 @@ settle
 save_memory after_fill
 stop_tracer
 
+if [ "$WARMUP" = 1 ]; then
+    warm_up || exit 1
+fi
+
 start_tracer run || exit 1
+memcstat --servers="127.0.0.1:$PORT" > "$WORK/memcstat_before.txt"
 save_memory before_run
-taskset -c "$CLIENT_CPUS" "$CLIENT" run "${DATA[@]}" -t "$CLIENT_THREADS" \
-    -w "$SET_PERCENT" -z "$SKEW" -d "$DURATION" > "$WORK/run.txt" || exit 1
+start_sampler
+taskset -c "$CLIENT_CPUS" "$CLIENT" run "${DATA[@]}" "${REQUESTS[@]}" \
+    -d "$DURATION" > "$WORK/run.txt" || exit 1
+stop_sampler
 save_memory after_run
 stop_tracer
 memcstat --servers="127.0.0.1:$PORT" > "$WORK/memcstat.txt"
@@ -197,6 +253,6 @@ echo "== memcached"
 grep -E '^[[:space:]]*(curr_items|evictions|hash_power_level|hash_is_expanding|get_hits|get_misses|cmd_set|bytes|limit_maxbytes|threads):' "$WORK/memcstat.txt"
 
 export ROOT ITEM_MB THREADS HASHPOWER SERVER_CPUS CLIENT_CPUS KEYS KEY_SIZE VALUE_SIZE \
-    PAIR_SIZE MODE CLIENT_THREADS SET_PERCENT SKEW DURATION TRACE
+    PAIR_SIZE MODE CLIENT_THREADS SET_PERCENT SKEW DURATION WARMUP TRACE
 python3 "$ROOT/workloads/memcached/memcached_json.py" "$WORK" "$OUTPUT" || exit 1
 echo "== saved: $OUTPUT"
