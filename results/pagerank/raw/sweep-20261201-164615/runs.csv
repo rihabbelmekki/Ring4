@@ -1,3 +1,0 @@
-limit_mib,repeat,status,exit_code,coordinator_elapsed_s,trials_completed,mean_trial_s,first_trial_s,mean_trials_2_on_s,zswpout,zswpin,zswpwb,psi_some_ms,psi_full_ms,limit_events,memory_peak_bytes
-136,1,oom,1,32.874885,0,,,,,,,,,,
-140,1,ok,0,3.492234,10,0.331913,0.33558,0.33150555555555555,0,0,0,0.0,0.0,0,144760832

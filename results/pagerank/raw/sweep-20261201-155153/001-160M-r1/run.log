@@ -1,9 +1,0 @@
-Running as unit: ring4-sweep-7589-1.service
-/home/rihab/Desktop/Ring4/results/sweep-20261201-155153/worker.sh: line 12: 3/cgroup-id.txt: No such file or directory
-/usr/bin/time: missing program to run
-Try '/usr/bin/time --help' for more information.
-          Finished with result: exit-code
-Main processes terminated with: code=exited, status=125/n/a
-               Service runtime: 22ms
-             CPU time consumed: 10ms
-                   Memory peak: 2.1M (swap: 0B)
