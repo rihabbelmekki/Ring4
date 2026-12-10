@@ -13,7 +13,7 @@ Definitions (medians over the runs that finished, "ok"):
   over this window, so graph loading is left out (like memcached's fill).
 - Trial s: the average of a run's PageRank trial times. Slowdown is per trial:
   median trial s / baseline - 1. (STREAM: whole job; memcached: requests/s.)
-  Job s is the whole run, graph loading included.
+  Job s is PageRank's whole run (/usr/bin/time), graph loading included.
 - Avg MiB: time-weighted average of memory.current over the trial window.
   DRAM savings: 1 - avg MiB / avg MiB of the baseline (like memcached).
 - PSI some / full: share of the trial window with memory stalls.
@@ -131,6 +131,19 @@ def own_share(maps, name):
     return 100 * own / total if total else None
 
 
+def job_seconds(run):
+    """PageRank's wall time from /usr/bin/time -v (graph loading included).
+    The service runs longer: the worker waits 2.5 s after PageRank for the
+    kernel's counters. Older files without time -v use the service's time."""
+    for line in run.get('time_v', '').splitlines():
+        if 'Elapsed (wall clock)' in line:
+            seconds = 0.0
+            for part in line.rsplit(' ', 1)[1].split(':'):
+                seconds = seconds * 60 + float(part)
+            return seconds
+    return run['seconds']
+
+
 def trace_values(run):
     trace = run.get('trace')
     if not trace:
@@ -155,7 +168,7 @@ def trace_values(run):
         status = 'valid'
     comp_bytes = maps.get('@comp_bytes', 0) or 0
     read_bytes = maps.get('@decomp_bytes', {}).get('0', 0)
-    seconds = run['seconds']
+    seconds = job_seconds(run)
     return {
         'status': status, 'traced': traced, 'kernel': kernel,
         'comp_calls': comp_calls, 'decomp_calls': decomp_calls,
@@ -174,7 +187,7 @@ def trace_values(run):
 
 def run_values(run, system):
     v = {'trial_s': statistics.mean(run['trial_times_s']) if run['status'] == 'ok' else None,
-         'job_s': run['seconds'] if run['status'] == 'ok' else None,
+         'job_s': job_seconds(run) if run['status'] == 'ok' else None,
          'peak_mib': run['after'].get('memory.peak', 0) / MIB or None}
     w = window(run) if run['status'] == 'ok' else None
     if w:

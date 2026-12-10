@@ -48,12 +48,8 @@ MIB = 2 ** 20
 SWAP_COUNTERS = ('zswpout', 'zswpin', 'zswpwb', 'pswpout', 'pswpin')
 LINE_STATS = SWAP_COUNTERS + ('zswap', 'zswapped', 'pgmajfault')
 SAMPLE_STATS = ('anon', 'file', 'zswap', 'zswapped')
-# memory.stat comes last. Under a tight budget, the worker shell's own idle pages
-# go to zswap during the run; when PageRank exits, the shell decompresses them
-# while it reads these files. With memory.stat read first, those decompressions
-# came after the kernel's zswpin was read but before the tracer stopped, so the
-# tracer counted a few more than the kernel (8 of 4.17 million in the first
-# 80% smoke run) and the trace was marked "counts differ".
+# memory.stat comes last, so that any page the worker shell decompresses while
+# it reads the other files is in both the kernel's counters and the tracer's.
 CGROUP_FILES = ('memory.events', 'memory.pressure', 'memory.peak',
                 'memory.current', 'memory.swap.current', 'memory.zswap.current',
                 'memory.high', 'memory.max', 'memory.zswap.writeback', 'memory.stat')
@@ -86,6 +82,11 @@ snapshot() {
 snapshot before
 /usr/bin/time -v -o "$work/time.txt" stdbuf -oL "$@" -f "$graph" -n "$trials"
 rc=$?
+# memory.stat lags: each CPU keeps its pending counter updates (zswpin, ...)
+# until enough build up, so a read right after the run can miss a few hundred.
+# The kernel adds them all in every 2 s, so wait for that before the last
+# snapshot; otherwise the tracer's page counts look higher than the kernel's.
+sleep 2.5
 snapshot after
 exit "$rc"
 '''
