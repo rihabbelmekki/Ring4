@@ -110,3 +110,38 @@ lowest and highest run:
   (58 against 54 us without a limit).
 - So the slowdowns and DRAM savings in the main table are not changed much by the
   tracer: at most a few percent of requests/s.
+
+## Reproduce
+
+The VM needs the kernel built with `make kernel` (Linux 7.1 with
+`env/ring4.config`: zswap on by default, with zstd), a swap device, memcached
+1.6.40 and bpftrace 0.25. Give the VM 12 CPUs.
+
+After every boot of the VM, turn off swap readahead, so that each fault reads
+back one page, and let systemd-oomd ignore the memory pressure of the user's
+session, so that it does not kill memcached during long series:
+
+~~~bash
+sudo sysctl -w vm.page-cluster=0
+sudo systemctl set-property --runtime user@$(id -u).service ManagedOOMMemoryPressure=auto
+~~~
+
+Then run from the repository root, with the laptop on the charger. Each series
+runs the four limits three times, takes about 30 minutes, asks for the sudo
+password once (for the tracer), and builds the client if needed:
+
+~~~bash
+THREADS=1 bash workloads/memcached/run_series.sh
+THREADS=2 bash workloads/memcached/run_series.sh
+THREADS=4 bash workloads/memcached/run_series.sh
+THREADS=8 bash workloads/memcached/run_series.sh
+THREADS=4 TRACE=0 bash workloads/memcached/run_series.sh
+~~~
+
+The last line is the series without the tracer. Each run is saved in
+`runs/memcached/`, which Git ignores. Copy the runs to `raw/` and make the
+summary again:
+
+~~~bash
+python3 workloads/memcached/summary.py results/memcached/raw/*.json > results/memcached/summary.txt
+~~~
