@@ -1,12 +1,23 @@
 #!/bin/bash
-# sweep.sh - run memcached REPEATS times for each memory limit and write one
-# summary CSV. Repeats are the outer loop so VM drift is spread across limits.
-# Usage: REPEATS=3 LIMITS="infinity 128M 112M" bash workloads/memcached/sweep.sh
+# sweep.sh - run memcached REPEATS times for each configuration and write one
+# summary CSV. A configuration is either a fixed memory.high (infinity, 894M,
+# ...) or "ctrl": start at CTRL_START and let the P3 controller (POLICY) adjust
+# the limit. Repeats are the outer loop, so VM drift hits every config alike.
+#
+# Every setting of run_memcached.sh (DATA_MB, ITEM_MB, MODE, THREADS,
+# SERVER_CPUS, CLIENT_CPUS, CLIENT_THREADS, WARMUP, DURATION...) is read from
+# the environment, so the sweep uses the same memcached setup as the rest of
+# the evaluation. CTRL_ARGS passes extra controller options.
+# Usage: REPEATS=3 DURATION=60 CONFIGS="infinity 894M ctrl" bash workloads/memcached/sweep.sh
 set -euo pipefail
 
 REPEATS=${REPEATS:-3}
-LIMITS=${LIMITS:-"infinity 128M 112M 96M 80M"}
+CONFIGS=${CONFIGS:-${LIMITS:-"infinity 128M 112M 96M 80M"}}
+POLICY=${POLICY:-swap}
+CTRL_START=${CTRL_START:-144M}
 OUT=${OUT:-results/controller/sweep_$(date +%Y%m%d_%H%M%S).csv}
+export DURATION=${DURATION:-30}
+export DATA_MB=${DATA_MB:-100}
 
 if [ "$(cat /sys/module/zswap/parameters/enabled)" != "Y" ]; then
     echo "zswap is disabled: run  echo Y | sudo tee /sys/module/zswap/parameters/enabled" >&2
@@ -14,7 +25,7 @@ if [ "$(cat /sys/module/zswap/parameters/enabled)" != "Y" ]; then
 fi
 
 mkdir -p "$(dirname "$OUT")"
-echo "limit,repeat,req_per_s,p50_us,p95_us,p99_us,zswpin,zswpout,pswpin,pswpout,json" > "$OUT"
+echo "config,repeat,req_per_s,p50_us,p95_us,p99_us,zswpin,zswpout,pswpin,pswpout,mean_ram_mib,json,decisions" > "$OUT"
 
 # Counter increase during the request phase (after_run minus before_run).
 delta() {
@@ -27,14 +38,26 @@ delta() {
 }
 
 for r in $(seq 1 "$REPEATS"); do
-    for limit in $LIMITS; do
-        echo "=== repeat $r/$REPEATS, limit $limit"
+    for cfg in $CONFIGS; do
+        echo "=== repeat $r/$REPEATS, config $cfg"
         log=$(mktemp)
-        if ! make -s memcached LIMIT="$limit" DATA_MB=100 DURATION=${DURATION:-30} TRACE=0 > "$log" 2>&1; then tail -20 "$log"; exit 1; fi
+        if [ "$cfg" = ctrl ]; then
+            label="ctrl-$POLICY"
+            run=(env LIMIT="$CTRL_START" POLICY="$POLICY" bash workloads/memcached/run_memcached.sh)
+        else
+            label=$cfg
+            run=(env LIMIT="$cfg" bash workloads/memcached/run_memcached.sh)
+        fi
+        if ! "${run[@]}" > "$log" 2>&1; then tail -20 "$log"; exit 1; fi
+
         rps=$(awk '/requests\/s/ { print $1 }' "$log")
         lat=$(sed -n 's/.*p50 \([0-9]*\), p95 \([0-9]*\), p99 \([0-9]*\),.*/\1,\2,\3/p' "$log")
         json=$(sed -n 's/^== saved: //p' "$log")
-        echo "$limit,$r,$rps,$lat,$(delta zswpin "$log"),$(delta zswpout "$log"),$(delta pswpin "$log"),$(delta pswpout "$log"),$json" | tee -a "$OUT"
+        dec=$(sed -n 's/^Decisions saved to //p' "$log")
+        ram=""
+        # Mean memory.current over the controller's samples (column 6).
+        [ -n "$dec" ] && ram=$(awk -F, 'NR > 1 { s += $6; n++ } END { if (n) printf "%.1f", s / n }' "$dec")
+        echo "$label,$r,$rps,$lat,$(delta zswpin "$log"),$(delta zswpout "$log"),$(delta pswpin "$log"),$(delta pswpout "$log"),$ram,$json,$dec" | tee -a "$OUT"
         rm -f "$log"
     done
 done
