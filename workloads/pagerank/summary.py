@@ -127,7 +127,8 @@ def own_share(maps, name):
     """Share of calls made by a task of the owner's cgroup (last key part = self)."""
     entries = maps.get(name, {})
     total = sum(e['count'] for e in entries.values())
-    own = sum(e['count'] for k, e in entries.items() if k.split(',')[-1] == '1')
+    # bpftrace -f json writes the self flag as true/false (older output: 1/0).
+    own = sum(e['count'] for k, e in entries.items() if k.split(',')[-1] in ('1', 'true'))
     return 100 * own / total if total else None
 
 
