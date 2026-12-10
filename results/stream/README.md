@@ -10,6 +10,9 @@ includes traced and untraced throughput, repeat ranges, memory usage, and tracer
 - Stock STREAM 5.10, built with `-O2 -fopenmp`. Three arrays of 22,369,621 doubles each, 512 MiB
   total. The stock initialization fills them with 1, 2, and 0. We used 1, 2, 4, and 8 OpenMP threads
   with `OMP_DYNAMIC=FALSE` and checked the thread count reported by STREAM.
+- All elements of one array hold the same value at any time, so every page is highly compressible.
+  STREAM is the easy case for Zstd. Its compression ratios and zswap latencies are close to the
+  best case.
 - Each trial runs 10 rounds of Copy, Scale, Add, and Triad with a one-hour watchdog. STREAM's
   per-operation bandwidth uses rounds 2-10. The runtime, memory PSI, and zswap counters cover the
   full job, including initialization, the first round, and the final correctness check.
@@ -74,8 +77,10 @@ smallest and largest readings.
 - **Full stall time (s)** = `change in the full counter in µs / 10^6`.
 - **Average cgroup memory (MiB)** = `sum of (memory.current in bytes × seconds until next reading) /
   (runtime in seconds × 2^20)`. **Peak cgroup memory (MiB)** = `memory.peak / 2^20`.
-- **DRAM saved (MiB)** = `median baseline average memory - median average memory`.
-  **DRAM saved (%)** = `100 × (DRAM saved in MiB / median baseline average memory in MiB)`.
+- **DRAM saved (MiB)** = `median baseline peak memory - median peak memory`.
+  **DRAM saved (%)** = `100 × (DRAM saved in MiB / median baseline peak memory in MiB)`. Peak memory
+  includes the zswap pool charged to the cgroup. We use the peak because the unrestricted run lasts
+  under a second, and array initialization pulls its average well below the memory it needs.
 - **Swap page counts** = `final memory.stat counter - initial counter` for `zswpout`, `zswpin`,
   `zswpwb`, `pswpout`, and `pswpin`.
 
@@ -90,6 +95,13 @@ smallest and largest readings.
   to the highest upper bound across valid repeats. Dividing nanoseconds by 1,000 gives microseconds.
 - **Zswap pool ratio** = `zswapped / zswap`. **Pool memory saved (MiB)** =
   `(zswapped - zswap) / 2^20`. Both use the same sample, taken where `zswapped` was highest.
+- **Compression or decompression time (s)** = `sum of recorded latencies in ns / 10^9`. With several
+  threads this is thread time, so it can exceed the runtime.
+- **Extra runtime (s)** = `traced runtime - median traced baseline runtime` at the same thread count.
+- **Zswap share (%)** = `100 × (compression time + decompression time) / (threads × extra runtime)`.
+  It is the part of the extra thread time spent inside `zswap_compress()` and `zswap_decompress()`.
+- **Own-cgroup share (%)** = `100 × timed calls made by a task of the STREAM cgroup / timed calls`.
+  The rest would be background kernel work on STREAM's pages.
 - **Paired tracer overhead (%)** is the median of `100 × (traced runtime / untraced runtime - 1)`
   across valid pairs at the same setting, repeat number, and VM boot.
 
@@ -100,33 +112,33 @@ Medians of three untraced trials.
 | Threads | Limit (MiB) | Runtime (s) | Throughput (MiB/s) | Slowdown (%) | PSI some / full (%) | Full stall (s) | Avg / peak (MiB) | DRAM saved (%) |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1 | max | 0.65 | 26,106 | 0 | 0.0 / 0.0 | 0.0 | 444.3 / 513.2 | 0.0 |
-| 1 | 489 | 37.49 | 455 | 5,635 | 81.2 / 81.2 | 30.4 | 488.0 / 489.3 | -9.8 |
-| 1 | 463 | 61.52 | 277 | 9,311 | 79.2 / 79.2 | 48.9 | 462.3 / 463.3 | -4.1 |
-| 1 | 360 | 105.01 | 163 | 15,964 | 59.1 / 59.1 | 62.8 | 359.6 / 360.4 | 19.1 |
-| 1 | 257 | 115.98 | 147 | 17,641 | 56.4 / 56.4 | 64.9 | 256.7 / 257.4 | 42.2 |
-| 1 | 154 | 140.49 | 121 | 21,390 | 56.0 / 56.0 | 78.9 | 153.8 / 154.4 | 65.4 |
-| 1 | 51 | 141.08 | 121 | 21,480 | 56.5 / 56.5 | 79.7 | 50.9 / 51.3 | 88.6 |
+| 1 | 489 | 37.49 | 455 | 5,635 | 81.2 / 81.2 | 30.4 | 488.0 / 489.3 | 4.7 |
+| 1 | 463 | 61.52 | 277 | 9,311 | 79.2 / 79.2 | 48.9 | 462.3 / 463.3 | 9.7 |
+| 1 | 360 | 105.01 | 163 | 15,964 | 59.1 / 59.1 | 62.8 | 359.6 / 360.4 | 29.8 |
+| 1 | 257 | 115.98 | 147 | 17,641 | 56.4 / 56.4 | 64.9 | 256.7 / 257.4 | 49.8 |
+| 1 | 154 | 140.49 | 121 | 21,390 | 56.0 / 56.0 | 78.9 | 153.8 / 154.4 | 69.9 |
+| 1 | 51 | 141.08 | 121 | 21,480 | 56.5 / 56.5 | 79.7 | 50.9 / 51.3 | 90.0 |
 | 2 | max | 0.46 | 37,376 | 0 | 0.0 / 0.0 | 0.0 | 442.8 / 513.5 | 0.0 |
-| 2 | 489 | 25.94 | 658 | 5,580 | 80.8 / 80.8 | 21.0 | 487.8 / 489.5 | -10.2 |
-| 2 | 463 | 38.53 | 443 | 8,337 | 77.8 / 77.8 | 30.0 | 462.2 / 463.5 | -4.4 |
-| 2 | 360 | 64.75 | 264 | 14,080 | 62.2 / 62.2 | 40.3 | 359.6 / 360.5 | 18.8 |
-| 2 | 257 | 64.12 | 266 | 13,942 | 58.8 / 58.8 | 37.7 | 256.7 / 257.5 | 42.0 |
-| 2 | 154 | 78.05 | 219 | 16,993 | 58.8 / 58.8 | 46.0 | 153.8 / 154.5 | 65.3 |
-| 2 | 51 | 80.52 | 212 | 17,534 | 59.1 / 59.1 | 47.7 | 50.8 / 51.5 | 88.5 |
+| 2 | 489 | 25.94 | 658 | 5,580 | 80.8 / 80.8 | 21.0 | 487.8 / 489.5 | 4.7 |
+| 2 | 463 | 38.53 | 443 | 8,337 | 77.8 / 77.8 | 30.0 | 462.2 / 463.5 | 9.7 |
+| 2 | 360 | 64.75 | 264 | 14,080 | 62.2 / 62.2 | 40.3 | 359.6 / 360.5 | 29.8 |
+| 2 | 257 | 64.12 | 266 | 13,942 | 58.8 / 58.8 | 37.7 | 256.7 / 257.5 | 49.9 |
+| 2 | 154 | 78.05 | 219 | 16,993 | 58.8 / 58.8 | 46.0 | 153.8 / 154.5 | 69.9 |
+| 2 | 51 | 80.52 | 212 | 17,534 | 59.1 / 59.1 | 47.7 | 50.8 / 51.5 | 90.0 |
 | 4 | max | 0.44 | 39,025 | 0 | 0.0 / 0.0 | 0.0 | 453.5 / 514.0 | 0.0 |
-| 4 | 489 | 18.51 | 922 | 4,132 | 78.6 / 78.6 | 14.5 | 487.6 / 489.9 | -7.5 |
-| 4 | 463 | 24.35 | 701 | 5,468 | 75.2 / 75.2 | 18.3 | 461.9 / 464.0 | -1.9 |
-| 4 | 360 | 38.83 | 440 | 8,779 | 61.6 / 61.6 | 23.9 | 359.5 / 361.0 | 20.7 |
-| 4 | 257 | 42.62 | 400 | 9,646 | 59.3 / 59.3 | 25.8 | 256.7 / 258.0 | 43.4 |
-| 4 | 154 | 46.99 | 363 | 10,645 | 59.9 / 59.9 | 27.9 | 153.8 / 155.0 | 66.1 |
-| 4 | 51 | 46.16 | 370 | 10,456 | 60.4 / 60.4 | 27.9 | 50.9 / 52.0 | 88.8 |
+| 4 | 489 | 18.51 | 922 | 4,132 | 78.6 / 78.6 | 14.5 | 487.6 / 489.9 | 4.7 |
+| 4 | 463 | 24.35 | 701 | 5,468 | 75.2 / 75.2 | 18.3 | 461.9 / 464.0 | 9.7 |
+| 4 | 360 | 38.83 | 440 | 8,779 | 61.6 / 61.6 | 23.9 | 359.5 / 361.0 | 29.8 |
+| 4 | 257 | 42.62 | 400 | 9,646 | 59.3 / 59.3 | 25.8 | 256.7 / 258.0 | 49.8 |
+| 4 | 154 | 46.99 | 363 | 10,645 | 59.9 / 59.9 | 27.9 | 153.8 / 155.0 | 69.8 |
+| 4 | 51 | 46.16 | 370 | 10,456 | 60.4 / 60.4 | 27.9 | 50.9 / 52.0 | 89.9 |
 | 8 | max | 0.66 | 25,949 | 0 | 0.0 / 0.0 | 0.0 | 445.4 / 514.5 | 0.0 |
-| 8 | 489 | 16.17 | 1,056 | 2,358 | 75.2 / 75.1 | 12.1 | 487.0 / 490.8 | -9.3 |
-| 8 | 463 | 21.76 | 784 | 3,208 | 73.4 / 73.3 | 15.9 | 461.7 / 464.7 | -3.7 |
-| 8 | 360 | 34.29 | 498 | 5,114 | 61.9 / 61.9 | 21.2 | 359.5 / 361.8 | 19.3 |
-| 8 | 257 | 40.89 | 417 | 6,118 | 60.1 / 60.1 | 24.6 | 256.6 / 259.0 | 42.4 |
-| 8 | 154 | 40.16 | 425 | 6,007 | 59.3 / 59.1 | 23.7 | 153.8 / 156.0 | 65.5 |
-| 8 | 51 | 39.46 | 432 | 5,900 | 59.7 / 59.7 | 23.5 | 50.9 / 53.0 | 88.6 |
+| 8 | 489 | 16.17 | 1,056 | 2,358 | 75.2 / 75.1 | 12.1 | 487.0 / 490.8 | 4.6 |
+| 8 | 463 | 21.76 | 784 | 3,208 | 73.4 / 73.3 | 15.9 | 461.7 / 464.7 | 9.7 |
+| 8 | 360 | 34.29 | 498 | 5,114 | 61.9 / 61.9 | 21.2 | 359.5 / 361.8 | 29.7 |
+| 8 | 257 | 40.89 | 417 | 6,118 | 60.1 / 60.1 | 24.6 | 256.6 / 259.0 | 49.7 |
+| 8 | 154 | 40.16 | 425 | 6,007 | 59.3 / 59.1 | 23.7 | 153.8 / 156.0 | 69.7 |
+| 8 | 51 | 39.46 | 432 | 5,900 | 59.7 / 59.7 | 23.5 | 50.9 / 53.0 | 89.7 |
 
 ## Zswap tracing
 
@@ -167,6 +179,49 @@ valid traces, and the raw JSONs contain the full histograms.
 The trace check compares the tracer's successful page counts with `zswpout`, `zswpin`, and
 `zswpwb` from the kernel. At 8 threads, one trace at 257 MiB and one at 154 MiB failed this check.
 Each of those settings has two valid traces.
+
+## Zswap time and slowdown
+
+This compares the time spent compressing and decompressing with the runtime that the memory limit
+added. It uses the traced runs with matching counters. Each column is a median across those runs,
+so the columns of one row can come from different runs.
+
+For example, at **1 thread and 489 MiB**, the traced job took **39.4 s** longer than the traced
+baseline. It spent **13.5 s** compressing and **10.0 s** decompressing, which is **60.4%** of the
+extra runtime. The rest is time outside these two functions, such as page-fault handling, reclaim
+scanning, and the tracer itself.
+
+| Threads | Limit (MiB) | Valid traces | Extra runtime (s) | Comp / decomp time (s) | Zswap share (%) | Comp / decomp mean (µs) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 489 | 3/3 | 39.4 | 13.5 / 10.0 | 60.4 | 12.6 / 9.4 |
+| 1 | 463 | 3/3 | 65.0 | 23.5 / 17.5 | 62.0 | 12.4 / 9.3 |
+| 1 | 360 | 3/3 | 111.8 | 41.4 / 30.6 | 64.4 | 12.4 / 9.3 |
+| 1 | 257 | 3/3 | 118.5 | 44.6 / 33.0 | 65.0 | 12.7 / 9.5 |
+| 1 | 154 | 3/3 | 152.6 | 57.5 / 42.3 | 65.4 | 12.5 / 9.4 |
+| 1 | 51 | 3/3 | 153.9 | 58.3 / 42.7 | 65.6 | 12.7 / 9.5 |
+| 2 | 489 | 3/3 | 29.7 | 12.9 / 9.4 | 39.1 | 13.4 / 9.9 |
+| 2 | 463 | 3/3 | 45.0 | 19.7 / 14.2 | 38.1 | 13.8 / 10.0 |
+| 2 | 360 | 3/3 | 69.9 | 44.6 / 32.1 | 55.1 | 13.7 / 10.0 |
+| 2 | 257 | 3/3 | 73.8 | 50.1 / 35.9 | 58.5 | 13.5 / 9.8 |
+| 2 | 154 | 3/3 | 86.7 | 61.7 / 43.9 | 60.9 | 13.4 / 9.8 |
+| 2 | 51 | 3/3 | 85.9 | 62.0 / 43.6 | 61.3 | 13.4 / 9.7 |
+| 4 | 489 | 3/3 | 17.9 | 11.5 / 8.2 | 28.7 | 14.0 / 10.1 |
+| 4 | 463 | 3/3 | 25.8 | 18.0 / 12.9 | 29.8 | 14.0 / 10.1 |
+| 4 | 360 | 3/3 | 41.3 | 46.5 / 33.0 | 48.3 | 14.5 / 10.3 |
+| 4 | 257 | 3/3 | 40.6 | 53.8 / 36.2 | 54.7 | 14.6 / 10.0 |
+| 4 | 154 | 3/3 | 50.0 | 66.4 / 44.9 | 56.3 | 14.5 / 10.0 |
+| 4 | 51 | 3/3 | 50.2 | 66.9 / 44.9 | 55.5 | 14.5 / 10.0 |
+| 8 | 489 | 3/3 | 15.2 | 13.9 / 9.8 | 18.8 | 18.5 / 13.2 |
+| 8 | 463 | 3/3 | 21.6 | 22.4 / 15.8 | 22.1 | 19.0 / 13.6 |
+| 8 | 360 | 3/3 | 39.6 | 59.3 / 41.2 | 32.8 | 20.8 / 14.6 |
+| 8 | 257 | 2/3 | 44.9 | 78.1 / 53.9 | 36.8 | 20.7 / 14.5 |
+| 8 | 154 | 2/3 | 47.1 | 90.0 / 61.6 | 40.4 | 20.7 / 14.5 |
+| 8 | 51 | 3/3 | 51.8 | 98.6 / 66.9 | 40.2 | 21.4 / 14.9 |
+
+A task of the STREAM cgroup made every timed call in all 70 valid traces at finite limits, so the
+own-cgroup share is 100% for compression and decompression. STREAM reclaims its own pages when it
+crosses `memory.high`, and `memory.zswap.writeback=0` rules out writeback. These runs contain no
+background kernel work.
 
 ## Tracer overhead
 
@@ -227,33 +282,33 @@ The table uses medians of three trials.
 | Threads | Limit (MiB) | Runtime (s) | Throughput (MiB/s) | Slowdown (%) | PSI some / full (%) | Full stall (s) | DRAM saved (%) | Disk runtime change (%) |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1 | max | 0.64 | 26,816 | 0 | 0.0 / 0.0 | 0.0 | 0.0 | -2.6 |
-| 1 | 489 | 44.34 | 385 | 6,867 | 54.9 / 54.9 | 24.3 | -11.3 | 18.3 |
-| 1 | 463 | 71.10 | 240 | 11,071 | 49.1 / 49.1 | 35.5 | -5.4 | 15.6 |
-| 1 | 360 | 128.43 | 133 | 20,080 | 10.4 / 10.4 | 12.8 | 18.0 | 22.3 |
-| 1 | 257 | 138.42 | 123 | 21,649 | 5.4 / 5.4 | 7.5 | 41.4 | 19.4 |
-| 1 | 154 | 180.73 | 94 | 28,297 | 4.7 / 4.7 | 8.1 | 64.9 | 28.6 |
-| 1 | 51 | 178.11 | 96 | 27,885 | 4.0 / 4.0 | 7.1 | 88.4 | 26.2 |
+| 1 | 489 | 44.34 | 385 | 6,867 | 54.9 / 54.9 | 24.3 | 4.7 | 18.3 |
+| 1 | 463 | 71.10 | 240 | 11,071 | 49.1 / 49.1 | 35.5 | 9.7 | 15.6 |
+| 1 | 360 | 128.43 | 133 | 20,080 | 10.4 / 10.4 | 12.8 | 29.8 | 22.3 |
+| 1 | 257 | 138.42 | 123 | 21,649 | 5.4 / 5.4 | 7.5 | 49.9 | 19.4 |
+| 1 | 154 | 180.73 | 94 | 28,297 | 4.7 / 4.7 | 8.1 | 70.0 | 28.6 |
+| 1 | 51 | 178.11 | 96 | 27,885 | 4.0 / 4.0 | 7.1 | 90.0 | 26.2 |
 | 2 | max | 0.50 | 33,938 | 0 | 0.0 / 0.0 | 0.0 | 0.0 | 10.1 |
-| 2 | 489 | 37.85 | 451 | 7,427 | 59.2 / 59.2 | 22.4 | -12.0 | 45.9 |
-| 2 | 463 | 53.21 | 321 | 10,480 | 52.0 / 52.0 | 27.8 | -6.1 | 38.1 |
-| 2 | 360 | 85.63 | 199 | 16,929 | 16.2 / 16.2 | 13.8 | 17.5 | 32.3 |
-| 2 | 257 | 91.97 | 186 | 18,188 | 10.2 / 10.2 | 9.3 | 41.1 | 43.4 |
-| 2 | 154 | 106.22 | 161 | 21,021 | 9.8 / 9.8 | 10.8 | 64.7 | 36.1 |
-| 2 | 51 | 110.44 | 155 | 21,862 | 9.1 / 9.1 | 9.9 | 88.3 | 37.2 |
+| 2 | 489 | 37.85 | 451 | 7,427 | 59.2 / 59.2 | 22.4 | 4.7 | 45.9 |
+| 2 | 463 | 53.21 | 321 | 10,480 | 52.0 / 52.0 | 27.8 | 9.7 | 38.1 |
+| 2 | 360 | 85.63 | 199 | 16,929 | 16.2 / 16.2 | 13.8 | 29.8 | 32.3 |
+| 2 | 257 | 91.97 | 186 | 18,188 | 10.2 / 10.2 | 9.3 | 49.9 | 43.4 |
+| 2 | 154 | 106.22 | 161 | 21,021 | 9.8 / 9.8 | 10.8 | 69.9 | 36.1 |
+| 2 | 51 | 110.44 | 155 | 21,862 | 9.1 / 9.1 | 9.9 | 90.0 | 37.2 |
 | 4 | max | 0.55 | 30,755 | 0 | 0.0 / 0.0 | 0.0 | 0.0 | 26.9 |
-| 4 | 489 | 28.16 | 606 | 4,975 | 60.9 / 60.9 | 17.2 | -7.8 | 52.1 |
-| 4 | 463 | 37.70 | 453 | 6,693 | 53.6 / 53.6 | 20.8 | -2.1 | 54.8 |
-| 4 | 360 | 46.15 | 370 | 8,217 | 22.1 / 22.1 | 10.6 | 20.6 | 18.9 |
-| 4 | 257 | 50.16 | 340 | 8,940 | 15.3 / 15.3 | 7.6 | 43.3 | 17.7 |
-| 4 | 154 | 56.39 | 303 | 10,062 | 16.0 / 16.0 | 9.2 | 66.0 | 20.0 |
-| 4 | 51 | 57.14 | 299 | 10,198 | 16.0 / 16.0 | 9.3 | 88.8 | 23.8 |
+| 4 | 489 | 28.16 | 606 | 4,975 | 60.9 / 60.9 | 17.2 | 4.7 | 52.1 |
+| 4 | 463 | 37.70 | 453 | 6,693 | 53.6 / 53.6 | 20.8 | 9.8 | 54.8 |
+| 4 | 360 | 46.15 | 370 | 8,217 | 22.1 / 22.1 | 10.6 | 29.8 | 18.9 |
+| 4 | 257 | 50.16 | 340 | 8,940 | 15.3 / 15.3 | 7.6 | 49.8 | 17.7 |
+| 4 | 154 | 56.39 | 303 | 10,062 | 16.0 / 16.0 | 9.2 | 69.9 | 20.0 |
+| 4 | 51 | 57.14 | 299 | 10,198 | 16.0 / 16.0 | 9.3 | 89.9 | 23.8 |
 | 8 | max | 0.54 | 31,765 | 0 | 0.0 / 0.0 | 0.0 | 0.0 | -18.3 |
-| 8 | 489 | 19.26 | 886 | 3,486 | 64.7 / 64.7 | 13.1 | -7.3 | 19.2 |
-| 8 | 463 | 22.99 | 742 | 4,179 | 57.9 / 57.9 | 13.3 | -1.7 | 5.7 |
-| 8 | 360 | 35.02 | 487 | 6,418 | 23.0 / 22.9 | 8.0 | 20.9 | 2.1 |
-| 8 | 257 | 39.23 | 435 | 7,202 | 16.0 / 16.0 | 6.6 | 43.5 | -4.1 |
-| 8 | 154 | 45.46 | 375 | 8,362 | 15.9 / 15.9 | 7.2 | 66.1 | 13.2 |
-| 8 | 51 | 45.52 | 375 | 8,373 | 16.1 / 16.1 | 7.4 | 88.8 | 15.4 |
+| 8 | 489 | 19.26 | 886 | 3,486 | 64.7 / 64.7 | 13.1 | 4.7 | 19.2 |
+| 8 | 463 | 22.99 | 742 | 4,179 | 57.9 / 57.9 | 13.3 | 9.7 | 5.7 |
+| 8 | 360 | 35.02 | 487 | 6,418 | 23.0 / 22.9 | 8.0 | 29.7 | 2.1 |
+| 8 | 257 | 39.23 | 435 | 7,202 | 16.0 / 16.0 | 6.6 | 49.7 | -4.1 |
+| 8 | 154 | 45.46 | 375 | 8,362 | 15.9 / 15.9 | 7.2 | 69.7 | 13.2 |
+| 8 | 51 | 45.52 | 375 | 8,373 | 16.1 / 16.1 | 7.4 | 89.7 | 15.4 |
 
 ## Observations
 
@@ -268,6 +323,14 @@ The table uses medians of three trials.
 - The stock arrays compressed to about 159:1, and the read-back ratio was similar. At 51 MiB, the
   traced decompression rate rose from about 29,000 calls/s at 1 thread to 86,000 at 8 threads. At
   489 MiB, compression P95 rose from about 13-14 µs at 1 thread to 61-74 µs at 8 threads.
+- Zswap latency explains part of the slowdown. At 1 thread, compression and decompression took
+  60-66% of the extra runtime at every limit. The share fell with more threads, to 19-40% at
+  8 threads, while the mean compression latency rose from about 12.5 µs to 18.5-21.4 µs.
+- STREAM did all of its own zswap work. No call came from a task outside its cgroup.
+- The unrestricted Zstd runs had median runtimes of 0.44-0.66 s, and their throughput ranges were wide. At 8 threads with
+  tracing off, it ran from 24,770 to 37,457 MiB/s. Every slowdown divides by this baseline, so the
+  percentages are approximate. The smallest median slowdown was 2,358%, which is far above that
+  variation.
 - The Zstd runs recorded zero disk-swap reads or writes. Disk swap took longer at 23 of the 24
   finite settings by median runtime. The one reversal at 8 threads and 257 MiB had overlapping
   runtime ranges. At 1 thread and 51 MiB, disk took 178 s against 141 s with Zstd, while memory PSI

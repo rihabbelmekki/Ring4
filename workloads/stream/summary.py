@@ -54,6 +54,35 @@ def read_ratio(trial, batch):
     return pages * batch["page_bytes"] / compressed if pages and compressed else None
 
 
+def own_cgroup_share(trace, map_name):
+    # The last key field says whether a task of the page owner's cgroup did the work.
+    calls = trace["raw_maps"].get(map_name, {})
+    total = sum(entry["count"] for entry in calls.values())
+    own = sum(entry["count"] for key, entry in calls.items() if key.rsplit(",", 1)[-1] == "true")
+    return 100 * own / total if total else None
+
+
+def zswap_time(trial, threads, baseline_seconds):
+    trace = trial["zswap_trace"]
+    compression, decompression = trace["compression"], trace["decompression"]
+    compress_ns = compression["cumulative_duration_ns"]
+    decompress_ns = decompression["cumulative_duration_ns"]
+    if not compression["operations"] or compress_ns is None or decompress_ns is None:
+        return None
+    extra_seconds = trial["process_seconds"] - baseline_seconds
+    zswap_seconds = (compress_ns + decompress_ns) / 1e9
+    return {
+        "extra_seconds": extra_seconds,
+        "compress_seconds": compress_ns / 1e9,
+        "decompress_seconds": decompress_ns / 1e9,
+        "share": 100 * zswap_seconds / (threads * extra_seconds) if extra_seconds > 0 else None,
+        "compress_mean_us": compression["mean_ns"] / 1000,
+        "decompress_mean_us": decompression["mean_ns"] / 1000 if decompression["mean_ns"] else None,
+        "compress_own": own_cgroup_share(trace, "@comp_time"),
+        "decompress_own": own_cgroup_share(trace, "@decomp_time"),
+    }
+
+
 def tracer_overhead(traced, untraced, batch):
     untraced_by_repeat = {trial["repeat"]: trial for trial in untraced}
     overhead_samples = []
@@ -88,11 +117,15 @@ def summarize(batch, filename):
         key: median_reading(trial["cgroup_memory_bytes"]["average"] for trial in group)
         for key, group in completed.items()
     }
+    median_peak = {
+        key: median_reading(trial["cgroup_memory_bytes"]["peak"] for trial in group)
+        for key, group in completed.items()
+    }
     limits = sorted({(threads, limit) for threads, limit, _ in trials},
                     key=lambda setting: (setting[0], setting[1] is not None, -(setting[1] or 0)))
     print(f"{filename}  zswap {batch['zswap']['enabled']}  whole process")
     print("threads  limit_MiB  tracer  completed  MiB/s median [min–max]  slowdown_%  "
-          "PSI_some_%  PSI_full_%  PSI_full_s  avg_MiB  peak_MiB  saved_MiB  saved_%")
+          "PSI_some_%  PSI_full_%  PSI_full_s  avg_MiB  peak_MiB  peak_saved_MiB  peak_saved_%")
     for threads, limit in limits:
         for mode in ("off", "on"):
             key = (threads, limit, mode)
@@ -104,22 +137,22 @@ def summarize(batch, filename):
             speeds = [value for trial in group if (value := throughput(trial, batch)) is not None]
             spread = f"{number(speed)} [{number(min(speeds))}–{number(max(speeds))}]" if speeds else "-"
             memory = median_memory[key]
-            base_memory = median_memory.get(baseline)
-            saved_mib = (base_memory - memory) / MIB if base_memory is not None and memory is not None else None
-            memory_change = percent_change(memory, base_memory)
+            peak = median_peak[key]
+            base_peak = median_peak.get(baseline)
+            saved_mib = (base_peak - peak) / MIB if base_peak is not None and peak is not None else None
+            saved_percent = 100 * saved_mib * MIB / base_peak if saved_mib is not None and base_peak else None
             some = median_reading(trial["memory_psi_percent"]["some"] for trial in group)
             full = median_reading(trial["memory_psi_percent"]["full"] for trial in group)
             full_seconds = median_reading(
                 trial["memory_psi_percent"]["full"] * trial["psi_observation_seconds"] / 100
                 for trial in group if trial["memory_psi_percent"]["full"] is not None
             )
-            peak = median_reading(trial["cgroup_memory_bytes"]["peak"] for trial in group)
             print(threads, "max" if limit is None else f"{limit:g}", mode, f"{len(group)}/{len(trials[key])}",
                   spread, number(percent_change(median_speed.get(baseline), speed)),
                   number(some), number(full), number(full_seconds),
                   number(memory / MIB if memory is not None else None),
                   number(peak / MIB if peak is not None else None),
-                  number(saved_mib), number(-memory_change if memory_change is not None else None), sep="  ")
+                  number(saved_mib), number(saved_percent), sep="  ")
             failures = [trial["status"] for trial in trials[key] if trial["status"] != "completed"]
             if failures:
                 print("  incomplete", ", ".join(failures))
@@ -150,6 +183,21 @@ def summarize(batch, filename):
                                if trial.get("trace_status") not in ("matched", "zero_activity"))
             if problems:
                 print("  trace issues", ", ".join(f"{status}={count}" for status, count in problems.items()))
+
+        print("\nthreads  limit_MiB  valid_traces  extra_runtime_s  comp_s  decomp_s  zswap_share_of_extra_thread_time_%  "
+              "comp_mean_us  decomp_mean_us  comp_by_own_cgroup_%  decomp_by_own_cgroup_%")
+        for threads, limit in limits:
+            traced = completed.get((threads, limit, "on"))
+            baseline_seconds = median_reading(
+                trial["process_seconds"] for trial in completed.get((threads, None, "on"), []))
+            if traced is None or limit is None or baseline_seconds is None:
+                continue
+            rows = [row for trial in traced if trial.get("trace_status") == "matched"
+                    and (row := zswap_time(trial, threads, baseline_seconds)) is not None]
+            fields = ("extra_seconds", "compress_seconds", "decompress_seconds", "share",
+                      "compress_mean_us", "decompress_mean_us", "compress_own", "decompress_own")
+            print(threads, f"{limit:g}", f"{len(rows)}/{len(traced)}",
+                  *(number(median_reading(row[field] for row in rows)) for field in fields), sep="  ")
     print()
 
 
