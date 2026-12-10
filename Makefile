@@ -32,9 +32,9 @@ stream: $(STREAM)
 $(STREAM): $(STREAM).c
 	$(CC) $(CFLAGS) $(STREAM_CPPFLAGS) -fopenmp -o $@ $< -lm
 
-# Wrapper that runs gapbs's pr with transparent huge pages off, for
-# `workloads/pagerank/sweep.py --no-thp`. gapbs itself is built in its own
-# repository (see results/pagerank/README.md).
+# Wrapper that runs gapbs's pr with transparent huge pages off. sweep.py always
+# uses it (unless --thp). gapbs itself is built in its own repository:
+# workloads/pagerank/run_pagerank.sh graph (see results/pagerank/README.md).
 pagerank: $(NO_THP)
 
 # Runs pageout_test under the tracer and prints the kernel's counters next to

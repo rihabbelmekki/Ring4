@@ -1,12 +1,117 @@
 # PageRank results
 
-PageRank from the GAP benchmark suite (`gapbs`), in its own cgroup with a hard
-memory limit (`memory.max`). `summary.txt` has one line per run and a summary per
-limit, made by `summary.py`. The sweep folders are in `raw/`, one subfolder per
-run with the cgroup files before and after the run, PageRank's output
-(`run.log`) and `/usr/bin/time -v` (`time.txt`).
+PageRank from the GAP benchmark suite (`gapbs`), in its own cgroup with a
+`memory.high` budget, with the zswap tracer, like memcached and STREAM.
+`results.txt` has all the tables, made by `workloads/pagerank/summary.py` from
+the sweep files in `raw/` (one JSON file per sweep, with all its runs).
 
-## Setup
+## Method
+
+- Code: `workloads/pagerank/sweep.py` (runs), `summary.py` (tables),
+  `run_pagerank.sh` (the commands below).
+- PageRank: gapbs `pr`, `-f graphs/kron22.sg` (Kronecker graph of 2^22 nodes,
+  read from the file), 5 trials per run (`-n 5`), `OMP_NUM_THREADS` = 1, 2, 4
+  or 8 with `OMP_DYNAMIC=FALSE`. Always through `pr_no_thp`: no transparent
+  huge pages, whatever the kernel's THP setting, so every kernel config gives
+  4 KiB pages. The sweep checks `thp_fault_alloc` and `anon_thp`.
+- Each run is a transient system service: `MemoryHigh` = budget x footprint
+  (rounded to MiB) or `infinity`, `MemoryZSwapWriteback=no`, systemd-oomd
+  off for the unit. `memory.high` throttles and never OOM-kills, unlike the
+  `memory.max` of the first sweeps.
+- Budgets: STREAM's, 95, 90, 70, 50, 30 and 10% of the footprint, plus no
+  limit. The footprint is the `memory.peak` of the calibration run (no limit,
+  8 threads, no tracer), the same for every thread count, like STREAM.
+- `vm.page-cluster=0` (no swap readahead; the sweep refuses to run otherwise
+  and saves it in the file), like memcached and STREAM.
+- The graph file is read before each run from outside the cgroup, so its page
+  cache is not charged to PageRank (the summary flags a run whose `file` is
+  above 16 MiB).
+- During a run the sweep samples `memory.current`, `zswap`, `zswapped` and the
+  number of threads every 0.1 s from outside the cgroup, and timestamps each
+  line PageRank prints, with `memory.pressure` and `memory.stat` read then.
+- The tracer (`tracer/bpftrace/zswaplat.bt`) runs around each traced run; the
+  file keeps its maps for the run's cgroup: latency histograms and stats,
+  pages, compressed bytes, tasks.
+
+## Definitions (also at the top of `summary.py`)
+
+- Trial window: from "Graph has ..." (graph loaded) to the last "Trial Time".
+  Graph loading is left out, like memcached's fill.
+- Slowdown is per PageRank trial: median trial time / median trial time
+  without a limit (same threads and tracer mode) - 1. STREAM's slowdown is
+  over the whole job and memcached's over requests/s. The job slowdown (graph
+  loading included) is in `results.txt` too.
+- DRAM savings: 1 - average `memory.current` over the trial window / the same
+  without a limit, like memcached.
+- PSI some / full, zswpin/s, zswpout/s: over the trial window.
+- Pool ratio: `zswapped / zswap` at the sample with the most `zswapped`.
+- Tracer: calls/s over the whole run; store ratio = 4096 x pages compressed /
+  compressed bytes; read ratio = 4096 x pages read back / their compressed
+  bytes; P50/P95/P99 bucket of the merged histograms; own % = calls made by a
+  PageRank task. A trace is valid if its page counts equal the kernel's
+  `zswpout`, `zswpin` and `zswpwb` and no event was lost.
+- Zswap share: (compress + decompress time) / (threads x extra job time).
+- Tracer overhead: trial time with / without the tracer - 1, from the medians
+  and from pairs of runs (same setting and repeat, back to back).
+
+## Results
+
+To do: run the commands below, then fill this section from `results.txt`.
+
+## Reproduce
+
+On the VM, with the kernel built with `make kernel`, zswap on, a swap device
+and bpftrace. From the repository root, once per boot:
+
+~~~bash
+./workloads/pagerank/run_pagerank.sh prepare
+~~~
+
+Once: build gapbs next to the repository (or set `GAPBS_DIR`) and
+`pr_no_thp`, and make the graph (`SCALE=20` and `GRAPH=graphs/kron20.sg` for
+the small one):
+
+~~~bash
+./workloads/pagerank/run_pagerank.sh graph
+./workloads/pagerank/run_pagerank.sh calibrate
+./workloads/pagerank/run_pagerank.sh smoke
+~~~
+
+`calibrate` saves the footprint in `raw/calibration.json`; every later sweep
+uses it. `smoke` checks the tracer on two runs in `/tmp`. Then the main sweeps,
+one per thread count, with the tracer (each can be stopped and started again:
+it resumes):
+
+~~~bash
+./workloads/pagerank/run_pagerank.sh main 1
+./workloads/pagerank/run_pagerank.sh main 2
+./workloads/pagerank/run_pagerank.sh main 4
+./workloads/pagerank/run_pagerank.sh main 8
+~~~
+
+The tracer overhead: the same budgets with the tracer off and on, in pairs,
+at 4 threads (like memcached):
+
+~~~bash
+./workloads/pagerank/run_pagerank.sh overhead 4
+~~~
+
+Each command updates `results.txt`; to make it again:
+
+~~~bash
+./workloads/pagerank/run_pagerank.sh summary
+~~~
+
+## First sweeps (2026-12-01)
+
+The first sweeps used `memory.max`, one thread, THP on, swap readahead on and
+no tracer. The OOM kills at 136M and 132M came from `memory.max`: the
+kernel OOM-kills a cgroup that cannot reclaim below it, while `memory.high`
+only throttles. Their folders are `raw/sweep-20261201-*` and their summary is
+`summary.txt`, made by the `summary.py` of commit `b221fc4` (the current
+`summary.py` reads only the new JSON files).
+
+### Setup of the first sweeps
 
 - Code: `workloads/pagerank/sweep.py`, not yet committed when the sweeps ran
   (2026-12-01, 16:01 to 16:46).
@@ -24,7 +129,7 @@ run with the cgroup files before and after the run, PageRank's output
 - Two sweeps (`raw/sweep-20261201-160148` and `raw/sweep-20261201-161637`), five
   repetitions each, 60 runs in all. 256M and 144M ran in both, so they have ten.
 
-## Results
+### Results
 
 Medians of the runs that finished. "Trial" is one PageRank computation on the
 graph; the time is the average of the 10 trials of a run.
@@ -47,13 +152,13 @@ graph; the time is the average of the 10 trials of a run.
   (`memory.pressure`), over the run's wall time including graph loading.
 - zswpin/s: pages read back from zswap (`memory.stat`) per second of the run.
 
-## Spread
+### Spread
 
 - 140M to 256M: every run between 0.321 and 0.341 s per trial, the same range
   for every limit.
 - 132M: 10.125 to 10.448 s (3%). 128M: 9.895 to 10.356 s (5%).
 
-## Observations
+### Observations
 
 - PageRank is all or nothing. Down to 140M, 1 MiB above its footprint, nothing
   goes to zswap (one 140M run stored 40 pages) and the time does not change. At
@@ -74,7 +179,7 @@ graph; the time is the average of the 10 trials of a run.
   there too, and the sweep was stopped after 3 runs (the 128M run did not finish),
   so it rules out THP for 136M only.
 
-## Other files in `raw/`
+### Other files in `raw/`
 
 - `sweep-20261201-155153`, `sweep-20261201-155705`: failed before PageRank started
   (a bug in the worker script, fixed before the other sweeps).
@@ -84,38 +189,3 @@ graph; the time is the average of the 10 trials of a run.
   this is why the sweeps read it from `kron20.sg`. `pagerank-100M.log` was
   OOM-killed while loading the graph, and `pagerank-100M-trace.log` only has the
   tracer's start-up messages.
-
-## Reproduce
-
-The VM needs the kernel built with `make kernel`, zswap on, and a swap device.
-Build gapbs next to this repository (or set `GAPBS_DIR`) and make the graph,
-which `sweep.py` reads from `graphs/kron20.sg` by default:
-
-~~~bash
-git clone https://github.com/sbeamer/gapbs ../gapbs
-make -C ../gapbs pr converter
-mkdir -p graphs
-../gapbs/converter -g 20 -b graphs/kron20.sg
-~~~
-
-Then, from the repository root, run the two sweeps. Each takes 10 to 20 minutes.
-The results go to `runs/pagerank/sweep-<date>-<time>/`, which Git ignores:
-
-~~~bash
-sudo python3 workloads/pagerank/sweep.py
-sudo python3 workloads/pagerank/sweep.py --limits 256 144 140 136 132 128
-~~~
-
-For the run with transparent huge pages off, build the wrapper and pass
-`--no-thp`:
-
-~~~bash
-make pagerank
-sudo python3 workloads/pagerank/sweep.py --no-thp --limits 256 140 136 128 --repeats 3
-~~~
-
-Copy the sweep folders to `raw/` and make the summary again:
-
-~~~bash
-python3 workloads/pagerank/summary.py results/pagerank/raw/sweep-20261201-160148 results/pagerank/raw/sweep-20261201-161637 results/pagerank/raw/sweep-20261201-164615 > results/pagerank/summary.txt
-~~~

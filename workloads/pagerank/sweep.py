@@ -1,13 +1,29 @@
 #!/usr/bin/env python3
-"""Repeated fixed-memory PageRank experiments. Run on the Ring4 Linux VM.
+"""PageRank (gapbs pr) under memory.high budgets, with the zswap tracer.
 
-By default it runs gapbs's pr from $GAPBS_DIR (or ../gapbs next to this
-repository) on graphs/kron20.sg, and saves the results in
-runs/pagerank/sweep-<date>-<time>/. sudo drops GAPBS_DIR unless it is given
-after sudo: sudo GAPBS_DIR=/path/to/gapbs python3 sweep.py, or use --binary.
+Run as root on the Ring4 VM: sudo python3 workloads/pagerank/sweep.py ...
+(or through workloads/pagerank/run_pagerank.sh, which has the settings of the
+report). All the runs of one sweep go into one JSON file, saved after every run.
+
+Each run is a transient systemd service (its own cgroup) with
+  memory.high = budget% of the footprint (or max), memory.zswap.writeback = 0,
+  OMP_NUM_THREADS = threads, PageRank started through pr_no_thp (no THP).
+The sweep samples memory.current, zswap and zswapped every --interval seconds
+from outside the cgroup, and timestamps every line PageRank prints, with
+memory.pressure and memory.stat read at that moment. This gives the trial
+window: from "Graph has ..." (graph loaded) to the last "Trial Time".
+
+With the tracer on, tracer/bpftrace/zswaplat.bt runs around each run, and the
+run keeps the tracer's maps of the run's cgroup: compress/decompress latency
+histograms and stats, page counts, compressed bytes, and which task did the
+work. summary.py turns them into operation rates, percentiles, store and
+read-back ratios, and compares the page counts with the kernel's.
+
+The footprint is the memory.peak of a calibration run (no limit, the highest
+thread count, no tracer), unless --footprint gives it. Use the same footprint
+for every sweep that should be compared (run_pagerank.sh does this).
 """
 import argparse
-import csv
 import hashlib
 import json
 import os
@@ -16,218 +32,511 @@ import platform
 import random
 import re
 import shutil
-import statistics
 import subprocess
+import sys
+import tempfile
+import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
 GAPBS_DIR = Path(os.environ.get('GAPBS_DIR') or ROOT.parent / 'gapbs')
 NO_THP = ROOT / 'workloads' / 'pagerank' / 'pr_no_thp'
+TRACER = ROOT / 'tracer' / 'bpftrace' / 'zswaplat.bt'
+MIB = 2 ** 20
+SWAP_COUNTERS = ('zswpout', 'zswpin', 'zswpwb', 'pswpout', 'pswpin')
+LINE_STATS = SWAP_COUNTERS + ('zswap', 'zswapped', 'pgmajfault')
+SAMPLE_STATS = ('anon', 'file', 'zswap', 'zswapped')
+CGROUP_FILES = ('memory.stat', 'memory.events', 'memory.pressure', 'memory.peak',
+                'memory.current', 'memory.swap.current', 'memory.zswap.current',
+                'memory.high', 'memory.max', 'memory.zswap.writeback')
 
-# This shell, not the Python coordinator, runs inside the measured cgroup.
+# This shell, not the Python coordinator, runs inside the measured cgroup. It
+# waits for the coordinator to start sampling, and takes the cgroup snapshots
+# itself, because the cgroup is removed as soon as it exits.
 WORKER = r'''#!/bin/bash
-export LC_ALL=C OMP_NUM_THREADS=1 OMP_DYNAMIC=FALSE
-
-# Arguments: output folder, graph, trials, then the PageRank command (the pr
-# binary, or pr_no_thp followed by the pr binary).
-out="$1"
+# Arguments: work folder, graph, trials, then the PageRank command.
+work="$1"
 graph="$2"
 trials="$3"
 shift 3
 
 cg="/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)"
+echo "$cg" > "$work/cgroup.tmp" && mv "$work/cgroup.tmp" "$work/cgroup"
+for i in $(seq 1000); do
+    [ -e "$work/go" ] && break
+    sleep 0.01
+done
 
 snapshot() {
-    for name in memory.stat memory.events memory.pressure memory.peak memory.current memory.swap.current memory.zswap.current memory.max memory.swap.max memory.zswap.max; do
+    for name in ''' + ' '.join(CGROUP_FILES) + r'''; do
         if [ -r "$cg/$name" ]; then
-            cat "$cg/$name" > "$out/$1.$name"
+            cat "$cg/$name" > "$work/$1.$name"
         fi
     done
 }
 
-stat -c %i "$cg" > "$out/cgroup-id.txt"
 snapshot before
-
-/usr/bin/time -v -o "$out/time.txt" \
-    "$@" -f "$graph" -n "$trials"
+/usr/bin/time -v -o "$work/time.txt" stdbuf -oL "$@" -f "$graph" -n "$trials"
 rc=$?
-
 snapshot after
 exit "$rc"
 '''
 
 
 def read(path):
-    return path.read_text() if path.exists() else ''
+    try:
+        return Path(path).read_text()
+    except OSError:
+        return ''
 
 
-def counters(path):
+def number(text):
+    text = text.strip()
+    for kind in (int, float):
+        try:
+            return kind(text)
+        except ValueError:
+            pass
+    return text
+
+
+def key_values(text):
+    pairs = (line.split(None, 1) for line in text.splitlines())
+    return {p[0]: number(p[1]) for p in pairs if len(p) == 2}
+
+
+def pressure(text):
     result = {}
-    for line in read(path).splitlines():
-        parts = line.split()
-        if len(parts) == 2 and parts[1].isdigit():
-            result[parts[0]] = int(parts[1])
+    for line in text.splitlines():
+        kind, *fields = line.split()
+        result[kind] = {k: number(v) for k, v in (f.split('=') for f in fields)}
     return result
 
 
-def delta(folder, file, key):
-    before = counters(folder / ('before.' + file))
-    after = counters(folder / ('after.' + file))
-    if key in before and key in after:
-        return after[key] - before[key]
-    return None
+def cgroup_snapshot(work, phase):
+    """The cgroup files the worker saved, parsed."""
+    result = {}
+    for name in CGROUP_FILES:
+        text = read(work / f'{phase}.{name}')
+        if not text:
+            continue
+        if name in ('memory.stat', 'memory.events'):
+            result[name] = key_values(text)
+        elif name == 'memory.pressure':
+            result[name] = pressure(text)
+        else:
+            result[name] = number(text)
+    return result
 
 
-def psi(folder, kind):
-    values = []
-    for phase in ('before', 'after'):
-        match = re.search(r'^' + kind + r' .*total=(\d+)',
-                          read(folder / (phase + '.memory.pressure')), re.M)
-        if not match:
-            return None
-        values.append(int(match[1]))
-    return (values[1] - values[0]) / 1000
+def quick_state(cgroup):
+    """memory.pressure totals and a few memory.stat counters, read now."""
+    stat = key_values(read(cgroup / 'memory.stat'))
+    psi = pressure(read(cgroup / 'memory.pressure'))
+    if not stat or not psi:
+        return None
+    return {'psi_some_us': psi['some']['total'], 'psi_full_us': psi['full']['total'],
+            **{k: stat[k] for k in LINE_STATS if k in stat}}
 
 
-def parse(folder, limit, repeat, rc, elapsed, expected):
-    log = read(folder / 'run.log')
-    trials = [float(x) for x in re.findall(r'^Trial Time:\s+([0-9.]+)', log, re.M)]
-    status = 'ok' if rc == 0 and len(trials) == expected else 'error'
-    if 'oom-kill' in log or (delta(folder, 'memory.events', 'oom_kill') or 0) > 0:
+def git(*args):
+    p = subprocess.run(['git', '-C', str(ROOT), *args], capture_output=True, text=True)
+    return p.stdout.strip() if p.returncode == 0 else None
+
+
+def save(path, data):
+    """Write the JSON file atomically, so that an interrupted sweep keeps its runs."""
+    with tempfile.NamedTemporaryFile('w', dir=path.parent, delete=False) as f:
+        json.dump(data, f, indent=1)
+        f.write('\n')
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(f.name, path)
+
+
+def warm_graph(graph):
+    """Read the graph file from outside the measured cgroup, so that its page
+    cache is charged to the coordinator, not to PageRank."""
+    with open(graph, 'rb') as f:
+        while f.read(8 * MIB):
+            pass
+
+
+# ---------------------------------------------------------------- tracer
+
+class Tracer:
+    """zswaplat.bt as a system service, like run_memcached.sh: stopping the
+    service sends SIGINT, and bpftrace prints its maps before exiting."""
+
+    def __init__(self, work, name):
+        self.out = work / 'trace.json'
+        self.err = work / 'trace.err'
+        self.unit = name + '-trace.service'
+
+    def start(self):
+        self.out.write_text('')
+        self.err.write_text('')
+        subprocess.run(['systemd-run', '--quiet', '--collect', '--unit=' + self.unit,
+                        '-p', 'KillSignal=SIGINT', '-p', 'TimeoutStopSec=60s',
+                        '-p', 'StandardOutput=file:' + str(self.out),
+                        '-p', 'StandardError=file:' + str(self.err),
+                        'bpftrace', '-f', 'json', str(TRACER)], check=True)
+        deadline = time.monotonic() + 60
+        while '"attached_probes"' not in read(self.out):
+            if time.monotonic() > deadline:
+                self.stop()
+                raise RuntimeError('the tracer did not attach:\n' + read(self.out) + read(self.err))
+            time.sleep(0.1)
+
+    def stop(self):
+        """Stop the tracer; return whether it was still running."""
+        alive = subprocess.run(['systemctl', 'is-active', '--quiet', self.unit]).returncode == 0
+        subprocess.run(['systemctl', 'stop', self.unit], stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL)
+        return alive
+
+    def result(self, cgroup_id, alive):
+        """The maps of one cgroup, without the cgroup id in the keys, as in
+        memcached_json.py: {"@decomp_n": {"0": 25600}, "@comp_pages": 123, ...}"""
+        maps, lost, attached = {}, 0, 0
+        for line in read(self.out).splitlines():
+            if not line.startswith('{'):
+                continue
+            try:
+                message = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            kind = message.get('type')
+            if kind == 'attached_probes':
+                attached = message['data']['probes']
+            elif kind == 'lost_events':
+                lost += message['data']['events']
+            elif kind in ('map', 'hist', 'stats'):
+                for name, values in message['data'].items():
+                    if not isinstance(values, dict):
+                        continue
+                    for key, value in values.items():
+                        owner, _, rest = str(key).partition(',')
+                        if owner != str(cgroup_id):
+                            continue
+                        if rest:
+                            maps.setdefault(name, {})[rest] = value
+                        else:
+                            maps[name] = value
+        return {'attached_probes': attached, 'alive_until_stop': alive, 'lost_events': lost,
+                'stderr': read(self.err).strip(), 'maps': maps}
+
+
+# ---------------------------------------------------------------- one run
+
+def run_once(a, work, worker, command, threads, budget, limit_bytes, tracer_on, name):
+    """Run PageRank once in its own cgroup and return the record of the run."""
+    for f in work.iterdir():
+        f.unlink()
+    warm_graph(a.graph)
+    tracer = Tracer(work, name) if tracer_on else None
+    if tracer:
+        tracer.start()
+
+    high = 'infinity' if limit_bytes is None else str(limit_bytes)
+    unit = name + '.service'
+    cmd = ['systemd-run', '--unit=' + unit, '--wait', '--pipe', '--collect',
+           '-p', 'MemoryHigh=' + high, '-p', 'MemoryZSwapWriteback=no',
+           '-p', 'ManagedOOMMemoryPressure=auto', '-p', 'ManagedOOMSwap=auto',
+           '-p', f'RuntimeMaxSec={a.timeout}', '-p', 'TimeoutStopSec=5s',
+           f'--setenv=OMP_NUM_THREADS={threads}', '--setenv=OMP_DYNAMIC=FALSE',
+           '--setenv=OMP_PROC_BIND=FALSE', '--setenv=LC_ALL=C',
+           '/bin/bash', str(worker), str(work), a.graph, str(a.trials), *command]
+
+    lines, samples, state = [], [], {'cgroup': None}
+
+    def reader(stream):
+        for text in stream:
+            t = time.monotonic()
+            cg = state['cgroup']
+            lines.append({'t': t, 'text': text.rstrip('\n'),
+                          'state': quick_state(cg) if cg else None})
+
+    wall_start = time.time()
+    t0 = time.monotonic()
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            text=True, bufsize=1)
+    thread = threading.Thread(target=reader, args=(proc.stdout,), daemon=True)
+    thread.start()
+    cgroup_id = None
+    try:
+        while not (work / 'cgroup').exists() and proc.poll() is None:
+            if time.monotonic() - t0 > 30:
+                raise RuntimeError('the worker did not start')
+            time.sleep(0.01)
+        if (work / 'cgroup').exists():
+            cg = Path(read(work / 'cgroup').strip())
+            cgroup_id = cg.stat().st_ino
+            state['cgroup'] = cg
+            started = time.monotonic()
+            (work / 'go').write_text('')
+            next_sample = started
+            while proc.poll() is None:
+                now = time.monotonic()
+                if now - started > a.timeout + 60:
+                    subprocess.run(['systemctl', 'stop', unit], stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL)
+                    raise RuntimeError('systemd-run did not return; inspect ' + str(work))
+                if now >= next_sample:
+                    try:
+                        stat = key_values((cg / 'memory.stat').read_text())
+                        current = int((cg / 'memory.current').read_text())
+                        nthreads = len((cg / 'cgroup.threads').read_text().split())
+                    except (OSError, ValueError):
+                        break    # the cgroup is gone: the run has ended
+                    samples.append([round(now - started, 4), current,
+                                    *(stat.get(k, 0) for k in SAMPLE_STATS), nthreads])
+                    next_sample = now + a.interval
+                time.sleep(min(a.interval, max(0.0, next_sample - time.monotonic())))
+        else:
+            started = time.monotonic()
+        rc = proc.wait()
+    except BaseException:
+        subprocess.run(['systemctl', 'stop', unit], stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL)
+        if tracer:
+            tracer.stop()
+        raise
+    finished = time.monotonic()
+    thread.join(timeout=10)
+    trace = None
+    if tracer:
+        alive = tracer.stop()
+        trace = tracer.result(cgroup_id, alive)
+
+    before = cgroup_snapshot(work, 'before')
+    after = cgroup_snapshot(work, 'after')
+    for line in lines:
+        line['t'] = round(line['t'] - started, 4)
+    output = '\n'.join(line['text'] for line in lines)
+    trial_times = [float(x) for x in re.findall(r'^Trial Time:\s+([0-9.]+)', output, re.M)]
+    read_time = re.search(r'^Read Time:\s+([0-9.]+)', output, re.M)
+    oom = (after.get('memory.events', {}).get('oom_kill', 0)
+           - before.get('memory.events', {}).get('oom_kill', 0)) > 0 or 'oom-kill' in output
+    if rc == 0 and len(trial_times) == a.trials:
+        status = 'ok'
+    elif oom:
         status = 'oom'
-    elif 'result: timeout' in log:
+    elif 'result: timeout' in output or finished - started >= a.timeout:
         status = 'timeout'
-    row = dict(limit_mib=limit, repeat=repeat, status=status, exit_code=rc,
-               coordinator_elapsed_s=round(elapsed, 6), trials_completed=len(trials),
-               mean_trial_s=statistics.mean(trials) if status == 'ok' else None,
-               first_trial_s=trials[0] if trials else None,
-               mean_trials_2_on_s=statistics.mean(trials[1:]) if status == 'ok' and len(trials)>1 else None,
-               zswpout=delta(folder, 'memory.stat', 'zswpout'),
-               zswpin=delta(folder, 'memory.stat', 'zswpin'),
-               zswpwb=delta(folder, 'memory.stat', 'zswpwb'),
-               psi_some_ms=psi(folder, 'some'), psi_full_ms=psi(folder, 'full'),
-               limit_events=delta(folder, 'memory.events', 'max'),
-               memory_peak_bytes=read(folder / 'after.memory.peak').strip() or None)
-    return row
+    else:
+        status = 'error'
+    return {
+        'threads': threads, 'budget': budget,
+        'limit_mib': None if limit_bytes is None else limit_bytes / MIB,
+        'memory_high': 'max' if limit_bytes is None else limit_bytes,
+        'tracer': 'on' if tracer_on else 'off',
+        'status': status, 'exit_code': rc, 'unit': unit,
+        'cgroup': str(state['cgroup']), 'cgroup_id': cgroup_id,
+        'wall_start': wall_start, 'seconds': round(finished - started, 4),
+        'read_time_s': float(read_time[1]) if read_time else None,
+        'trial_times_s': trial_times,
+        'before': before, 'after': after,
+        'lines': lines,
+        'sample_fields': ['t', 'memory.current', *SAMPLE_STATS, 'cgroup.threads'],
+        'samples': samples,
+        'time_v': read(work / 'time.txt'),
+        'trace': trace,
+    }
 
 
-def save(output, rows, baseline):
-    with (output / 'runs.csv').open('w', newline='') as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
-        writer.writeheader()
-        writer.writerows(rows)
-    reference = [r['mean_trial_s'] for r in rows if r['limit_mib']==baseline and r['status']=='ok']
-    reference_median = statistics.median(reference) if reference else None
-    summaries = []
-    for limit in sorted({r['limit_mib'] for r in rows}, reverse=True):
-        subset = [r for r in rows if r['limit_mib']==limit]
-        good = [r for r in subset if r['status']=='ok']
-        times = [r['mean_trial_s'] for r in good]
-        med = statistics.median(times) if times else None
-        summaries.append(dict(limit_mib=limit, attempted=len(subset), successful=len(good),
-            oom=sum(r['status']=='oom' for r in subset), timeout=sum(r['status']=='timeout' for r in subset),
-            errors=sum(r['status']=='error' for r in subset), median_trial_s=med,
-            min_run_mean_s=min(times) if times else None, max_run_mean_s=max(times) if times else None,
-            slowdown_percent=(med/reference_median-1)*100 if med is not None and reference_median else None,
-            runs_with_zswap=sum((r['zswpout'] or 0)>0 for r in good)))
-    with (output / 'summary.csv').open('w', newline='') as f:
-        writer = csv.DictWriter(f, fieldnames=list(summaries[0]))
-        writer.writeheader()
-        writer.writerows(summaries)
+# ---------------------------------------------------------------- the sweep
+
+def parse_budget(text):
+    if text == 'max':
+        return text
+    value = float(text)
+    if not 0 < value < 100:
+        raise argparse.ArgumentTypeError('a budget is max or a percentage between 0 and 100')
+    return int(value) if value.is_integer() else value
+
+
+def limit_of(footprint_mib, budget):
+    """memory.high in bytes for a budget, rounded to whole MiB like STREAM's."""
+    if budget == 'max':
+        return None
+    return round(footprint_mib * budget / 100) * MIB
+
+
+def slot(run):
+    return (run['threads'], run['budget'], run['repeat'], run['tracer'])
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--binary', default=str(GAPBS_DIR / 'pr'),
                    help='gapbs pr binary (default: %(default)s)')
-    p.add_argument('--graph', default=str(ROOT / 'graphs' / 'kron20.sg'),
+    p.add_argument('--graph', default=str(ROOT / 'graphs' / 'kron22.sg'),
                    help='graph file (default: %(default)s)')
-    p.add_argument('--no-thp', action='store_true',
-                   help='run pr through pr_no_thp, with transparent huge pages off (make pagerank)')
-    p.add_argument('--limits', nargs='+', type=int, default=[256, 192, 176, 160, 144, 128])
-    p.add_argument('--repeats', type=int, default=5)
-    p.add_argument('--trials', type=int, default=10)
-    p.add_argument('--timeout', type=int, default=120)
+    p.add_argument('--threads', nargs='+', type=int, default=[1, 2, 4, 8])
+    p.add_argument('--budgets', nargs='+', type=parse_budget,
+                   default=['max', 95, 90, 70, 50, 30, 10],
+                   help='max, or a percentage of the footprint (default: STREAM\'s)')
+    p.add_argument('--footprint', type=float, default=None,
+                   help='footprint in MiB; default: measure it with a calibration run')
+    p.add_argument('--repeats', type=int, default=3)
+    p.add_argument('--trials', type=int, default=5, help='PageRank trials per run (-n)')
+    p.add_argument('--tracer', choices=('on', 'off', 'both'), default='on',
+                   help='both: one run with and one without the tracer per setting, '
+                        'for the tracer overhead')
+    p.add_argument('--timeout', type=int, default=3600, help='seconds per run')
+    p.add_argument('--interval', type=float, default=0.1, help='memory sampling interval (s)')
+    p.add_argument('--pause', type=float, default=5, help='seconds between runs')
+    p.add_argument('--thp', action='store_true',
+                   help='let PageRank use transparent huge pages (default: run through pr_no_thp)')
     p.add_argument('--seed', type=int, default=42)
-    p.add_argument('--output', default=None)
+    p.add_argument('--output', type=Path, default=None,
+                   help='JSON file (default: runs/pagerank/sweep-<date>-<time>.json)')
+    p.add_argument('--resume', action='store_true',
+                   help='keep the finished runs of --output and do the missing ones')
     a = p.parse_args()
-    if platform.system()!='Linux' or os.geteuid()!=0:
+
+    if platform.system() != 'Linux' or os.geteuid() != 0:
         p.error('run with sudo python3 inside the Linux VM')
-    if min(a.limits + [a.repeats, a.trials, a.timeout]) <= 0 or len(a.limits)!=len(set(a.limits)):
-        p.error('use positive values and unique memory limits')
-    for name in ('systemd-run', 'systemctl', 'bash'):
+    if min(a.threads) < 1 or a.repeats < 1 or a.trials < 1 or a.timeout < 1:
+        p.error('use positive thread counts, repeats, trials and timeout')
+    if len(set(a.threads)) != len(a.threads) or len(set(a.budgets)) != len(a.budgets):
+        p.error('list each thread count and budget once')
+    if max(a.threads) > os.cpu_count():
+        p.error(f'the VM has {os.cpu_count()} CPUs')
+    for name in ('systemd-run', 'systemctl', 'bash', 'stdbuf'):
         if not shutil.which(name):
             p.error('missing command: ' + name)
+    if a.tracer != 'off' and not shutil.which('bpftrace'):
+        p.error('missing command: bpftrace')
     if not os.access(a.binary, os.X_OK) or not Path(a.graph).is_file() or not Path('/usr/bin/time').exists():
-        p.error('check the PageRank binary (--binary or GAPBS_DIR), graph (--graph), and /usr/bin/time paths')
-    if a.no_thp and not os.access(NO_THP, os.X_OK):
-        p.error('missing ' + str(NO_THP) + ': build it with make pagerank')
-    enabled = Path('/sys/module/zswap/parameters/enabled')
-    if read(enabled).strip().lower() not in ('y', '1'):
+        p.error('check the PageRank binary (--binary or GAPBS_DIR), the graph (--graph) and /usr/bin/time')
+    if not a.thp and not os.access(NO_THP, os.X_OK):
+        p.error(f'missing {NO_THP}: build it with make pagerank')
+    zswap_dir = Path('/sys/module/zswap/parameters')
+    if read(zswap_dir / 'enabled').strip().upper() not in ('Y', '1'):
         p.error('zswap must be enabled')
-    if len(read(Path('/proc/swaps')).splitlines())<2:
+    if len(read('/proc/swaps').splitlines()) < 2:
         p.error('an active swap device is required')
+    page_cluster = int(read('/proc/sys/vm/page-cluster'))
+    if page_cluster != 0:
+        p.error('swap readahead is on: sudo sysctl -w vm.page-cluster=0 (or run_pagerank.sh prepare)')
+
     a.binary, a.graph = str(Path(a.binary).resolve()), str(Path(a.graph).resolve())
-    command = ([str(NO_THP)] if a.no_thp else []) + [a.binary]
-    output = Path(a.output or ROOT / 'runs' / 'pagerank' / ('sweep-' + time.strftime('%Y%m%d-%H%M%S'))).resolve()
-    output.mkdir(parents=True, exist_ok=False)
-    worker = output / 'worker.sh'
+    command = ([] if a.thp else [str(NO_THP)]) + [a.binary]
+    output = (a.output or ROOT / 'runs' / 'pagerank' / ('sweep-' + time.strftime('%Y%m%d-%H%M%S') + '.json')).resolve()
+    if output.exists() and not a.resume:
+        p.error(f'{output} exists: use --resume or another --output')
+    output.parent.mkdir(parents=True, exist_ok=True)
+
+    graph_hash = hashlib.sha256()
+    with open(a.graph, 'rb') as f:
+        while chunk := f.read(8 * MIB):
+            graph_hash.update(chunk)
+    settings = {
+        'binary': a.binary, 'graph': a.graph, 'graph_bytes': Path(a.graph).stat().st_size,
+        'graph_sha256': graph_hash.hexdigest(), 'command': command, 'no_thp': not a.thp,
+        'trials': a.trials, 'timeout_s': a.timeout, 'sample_interval_s': a.interval,
+        'memory.zswap.writeback': 0,
+    }
+    changes = git('status', '--porcelain', '--untracked-files=no')
+    system = {
+        'kernel': platform.release(), 'cpus': os.cpu_count(),
+        'mem_total_kib': int(re.search(r'^MemTotal:\s+(\d+)', read('/proc/meminfo'), re.M)[1]),
+        'vm.page-cluster': page_cluster,
+        'thp_enabled': read('/sys/kernel/mm/transparent_hugepage/enabled').strip() or 'not built',
+        'thp_defrag': read('/sys/kernel/mm/transparent_hugepage/defrag').strip() or 'not built',
+        'zswap': {f.name: number(read(f)) for f in sorted(zswap_dir.iterdir()) if f.is_file()},
+        'swaps': read('/proc/swaps'),
+        'git_commit': git('rev-parse', 'HEAD'),
+        'git_uncommitted_changes': None if changes is None else bool(changes),
+    }
+
+    if a.resume and output.exists():
+        data = json.loads(output.read_text())
+        changed = [k for k, v in settings.items() if data['settings'].get(k) != v]
+        if changed:
+            p.error('the settings differ from the saved sweep: ' + ', '.join(changed))
+        if a.footprint is not None and a.footprint != data['footprint_mib']:
+            p.error(f'the saved sweep used a footprint of {data["footprint_mib"]} MiB')
+        a.footprint = data['footprint_mib']
+        # Keep the finished runs; a run that failed for another reason is redone.
+        data['runs'] = [r for r in data['runs'] if r['status'] in ('ok', 'oom', 'timeout')]
+        data.setdefault('resumed', []).append({'time': time.time(), 'system': system})
+    else:
+        data = {'schema': 1, 'application': 'pagerank', 'system': system, 'settings': settings,
+                'footprint_mib': a.footprint, 'footprint_source': 'argument' if a.footprint else None,
+                'calibration': None, 'runs': []}
+
+    work = Path(tempfile.mkdtemp(prefix='ring4-pagerank-'))
+    worker = work.parent / (work.name + '-worker.sh')
     worker.write_text(WORKER)
-    rng = random.Random(a.seed)
-    schedule = []
-    for repeat in range(1, a.repeats+1):
-        limits = a.limits.copy()
-        rng.shuffle(limits)
-        schedule.extend((limit, repeat) for limit in limits)
-    metadata = dict(arguments=vars(a), command=command, kernel=platform.release(), schedule=schedule,
-                    graph_sha256=hashlib.sha256(Path(a.graph).read_bytes()).hexdigest(),
-                    swaps=read(Path('/proc/swaps')), meminfo=read(Path('/proc/meminfo')),
-                    zswap={x.name:read(x).strip() for x in enabled.parent.iterdir() if x.is_file()},
-                    tracing=False, cache_policy='existing cache; no global cache dropping',
-                    measurement='whole process counters; individual PageRank trial timings; one thread')
-    (output / 'metadata.json').write_text(json.dumps(metadata, indent=2)+'\n')
-    rows = []
     print('Results:', output, flush=True)
     try:
-        for index, (limit, repeat) in enumerate(schedule, 1):
-            folder = output / f'{index:03d}-{limit}M-r{repeat}'
-            folder.mkdir()
-            unit = f'ring4-sweep-{os.getpid()}-{index}'
-            cmd = ['systemd-run', '--unit='+unit, '--wait', '--pipe', '--collect',
-                   '-p', 'MemoryMax='+str(limit)+'M', '-p', 'MemorySwapMax=1G',
-                   '-p', 'RuntimeMaxSec='+str(a.timeout), '-p', 'TimeoutStopSec=5s',
-                   '/bin/bash', str(worker), str(folder), a.graph, str(a.trials), *command]
-            print(f'[{index}/{len(schedule)}] {limit} MiB, repetition {repeat}', flush=True)
-            started = time.monotonic()
-            try:
-                with (folder / 'run.log').open('w') as log:
-                    proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
-                    try:
-                        rc = proc.wait(timeout=a.timeout+45)
-                    except subprocess.TimeoutExpired:
-                        subprocess.run(['systemctl','stop',unit], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                        proc.kill()
-                        proc.wait()
-                        raise RuntimeError('systemd-run did not return; stopping sweep, inspect '+str(folder))
-            except KeyboardInterrupt:
-                subprocess.run(['systemctl','stop',unit], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                raise
-            row = parse(folder, limit, repeat, rc, time.monotonic()-started, a.trials)
-            rows.append(row)
-            save(output, rows, max(a.limits))
-            print('  '+row['status']+', average trial: '+str(row['mean_trial_s']), flush=True)
-            # Do not repeat a broken setup as though it were a memory boundary.
-            if row['status']=='error':
-                raise RuntimeError('unclassified failure; inspect '+str(folder / 'run.log'))
-            time.sleep(2)
+        if a.footprint is None:
+            print(f'calibration: {max(a.threads)} threads, no limit, no tracer', flush=True)
+            run = run_once(a, work, worker, command, max(a.threads), 'max', None, False,
+                           f'ring4-pagerank-{os.getpid()}-calibration')
+            if run['status'] != 'ok':
+                raise RuntimeError('the calibration run failed: ' + run['status'] + '\n'
+                                   + '\n'.join(line['text'] for line in run['lines'][-20:]))
+            a.footprint = round(run['after']['memory.peak'] / MIB, 1)
+            data.update(footprint_mib=a.footprint, footprint_source='calibration run (memory.peak)',
+                        calibration=run)
+            save(output, data)
+            print(f'footprint: {a.footprint} MiB', flush=True)
+        data['footprint_mib'] = a.footprint
+        data['plan'] = {'threads': a.threads, 'budgets': a.budgets, 'repeats': a.repeats,
+                        'tracer': a.tracer, 'seed': a.seed,
+                        'limits_mib': {str(b): None if b == 'max' else limit_of(a.footprint, b) / MIB
+                                       for b in a.budgets}}
+
+        # Each repetition runs every (threads, budget) in a shuffled order. With
+        # --tracer both, the order of on and off alternates between repetitions.
+        rng = random.Random(a.seed)
+        schedule = []
+        for repeat in range(1, a.repeats + 1):
+            combos = [(t, b) for t in a.threads for b in a.budgets]
+            rng.shuffle(combos)
+            modes = {'on': ['on'], 'off': ['off'],
+                     'both': ['off', 'on'] if repeat % 2 else ['on', 'off']}[a.tracer]
+            schedule += [(t, b, repeat, m) for t, b in combos for m in modes]
+        done = {slot(r) for r in data['runs']}
+        todo = [s for s in schedule if s not in done]
+        print(f'{len(schedule) - len(todo)} runs already done, {len(todo)} to do', flush=True)
+
+        for index, (threads, budget, repeat, mode) in enumerate(todo, 1):
+            limit = limit_of(a.footprint, budget)
+            label = 'max' if limit is None else f'{limit // MIB}M ({budget}%)'
+            print(f'[{index}/{len(todo)}] {time.strftime("%H:%M:%S")} {threads} threads, {label}, '
+                  f'repeat {repeat}, tracer {mode}', flush=True)
+            run = run_once(a, work, worker, command, threads, budget, limit, mode == 'on',
+                           f'ring4-pagerank-{os.getpid()}-{index}')
+            run['repeat'] = repeat
+            data['runs'].append(run)
+            save(output, data)
+            trials = run['trial_times_s']
+            mean = f'{sum(trials) / len(trials):.3f} s per trial' if trials else 'no trial'
+            print(f'  {run["status"]}, {mean}, {run["seconds"]:.1f} s in all', flush=True)
+            if run['status'] == 'error':
+                print('\n'.join(line['text'] for line in run['lines'][-15:]))
+                raise RuntimeError('unclassified failure, see the run in ' + str(output))
+            time.sleep(a.pause)
     finally:
-        # Let the invoking user read/edit/copy all results after sudo exits.
-        if 'SUDO_UID' in os.environ and 'SUDO_GID' in os.environ:
-            uid, gid = int(os.environ['SUDO_UID']), int(os.environ['SUDO_GID'])
-            for path in [output, *output.rglob('*')]:
-                os.chown(path, uid, gid)
-    print('Finished. Send summary.csv and runs.csv from', output)
+        shutil.rmtree(work, ignore_errors=True)
+        worker.unlink(missing_ok=True)
+        # Let the user who ran sudo read and move the results.
+        if 'SUDO_UID' in os.environ:
+            for path in (output, *output.parents):
+                if path == ROOT or ROOT not in path.parents:
+                    break
+                if path.exists():
+                    os.chown(path, int(os.environ['SUDO_UID']), int(os.environ['SUDO_GID']))
+    print('Finished:', output)
 
 
-if __name__=='__main__':
-    main()
+if __name__ == '__main__':
+    try:
+        main()
+    except RuntimeError as error:
+        sys.exit(str(error))
