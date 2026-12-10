@@ -1,0 +1,19 @@
+Running as unit: ring4-sweep-8934-18.service; invocation ID: 87150a02402f417ba4bd1c1371b727c2
+Read Time:           0.44992
+Graph has 1048576 nodes and 15699691 undirected edges for degree: 14
+Trial Time:          10.35225
+Trial Time:          10.29501
+Trial Time:          10.13571
+Trial Time:          9.98089
+Trial Time:          9.99146
+Trial Time:          10.08632
+Trial Time:          10.16302
+Trial Time:          10.12029
+Trial Time:          10.14437
+Trial Time:          10.21309
+Average Time:        10.14824
+          Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+               Service runtime: 1min 42.011s
+             CPU time consumed: 1min 33.675s
+                   Memory peak: 128M (swap: 126.9M)

@@ -16,20 +16,26 @@ endif
 TEST   := tracer/tests/pageout_test
 CLIENT := workloads/memcached/memcached_client
 STREAM := workloads/stream/stream
+NO_THP := workloads/pagerank/pr_no_thp
 
-.PHONY: all stream trace memcached config kernel clean
+.PHONY: all stream pagerank trace memcached config kernel clean
 
 all: $(TEST) $(CLIENT)
 
 $(CLIENT): LDLIBS += -pthread -lm
 
-$(TEST) $(CLIENT): %: %.c
+$(TEST) $(CLIENT) $(NO_THP): %: %.c
 	$(CC) $(CFLAGS) -o $@ $< $(LDLIBS)
 
 stream: $(STREAM)
 
 $(STREAM): $(STREAM).c
 	$(CC) $(CFLAGS) $(STREAM_CPPFLAGS) -fopenmp -o $@ $< -lm
+
+# Wrapper that runs gapbs's pr with transparent huge pages off, for
+# `workloads/pagerank/sweep.py --no-thp`. gapbs itself is built in its own
+# repository (see results/pagerank/README.md).
+pagerank: $(NO_THP)
 
 # Runs pageout_test under the tracer and prints the kernel's counters next to
 # the tracer's output. Needs root. `make run MODE=self` (or external, writeback) runs one.
@@ -67,4 +73,4 @@ kernel: $(KERNEL_SRC)/.config
 	$(MAKE) -C $(KERNEL_SRC) CFLAGS_zswap.o=-fno-inline-functions-called-once -j$(shell nproc)
 
 clean:
-	rm -f $(TEST) $(CLIENT) $(STREAM)
+	rm -f $(TEST) $(CLIENT) $(STREAM) $(NO_THP)
