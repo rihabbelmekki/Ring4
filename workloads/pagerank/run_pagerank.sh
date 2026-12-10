@@ -9,7 +9,10 @@ raw_dir=$results_dir/raw
 graph=${GRAPH:-graphs/kron22.sg}
 scale=${SCALE:-22}
 gapbs=${GAPBS_DIR:-../gapbs}
-budgets=(max 95 90 70 50 30 10)    # STREAM's budgets, % of the footprint
+# % of the footprint. Not STREAM's 70-10%: PageRank's data compresses only
+# about 1.3:1 and writeback is off, so below about 78% even the compressed
+# pool does not fit in memory.high and PageRank stalls (see the README).
+budgets=(max 95 90 85 80)
 repeats=${REPEATS:-3}
 trials=${TRIALS:-5}
 timeout=${TIMEOUT:-3600}
@@ -24,7 +27,7 @@ Usage: ./workloads/pagerank/run_pagerank.sh COMMAND
   prepare            Turn off swap readahead (vm.page-cluster=0) after each boot.
   graph              Build gapbs and pr_no_thp, make the graph (kron 2^22 by default).
   calibrate          Measure the footprint: no limit, 1 2 4 8 threads, no tracer.
-  smoke              One traced run at max and at 50% with 4 threads, in /tmp.
+  smoke              One traced run at max and at 80% with 4 threads, in /tmp.
   main THREADS       The main sweep with the tracer: all budgets, 3 repeats.
   overhead THREADS   Tracer off and on, paired, all budgets, 3 repeats.
   summary            Write results/pagerank/results.txt from raw/*.json.
@@ -99,7 +102,7 @@ case "$stage" in
         ;;
     smoke)
         out=$(mktemp -d /tmp/ring4-pagerank-smoke.XXXXXX)
-        "${sweep[@]}" --threads 4 --budgets max 50 --repeats 1 --tracer on \
+        "${sweep[@]}" --threads 4 --budgets max 80 --repeats 1 --tracer on \
             --footprint "$(footprint)" --output "$out/smoke.json"
         python3 -B workloads/pagerank/summary.py "$out/smoke.json"
         ;;

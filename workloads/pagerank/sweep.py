@@ -384,8 +384,9 @@ def main():
                    help='graph file (default: %(default)s)')
     p.add_argument('--threads', nargs='+', type=int, default=[1, 2, 4, 8])
     p.add_argument('--budgets', nargs='+', type=parse_budget,
-                   default=['max', 95, 90, 70, 50, 30, 10],
-                   help='max, or a percentage of the footprint (default: STREAM\'s)')
+                   default=['max', 95, 90, 85, 80],
+                   help='max, or a percentage of the footprint (default: the budgets above the '
+                        'point where the compressed pool no longer fits; see the README)')
     p.add_argument('--footprint', type=float, default=None,
                    help='footprint in MiB; default: measure it with a calibration run')
     p.add_argument('--repeats', type=int, default=3)

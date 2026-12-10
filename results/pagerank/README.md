@@ -20,9 +20,10 @@ the sweep files in `raw/` (one JSON file per sweep, with all its runs).
   (rounded to MiB) or `infinity`, `MemoryZSwapWriteback=no`, systemd-oomd
   off for the unit. `memory.high` throttles and never OOM-kills, unlike the
   `memory.max` of the first sweeps.
-- Budgets: STREAM's, 95, 90, 70, 50, 30 and 10% of the footprint, plus no
-  limit. The footprint is the `memory.peak` of the calibration run (no limit,
-  8 threads, no tracer), the same for every thread count, like STREAM.
+- Budgets: 95, 90, 85 and 80% of the footprint, plus no limit. Not STREAM's
+  95-10%: below about 78% PageRank stalls (next section). The footprint is
+  the `memory.peak` of the calibration run (no limit, 8 threads, no tracer),
+  the same for every thread count, like STREAM.
 - `vm.page-cluster=0` (no swap readahead; the sweep refuses to run otherwise
   and saves it in the file), like memcached and STREAM.
 - The graph file is read before each run from outside the cgroup, so its page
@@ -34,6 +35,36 @@ the sweep files in `raw/` (one JSON file per sweep, with all its runs).
 - The tracer (`tracer/bpftrace/zswaplat.bt`) runs around each traced run; the
   file keeps its maps for the run's cgroup: latency histograms and stats,
   pages, compressed bytes, tasks.
+
+## Why the budgets stop at 80%
+
+The first smoke test (2026-12-10, 4 threads, 50% = 279 MiB, commit
+`15ea445`) stalled; it was stopped by hand after 6 minutes and not saved.
+Read from its cgroup at that point: PageRank had not finished loading the
+graph (about 121,000 of its 142,000 pages touched), used 3 s of CPU in 6
+minutes, and was waiting in the kernel (state D). `anon` was 0, zswap held
+439 MiB of PageRank's data (`zswapped`) in a 340 MiB pool (`zswap`), and
+`memory.current` was 341 MiB, above the 279 MiB `memory.high`. PSI full was
+93% over the last minute.
+
+The zswap pool is charged to the cgroup, PageRank's arrays compress only
+about 1.3:1 (439 / 340), and with writeback off the pool cannot go to the
+swap file. Even with every page compressed, 557.1 MiB needs about 432 MiB,
+77.5% of the footprint. Below that the cgroup stays above `memory.high`
+whatever reclaim does, and the kernel throttles PageRank on nearly every
+fault until the timeout. Room left for uncompressed pages, at a 1.29:1 ratio:
+
+| Budget | `memory.high` | Room for uncompressed pages |
+|---|---|---|
+| 95% | 529 MiB | about 430 MiB |
+| 90% | 501 MiB | about 307 MiB |
+| 85% | 474 MiB | about 186 MiB |
+| 80% | 446 MiB | about 62 MiB |
+| 75% | 418 MiB | none: stalls |
+
+So zswap without writeback can save at most about 22% of PageRank's memory,
+against 50% for memcached (2.4:1) and 90% for STREAM (159:1). `smoke` runs
+80%, the tightest budget, to check that it finishes before the main sweeps.
 
 ## Definitions (also at the top of `summary.py`)
 
