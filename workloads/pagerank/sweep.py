@@ -41,7 +41,8 @@ import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-GAPBS_DIR = Path(os.environ.get('GAPBS_DIR') or ROOT.parent / 'gapbs')
+# gapbs's source is in workloads/pagerank/gapbs (make pagerank builds it there).
+GAPBS_DIR = Path(os.environ.get('GAPBS_DIR') or ROOT / 'workloads' / 'pagerank' / 'gapbs')
 NO_THP = ROOT / 'workloads' / 'pagerank' / 'pr_no_thp'
 TRACER = ROOT / 'tracer' / 'bpftrace' / 'zswaplat.bt'
 MIB = 2 ** 20

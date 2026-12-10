@@ -8,7 +8,7 @@ results_dir=results/pagerank
 raw_dir=$results_dir/raw
 graph=${GRAPH:-graphs/kron22.sg}
 scale=${SCALE:-22}
-gapbs=${GAPBS_DIR:-../gapbs}
+gapbs=${GAPBS_DIR:-workloads/pagerank/gapbs}    # source in the repository
 # % of the footprint. Not STREAM's 70-10%: PageRank's data compresses only
 # about 1.3:1 and writeback is off, so below about 78% even the compressed
 # pool does not fit in memory.high and PageRank stalls (see the README).
@@ -25,7 +25,7 @@ usage() {
 Usage: ./workloads/pagerank/run_pagerank.sh COMMAND
 
   prepare            Turn off swap readahead (vm.page-cluster=0) after each boot.
-  graph              Build gapbs and pr_no_thp, make the graph (kron 2^22 by default).
+  graph              Build pr, converter and pr_no_thp, make the graph (kron 2^22 by default).
   calibrate          Measure the footprint: no limit, 1 2 4 8 threads, no tracer.
   smoke              One traced run at max and at 80% with 4 threads, in /tmp.
   main THREADS       The main sweep with the tracer: all budgets, 3 repeats.
@@ -88,9 +88,12 @@ case "$stage" in
         fi
         ;;
     graph)
-        [[ -d $gapbs ]] || git clone https://github.com/sbeamer/gapbs "$gapbs"
-        make -C "$gapbs" pr converter
-        make pagerank
+        if [[ $gapbs == workloads/pagerank/gapbs ]]; then
+            make pagerank
+        else
+            make -C "$gapbs" pr converter
+            make workloads/pagerank/pr_no_thp
+        fi
         mkdir -p "$(dirname "$graph")"
         [[ -f $graph ]] || "$gapbs/converter" -g "$scale" -b "$graph"
         ls -l "$graph"

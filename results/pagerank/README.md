@@ -9,7 +9,7 @@ the sweep files in `raw/` (one JSON file per sweep, with all its runs).
 
 - Code: `workloads/pagerank/sweep.py` (runs), `summary.py` (tables),
   `run_pagerank.sh` (the commands below).
-- PageRank: gapbs `pr`, `-f graphs/kron22.sg` (Kronecker graph of 2^22 nodes,
+- PageRank: gapbs `pr` (source in `workloads/pagerank/gapbs/`), `-f graphs/kron22.sg` (Kronecker graph of 2^22 nodes,
   read from the file), 5 trials per run (`-n 5`), `OMP_NUM_THREADS` = 1, 2, 4
   or 8 with `OMP_DYNAMIC=FALSE`. The whole run (the worker shell,
   `/usr/bin/time`, `stdbuf` and PageRank) starts through `pr_no_thp`: no
@@ -100,9 +100,10 @@ and bpftrace. From the repository root, once per boot:
 ./workloads/pagerank/run_pagerank.sh prepare
 ~~~
 
-Once: build gapbs next to the repository (or set `GAPBS_DIR`) and
-`pr_no_thp`, and make the graph (`SCALE=20` and `GRAPH=graphs/kron20.sg` for
-the small one):
+Once: build PageRank and the converter from the gapbs source in
+`workloads/pagerank/gapbs/` (commit `941462c`, unchanged), and `pr_no_thp`,
+and make the graph (`SCALE=20` and `GRAPH=graphs/kron20.sg` for the small one;
+`GAPBS_DIR` to use another gapbs build). It needs g++ with OpenMP:
 
 ~~~bash
 ./workloads/pagerank/run_pagerank.sh graph
