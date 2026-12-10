@@ -11,9 +11,11 @@ the sweep files in `raw/` (one JSON file per sweep, with all its runs).
   `run_pagerank.sh` (the commands below).
 - PageRank: gapbs `pr`, `-f graphs/kron22.sg` (Kronecker graph of 2^22 nodes,
   read from the file), 5 trials per run (`-n 5`), `OMP_NUM_THREADS` = 1, 2, 4
-  or 8 with `OMP_DYNAMIC=FALSE`. Always through `pr_no_thp`: no transparent
-  huge pages, whatever the kernel's THP setting, so every kernel config gives
-  4 KiB pages. The sweep checks `thp_fault_alloc` and `anon_thp`.
+  or 8 with `OMP_DYNAMIC=FALSE`. The whole run (the worker shell,
+  `/usr/bin/time`, `stdbuf` and PageRank) starts through `pr_no_thp`: no
+  transparent huge pages, whatever the kernel's THP setting, so every kernel
+  config gives 4 KiB pages. The summary flags a run whose cgroup has any
+  (`thp_fault_alloc`, `anon_thp`).
 - Each run is a transient system service: `MemoryHigh` = budget x footprint
   (rounded to MiB) or `infinity`, `MemoryZSwapWriteback=no`, systemd-oomd
   off for the unit. `memory.high` throttles and never OOM-kills, unlike the

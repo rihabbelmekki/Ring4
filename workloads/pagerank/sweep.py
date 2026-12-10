@@ -7,7 +7,9 @@ report). All the runs of one sweep go into one JSON file, saved after every run.
 
 Each run is a transient systemd service (its own cgroup) with
   memory.high = budget% of the footprint (or max), memory.zswap.writeback = 0,
-  OMP_NUM_THREADS = threads, PageRank started through pr_no_thp (no THP).
+  OMP_NUM_THREADS = threads, and the whole worker (bash, /usr/bin/time, stdbuf
+  and PageRank) started through pr_no_thp, so no process of the cgroup gets
+  transparent huge pages and the summary's THP check sees only real ones.
 The sweep samples memory.current, zswap and zswapped every --interval seconds
 from outside the cgroup, and timestamps every line PageRank prints, with
 memory.pressure and memory.stat read at that moment. This gives the trial
@@ -229,6 +231,13 @@ class Tracer:
 
 # ---------------------------------------------------------------- one run
 
+def launcher(a):
+    """What starts the worker: pr_no_thp, unless --thp. PR_SET_THP_DISABLE is
+    inherited by every child, so the shell, /usr/bin/time, stdbuf and PageRank
+    all run without huge pages."""
+    return [] if a.thp else [str(NO_THP)]
+
+
 def run_once(a, work, worker, command, threads, budget, limit_bytes, tracer_on, name):
     """Run PageRank once in its own cgroup and return the record of the run."""
     for f in work.iterdir():
@@ -246,7 +255,7 @@ def run_once(a, work, worker, command, threads, budget, limit_bytes, tracer_on, 
            '-p', f'RuntimeMaxSec={a.timeout}', '-p', 'TimeoutStopSec=5s',
            f'--setenv=OMP_NUM_THREADS={threads}', '--setenv=OMP_DYNAMIC=FALSE',
            '--setenv=OMP_PROC_BIND=FALSE', '--setenv=LC_ALL=C',
-           '/bin/bash', str(worker), str(work), a.graph, str(a.trials), *command]
+           *launcher(a), '/bin/bash', str(worker), str(work), a.graph, str(a.trials), *command]
 
     lines, samples, state = [], [], {'cgroup': None}
 
@@ -423,7 +432,7 @@ def main():
         p.error('swap readahead is on: sudo sysctl -w vm.page-cluster=0 (or run_pagerank.sh prepare)')
 
     a.binary, a.graph = str(Path(a.binary).resolve()), str(Path(a.graph).resolve())
-    command = ([] if a.thp else [str(NO_THP)]) + [a.binary]
+    command = [a.binary]
     output = (a.output or ROOT / 'runs' / 'pagerank' / ('sweep-' + time.strftime('%Y%m%d-%H%M%S') + '.json')).resolve()
     if output.exists() and not a.resume:
         p.error(f'{output} exists: use --resume or another --output')
@@ -435,7 +444,7 @@ def main():
             graph_hash.update(chunk)
     settings = {
         'binary': a.binary, 'graph': a.graph, 'graph_bytes': Path(a.graph).stat().st_size,
-        'graph_sha256': graph_hash.hexdigest(), 'command': command, 'no_thp': not a.thp,
+        'graph_sha256': graph_hash.hexdigest(), 'launcher': launcher(a), 'command': command, 'no_thp': not a.thp,
         'trials': a.trials, 'timeout_s': a.timeout, 'sample_interval_s': a.interval,
         'memory.zswap.writeback': 0,
     }
