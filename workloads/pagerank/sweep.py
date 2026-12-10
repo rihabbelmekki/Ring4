@@ -49,7 +49,8 @@ SWAP_COUNTERS = ('zswpout', 'zswpin', 'zswpwb', 'pswpout', 'pswpin')
 LINE_STATS = SWAP_COUNTERS + ('zswap', 'zswapped', 'pgmajfault')
 SAMPLE_STATS = ('anon', 'file', 'zswap', 'zswapped')
 # memory.stat comes last, so that any page the worker shell decompresses while
-# it reads the other files is in both the kernel's counters and the tracer's.
+# it reads the other files is in both the kernel's counters and the tracer's
+# (the worker then reads it once more; see the end of WORKER).
 CGROUP_FILES = ('memory.events', 'memory.pressure', 'memory.peak',
                 'memory.current', 'memory.swap.current', 'memory.zswap.current',
                 'memory.high', 'memory.max', 'memory.zswap.writeback', 'memory.stat')
@@ -82,13 +83,17 @@ snapshot() {
 snapshot before
 /usr/bin/time -v -o "$work/time.txt" stdbuf -oL "$@" -f "$graph" -n "$trials"
 rc=$?
-# memory.stat lags: each CPU keeps its pending counter updates (zswpin, ...)
-# until enough build up, so a read right after the run can miss a few hundred.
-# The kernel adds them all in every 2 s, so wait for that before the last
-# snapshot; otherwise the tracer's page counts look higher than the kernel's.
+# memory.stat can lag behind the events by each CPU's pending updates; the
+# kernel adds them all in every 2 s, so wait for that before the last snapshot.
 sleep 2.5
 snapshot after
-exit "$rc"
+# Under a tight budget this shell's own idle pages go to zswap during the run.
+# Its exit code frees its heap and decompresses some of them (7 in the 80%
+# smoke runs) after memory.stat was read but before the tracer stops, so the
+# tracer counted more zswpin than the kernel. Read memory.stat once more from a
+# new program that replaces this shell (exec): the shell's exit code never
+# runs, and the new program's pages have never been in zswap.
+exec /bin/sh -c 'cat "$1" > "$2"; exit "$3"' sh "$cg/memory.stat" "$work/after.memory.stat" "$rc"
 '''
 
 
