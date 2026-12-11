@@ -9,7 +9,8 @@
 # the environment, so the sweep uses the same memcached setup as the rest of
 # the evaluation. CTRL_ARGS passes extra controller options.
 # "ctrlN" (for example ctrl10) runs the controller with --target N, using the
-# calibration table in CALIB (see controller/calibrate.py).
+# calibration table in CALIB (see controller/calibrate.py). "swapN", "psiN" and
+# "combinedN" do the same with that policy, so one sweep can compare policies.
 # Usage: REPEATS=3 SHUFFLE=1 DURATION=60 CONFIGS="infinity 894M ctrl" bash workloads/memcached/sweep.sh
 set -euo pipefail
 
@@ -54,15 +55,21 @@ for r in $(seq 1 "$REPEATS"); do
     for cfg in $(order "$r"); do
         echo "=== repeat $r/$REPEATS, config $cfg"
         log=$(mktemp)
+        policy=$POLICY
+        if [[ "$cfg" =~ ^(swap|psi|combined)([0-9]+)$ ]]; then
+            # e.g. psi25: the controller with POLICY=psi and --target 25
+            policy=${BASH_REMATCH[1]}
+            cfg="ctrl${BASH_REMATCH[2]}"
+        fi
         if [[ "$cfg" == ctrl* ]]; then
             target=${cfg#ctrl}
-            label="ctrl-$POLICY${target:+-t$target}"
+            label="ctrl-$policy${target:+-t$target}"
             args=${CTRL_ARGS:-}
             if [ -n "$target" ]; then
                 [ -n "${CALIB:-}" ] || { echo "CALIB is needed for $cfg" >&2; exit 1; }
                 args="$args --target $target --calibration $CALIB"
             fi
-            run=(env LIMIT="$CTRL_START" POLICY="$POLICY" CTRL_ARGS="$args"
+            run=(env LIMIT="$CTRL_START" POLICY="$policy" CTRL_ARGS="$args"
                  bash workloads/memcached/run_memcached.sh)
         else
             label=$cfg
