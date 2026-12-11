@@ -3,4 +3,9 @@ workloads/memcached/memcached_client
 /workloads/stream/stream
 /runs/
 workloads/pagerank/pr_no_thp
+workloads/pagerank/gapbs/pr
+workloads/pagerank/gapbs/converter
 /graphs/
+__pycache__/
+/workloads/corun/stream_loop
+/workloads/corun/stream_loop.c

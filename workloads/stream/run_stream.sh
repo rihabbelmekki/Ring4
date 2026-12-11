@@ -9,6 +9,13 @@ summarizer=(python3 -B workloads/stream/summary.py)
 threads=(1 2 4 8)
 default_limits=(max 489 463 360 257 154 51)
 trial_timeout=3600
+# P3 controller runs: STREAM needs many more rounds than the default 10 so
+# that a run lasts long enough for the controller (it decides every 2 s).
+ctrl_iterations=${CTRL_ITER:-300}
+ctrl_repeats=${CTRL_REPEATS:-2}
+ctrl_timeout=${CTRL_TIMEOUT:-900}
+# Close to the 513 MiB footprint: at 489 MiB (95%) STREAM is already ~57x slower.
+ctrl_limits=(513 512 511 510 508 505)
 runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$UID}"
 user_service="user@$UID.service"
 saved_oomd_policy="$runtime_dir/ring4-benchmark-oomd.policy"
@@ -24,6 +31,12 @@ Usage: ./workloads/stream/run_stream.sh COMMAND
   main THREADS [LIMIT...]  Run or resume zswap with 1, 2, 4, or 8 threads.
   disk [LIMIT...]          Run the disk-swap sweep.
   summary                  Update results/stream/summary.txt.
+
+P3 controller (CTRL_ITER, CTRL_REPEATS, CTRL_TIMEOUT in the environment):
+  ctrl-calib THREADS [LIMIT...]      Fixed limits close to 100% with longer runs.
+  ctrl-table THREADS                 Make the controller's calibration table.
+  ctrl THREADS POLICY START TARGET...  The controller (swap, psi or combined)
+                                     from START MiB, once per slowdown target.
   restore                  Restore the VM settings saved by prepare.
 
 Optional memory limits are in MiB. Some commands require sudo.
@@ -188,6 +201,40 @@ case "$stage" in
         "${runner[@]}" --threads 8 --limits max "$1" --repeats 1 \
             --tracer on --timeout "$trial_timeout" --output "$smoke_scratch/smoke.json"
         "${summarizer[@]}" "$smoke_scratch/smoke.json"
+        ;;
+    ctrl-calib)
+        case "${1:-}" in 1|2|4|8) thread_count=$1 ;; *) echo 'Give one thread count: 1, 2, 4 or 8.' >&2; exit 2 ;; esac
+        shift
+        if (( $# )); then require_limits "$@"; calib_limits=("$@"); else calib_limits=("${ctrl_limits[@]}"); fi
+        "${runner[@]}" --threads "$thread_count" --limits max "${calib_limits[@]}" \
+            --repeats "$ctrl_repeats" --iterations "$ctrl_iterations" --tracer off \
+            --timeout "$ctrl_timeout" --output "$raw_dir/ctrl/ctrl-calib-${thread_count}t.json" --resume
+        ;;
+    ctrl-table)
+        case "${1:-}" in 1|2|4|8) thread_count=$1 ;; *) echo 'Give one thread count: 1, 2, 4 or 8.' >&2; exit 2 ;; esac
+        python3 -B controller/json_to_sweep.py --app stream --out "$results_dir/ctrl-calib-${thread_count}t.sweep.csv" \
+            "$raw_dir/ctrl/ctrl-calib-${thread_count}t.json"
+        python3 -B controller/calibrate.py --out "$results_dir/ctrl-calib-${thread_count}t.csv" \
+            "$results_dir/ctrl-calib-${thread_count}t.sweep.csv"
+        ;;
+    ctrl)
+        case "${1:-}" in 1|2|4|8) thread_count=$1 ;; *) echo 'Give one thread count: 1, 2, 4 or 8.' >&2; exit 2 ;; esac
+        policy=${2:-}; start=${3:-}
+        case "$policy" in swap|psi|combined) ;; *) echo 'Give a policy: swap, psi or combined.' >&2; exit 2 ;; esac
+        shift 3 || { usage >&2; exit 2; }
+        require_limits "$start"
+        (( $# )) || { echo 'Give one or more slowdown targets in percent.' >&2; exit 2; }
+        table="$results_dir/ctrl-calib-${thread_count}t.csv"
+        [[ -f $table ]] || { echo "Run ctrl-table $thread_count first." >&2; exit 2; }
+        # STREAM is very sensitive: move memory.high by 1-2 MiB, not the default 16-32.
+        export CTRL_EXTRA=${CTRL_EXTRA:---step-down 1 --step-up 2}
+        for target in "$@"; do
+            "${runner[@]}" --threads "$thread_count" --limits "$start" \
+                --repeats "$ctrl_repeats" --iterations "$ctrl_iterations" --tracer off \
+                --timeout "$ctrl_timeout" --controller "$policy" --target "$target" \
+                --calibration "$table" --ctrl-min "${CTRL_MIN:-64}" \
+                --output "$raw_dir/ctrl/ctrl-${policy}-t${target}-${thread_count}t.json" --resume
+        done
         ;;
     main)
         case "${1:-}" in
