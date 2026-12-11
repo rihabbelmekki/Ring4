@@ -31,6 +31,7 @@ Usage: ./workloads/pagerank/run_pagerank.sh COMMAND
   main THREADS       The main sweep with the tracer: all budgets, 3 repeats.
   overhead THREADS   Tracer off and on, paired, all budgets, 3 repeats.
   summary            Write results/pagerank/results.txt from raw/*.json.
+  compact            Shorten raw/*.json to one record per run (results.txt stays the same).
   restore            Put back the vm.page-cluster value saved by prepare.
 
 Settings: GRAPH, SCALE, GAPBS_DIR, REPEATS, TRIALS, TIMEOUT (environment).
@@ -123,6 +124,26 @@ case "$stage" in
         ;;
     summary)
         write_summary
+        ;;
+    compact)
+        # Files from before sweep.py kept one short record per run (like
+        # memcached's): drop the 0.1 s samples and the timestamped lines, and
+        # keep what summary.py reads from them. results.txt must not change.
+        python3 -B - "$raw_dir"/*.json <<'PY'
+import json, sys
+from pathlib import Path
+sys.path.insert(0, 'workloads/pagerank')
+from sweep import save, shorten
+for name in sys.argv[1:]:
+    path = Path(name)
+    old = path.read_text()
+    data = json.loads(old)
+    data['runs'] = [shorten(r) for r in data['runs']]
+    if data.get('calibration'):
+        data['calibration'] = shorten(data['calibration'])
+    save(path, data)
+    print(f'{path}: {old.count(chr(10))} -> {path.read_text().count(chr(10))} lines')
+PY
         ;;
     -h|--help|help)
         usage

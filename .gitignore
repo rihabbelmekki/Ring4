@@ -6,3 +6,4 @@ workloads/pagerank/pr_no_thp
 workloads/pagerank/gapbs/pr
 workloads/pagerank/gapbs/converter
 /graphs/
+__pycache__/

@@ -32,9 +32,13 @@ Definitions (medians over the runs that finished, "ok"):
   and the median of the pairs (same file, thread count, budget, repeat).
 """
 import json
+from pathlib import Path
 import statistics
 import sys
 from collections import Counter, defaultdict
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sweep import shorten  # noqa: E402
 
 MIB = 2 ** 20
 PAGE = 4096
@@ -75,29 +79,9 @@ def budget_order(budget):
 # ---------------------------------------------------------------- one run
 
 def window(run):
-    """(start line, end line) of the trial window, or None."""
-    lines = run['lines']
-    trials = [i for i, line in enumerate(lines) if line['text'].startswith('Trial Time:')]
-    starts = [i for i, line in enumerate(lines) if line['text'].startswith('Graph has')]
-    if not trials or not starts or starts[0] > trials[0]:
-        return None
-    start, end = lines[starts[0]], lines[trials[-1]]
-    if not start['state'] or not end['state'] or end['t'] <= start['t']:
-        return None
-    return start, end
-
-
-def average_memory(run, t0, t1):
-    """Time-weighted average of memory.current between t0 and t1 (step function)."""
-    samples = run['samples']
-    total = covered = 0.0
-    for i, sample in enumerate(samples):
-        left = max(sample[0], t0)
-        right = min(samples[i + 1][0] if i + 1 < len(samples) else t1, t1)
-        if right > left:
-            total += sample[1] * (right - left)
-            covered += right - left
-    return total / covered if covered else None
+    """(start, end) of the trial window: t and the counters at both ends, or None."""
+    w = run.get('trial_window')
+    return (w['start'], w['end']) if w else None
 
 
 def delta(run, name, key):
@@ -135,14 +119,8 @@ def own_share(maps, name):
 def job_seconds(run):
     """PageRank's wall time from /usr/bin/time -v (graph loading included).
     The service runs longer: the worker waits 2.5 s after PageRank for the
-    kernel's counters. Older files without time -v use the service's time."""
-    for line in run.get('time_v', '').splitlines():
-        if 'Elapsed (wall clock)' in line:
-            seconds = 0.0
-            for part in line.rsplit(' ', 1)[1].split(':'):
-                seconds = seconds * 60 + float(part)
-            return seconds
-    return run['seconds']
+    kernel's counters. Without time -v, the service's time."""
+    return run.get('job_s') or run['seconds']
 
 
 def trace_values(run):
@@ -194,8 +172,8 @@ def run_values(run, system):
     if w:
         start, end = w
         seconds = end['t'] - start['t']
-        d = lambda k: end['state'][k] - start['state'][k]
-        v.update(avg_mib=(average_memory(run, start['t'], end['t']) or 0) / MIB or None,
+        d = lambda k: end[k] - start[k]
+        v.update(avg_mib=(run['memory']['trial_avg_current'] or 0) / MIB or None,
                  psi_some=d('psi_some_us') / (seconds * 1e4),
                  psi_full=d('psi_full_us') / (seconds * 1e4),
                  zswpin_s=d('zswpin') / seconds, zswpout_s=d('zswpout') / seconds,
@@ -203,14 +181,11 @@ def run_values(run, system):
     else:
         v.update(avg_mib=None, psi_some=None, psi_full=None, zswpin_s=None, zswpout_s=None,
                  majflt_per_zswpin=None)
-    fields = run['sample_fields']
-    zs, zsd = fields.index('zswap'), fields.index('zswapped')
-    peak = max(run['samples'], key=lambda s: s[zsd], default=None)
-    v['pool_ratio'] = peak[zsd] / peak[zs] if peak and peak[zs] else None
-    v['pool_saved_mib'] = (peak[zsd] - peak[zs]) / MIB if peak and peak[zs] else None
-    th = fields.index('cgroup.threads')
+    peak = run['memory']['at_most_zswapped']
+    v['pool_ratio'] = peak['zswapped'] / peak['zswap'] if peak and peak['zswap'] else None
+    v['pool_saved_mib'] = (peak['zswapped'] - peak['zswap']) / MIB if peak and peak['zswap'] else None
     # bash (the worker) and /usr/bin/time are also in the cgroup
-    v['pr_threads'] = max((s[th] for s in run['samples']), default=2) - 2
+    v['pr_threads'] = (run['memory']['most_cgroup_threads'] or 2) - 2
     v['trace'] = trace_values(run)
 
     problems = []
@@ -254,6 +229,8 @@ def us_bucket(bucket):
 
 def main(paths):
     files = [json.load(open(p)) for p in paths]
+    for data in files:    # files written before sweep.py kept short records
+        data['runs'] = [shorten(r) for r in data['runs']]
     groups = defaultdict(list)    # group key -> runs (with their values)
     headers = {}
     for path, data in zip(paths, files):

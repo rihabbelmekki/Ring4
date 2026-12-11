@@ -13,7 +13,10 @@ Each run is a transient systemd service (its own cgroup) with
 The sweep samples memory.current, zswap and zswapped every --interval seconds
 from outside the cgroup, and timestamps every line PageRank prints, with
 memory.pressure and memory.stat read at that moment. This gives the trial
-window: from "Graph has ..." (graph loaded) to the last "Trial Time".
+window: from "Graph has ..." (graph loaded) to the last "Trial Time". The file
+keeps one short record per run (see shorten): the window's two ends, the
+average memory over it, and the cgroup's files before and after, not the
+samples themselves.
 
 With the tracer on, tracer/bpftrace/zswaplat.bt runs around each run, and the
 run keeps the tracer's maps of the run's cgroup: compress/decompress latency
@@ -159,10 +162,83 @@ def git(*args):
     return p.stdout.strip() if p.returncode == 0 else None
 
 
+def to_json(x, indent=0):
+    """JSON with one line per memory.stat, trace map or histogram: an object
+    or list that holds only numbers and strings stays on one line, and so does
+    a list of such objects (a histogram's buckets)."""
+    def flat(v):
+        items = v.values() if isinstance(v, dict) else v if isinstance(v, list) else ()
+        return not any(isinstance(i, (dict, list)) for i in items)
+    if flat(x) or (isinstance(x, list) and all(flat(v) for v in x)):
+        return json.dumps(x)
+    pad = ' ' * (indent + 1)
+    if isinstance(x, dict):
+        items = [pad + json.dumps(k) + ': ' + to_json(v, indent + 1) for k, v in x.items()]
+        return '{\n' + ',\n'.join(items) + '\n' + ' ' * indent + '}'
+    return '[\n' + ',\n'.join(pad + to_json(v, indent + 1) for v in x) + '\n' + ' ' * indent + ']'
+
+
+def job_seconds(time_v):
+    """PageRank's wall time from /usr/bin/time -v (graph loading included)."""
+    for line in (time_v or '').splitlines():
+        if 'Elapsed (wall clock)' in line:
+            seconds = 0.0
+            for part in line.rsplit(' ', 1)[1].split(':'):
+                seconds = seconds * 60 + float(part)
+            return seconds
+    return None
+
+
+def shorten(run):
+    """The record of a run kept in the file, like memcached's: what the run
+    measured, not every sample. From PageRank's timestamped lines it keeps the
+    trial window, from "Graph has" (graph loaded) to the last "Trial Time",
+    with memory.pressure and memory.stat read at both ends; from the 0.1 s
+    samples, the time-weighted average memory.current over that window, the
+    sample with the most zswapped, and the most threads in the cgroup."""
+    if 'samples' not in run:
+        return run    # already short
+    lines, samples = run['lines'], run['samples']
+    fields = run['sample_fields']
+    trials = [i for i, line in enumerate(lines) if line['text'].startswith('Trial Time:')]
+    starts = [i for i, line in enumerate(lines) if line['text'].startswith('Graph has')]
+    window = trial_avg = None
+    if trials and starts and starts[0] < trials[0]:
+        start, end = lines[starts[0]], lines[trials[-1]]
+        if start['state'] and end['state'] and end['t'] > start['t']:
+            window = {'start': {'t': start['t'], **start['state']},
+                      'end': {'t': end['t'], **end['state']}}
+            total = covered = 0.0    # memory.current as a step function
+            for i, sample in enumerate(samples):
+                left = max(sample[0], start['t'])
+                right = min(samples[i + 1][0] if i + 1 < len(samples) else end['t'], end['t'])
+                if right > left:
+                    total += sample[1] * (right - left)
+                    covered += right - left
+            trial_avg = round(total / covered) if covered else None
+    zs, zsd, th = fields.index('zswap'), fields.index('zswapped'), fields.index('cgroup.threads')
+    top = max(samples, key=lambda s: s[zsd], default=None)
+    keep = ('threads', 'budget', 'limit_mib', 'memory_high', 'tracer', 'repeat', 'status',
+            'exit_code', 'cgroup_id', 'seconds', 'read_time_s', 'trial_times_s')
+    short = {k: run[k] for k in keep if k in run}
+    short['job_s'] = job_seconds(run.get('time_v'))
+    short['trial_window'] = window
+    short['memory'] = {
+        'samples': len(samples),
+        'trial_avg_current': trial_avg,
+        'at_most_zswapped': {'t': top[0], 'zswap': top[zs], 'zswapped': top[zsd]} if top else None,
+        'most_cgroup_threads': max((s[th] for s in samples), default=None),
+    }
+    short['output'] = [line['text'] for line in lines if not line['text'].startswith('Running as unit')]
+    short['before'], short['after'] = run['before'], run['after']
+    short['trace'] = run.get('trace')
+    return short
+
+
 def save(path, data):
     """Write the JSON file atomically, so that an interrupted sweep keeps its runs."""
     with tempfile.NamedTemporaryFile('w', dir=path.parent, delete=False) as f:
-        json.dump(data, f, indent=1)
+        f.write(to_json(data))
         f.write('\n')
         f.flush()
         os.fsync(f.fileno())
@@ -506,7 +582,7 @@ def main():
                                    + '\n'.join(line['text'] for line in run['lines'][-20:]))
             a.footprint = round(run['after']['memory.peak'] / MIB, 1)
             data.update(footprint_mib=a.footprint, footprint_source='calibration run (memory.peak)',
-                        calibration=run)
+                        calibration=shorten(run))
             save(output, data)
             print(f'footprint: {a.footprint} MiB', flush=True)
         data['footprint_mib'] = a.footprint
@@ -537,7 +613,7 @@ def main():
             run = run_once(a, work, worker, command, threads, budget, limit, mode == 'on',
                            f'ring4-pagerank-{os.getpid()}-{index}')
             run['repeat'] = repeat
-            data['runs'].append(run)
+            data['runs'].append(shorten(run))
             save(output, data)
             trials = run['trial_times_s']
             mean = f'{sum(trials) / len(trials):.3f} s per trial' if trials else 'no trial'

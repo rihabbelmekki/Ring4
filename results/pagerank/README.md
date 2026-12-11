@@ -32,6 +32,10 @@ the sweep files in `raw/` (one JSON file per sweep, with all its runs).
 - During a run the sweep samples `memory.current`, `zswap`, `zswapped` and the
   number of threads every 0.1 s from outside the cgroup, and timestamps each
   line PageRank prints, with `memory.pressure` and `memory.stat` read then.
+  Like memcached's, the file keeps one short record per run, not the samples:
+  the trial window's two ends (time, PSI and swap counters), the average
+  `memory.current` over the window, the sample with the most `zswapped`, the
+  most threads, PageRank's output, and the cgroup's files before and after.
 - The tracer (`tracer/bpftrace/zswaplat.bt`) runs around each traced run; the
   file keeps its maps for the run's cgroup: latency histograms and stats,
   pages, compressed bytes, tasks.
