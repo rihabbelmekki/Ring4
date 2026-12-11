@@ -125,6 +125,27 @@ def next_limit(decision, limit, args):
     return max(args.min_high * MIB, min(limit, args.max_high * MIB))
 
 
+def rate_for_slowdown(table, target):
+    """Swap-in rate at which the calibrated slowdown reaches target (percent).
+
+    table: (slowdown, rate) points from controller/calibrate.py, plus (0, 0)
+    for the unlimited run. Linear interpolation between neighbours; past the
+    last point, the last segment is extended.
+    """
+    pts = sorted(set([(0.0, 0.0)] + table))
+    for (s0, r0), (s1, r1) in zip(pts, pts[1:]):
+        if s0 <= target <= s1 and s1 > s0:
+            return r0 + (r1 - r0) * (target - s0) / (s1 - s0)
+    (s0, r0), (s1, r1) = pts[-2], pts[-1]
+    return r1 + (r1 - r0) * (target - s1) / (s1 - s0) if s1 > s0 else r1
+
+
+def load_calibration(path):
+    with open(path) as file:
+        return [(float(r["slowdown_pct"]), float(r["swap_rate"]))
+                for r in csv.DictReader(file)]
+
+
 def fmt(value, digits=0):
     return "n/a" if value is None else f"{value:.{digits}f}"
 
@@ -151,6 +172,14 @@ def parse_args():
                    help="samples to wait after each change")
     p.add_argument("--min-high", type=int, default=64, help="MiB")
     p.add_argument("--max-high", type=int, default=1024, help="MiB")
+    p.add_argument("--target", type=float,
+                   help="slowdown target in percent; sets --swap-high and --swap-low "
+                        "from --calibration")
+    p.add_argument("--calibration",
+                   help="CSV from controller/calibrate.py for this application")
+    p.add_argument("--low-fraction", type=float, default=0.5,
+                   help="with --target: --swap-low is the rate at this fraction "
+                        "of the target (default 0.5)")
     p.add_argument("--output", default="controller/decisions.csv")
     args = p.parse_args()
 
@@ -166,6 +195,16 @@ def parse_args():
         p.error("steps must be positive")
     if not 0 < args.min_high <= args.max_high:
         p.error("need 0 < --min-high <= --max-high")
+    if args.target is not None:
+        if not args.calibration:
+            p.error("--target needs --calibration")
+        if args.target <= 0 or not 0 < args.low_fraction < 1:
+            p.error("need --target > 0 and 0 < --low-fraction < 1")
+        table = load_calibration(args.calibration)
+        args.swap_high = rate_for_slowdown(table, args.target)
+        args.swap_low = rate_for_slowdown(table, args.target * args.low_fraction)
+        if not 0 <= args.swap_low < args.swap_high:
+            p.error("calibration gives no usable thresholds for this target")
     return p, args
 
 
@@ -193,6 +232,9 @@ def main():
     print(f"P3 controller started ({mode}, policy={args.policy})", flush=True)
     print(f"Cgroup: {cgroup}")
     print(f"Initial limit: {limit / MIB:.1f} MiB", flush=True)
+    if args.target is not None:
+        print(f"Target slowdown {args.target:g}%: swap-low {args.swap_low:.0f}, "
+              f"swap-high {args.swap_high:.0f} pages/s", flush=True)
 
     with output.open("w", newline="") as file:
         writer = csv.writer(file)
