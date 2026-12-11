@@ -42,33 +42,51 @@ the sweep files in `raw/` (one JSON file per sweep, with all its runs).
 
 ## Why the budgets stop at 80%
 
-The first smoke test (2026-12-10, 4 threads, 50% = 279 MiB, commit
-`15ea445`) stalled; it was stopped by hand after 6 minutes.
-Read from its cgroup at that point: PageRank had not finished loading the
-graph (about 121,000 of its 142,000 pages touched), used 3 s of CPU in 6
-minutes, and was waiting in the kernel (state D). `anon` was 0, zswap held
-439 MiB of PageRank's data (`zswapped`) in a 340 MiB pool (`zswap`), and
-`memory.current` was 341 MiB, above the 279 MiB `memory.high`. PSI full was
-93% over the last minute.
+Two runs at 50% (279 MiB) stalled while loading the graph, and both were
+stopped by hand. No file was kept for either; the numbers below were read from
+the cgroup while they ran.
+
+- Smoke test (2026-12-10, 4 threads, commit `15ea445`), stopped after 6
+  minutes: about 121,000 of PageRank's 142,000 pages touched, 3 s of CPU in 6
+  minutes, PageRank waiting in the kernel (state D). `anon` was 0, zswap held
+  439 MiB of PageRank's data (`zswapped`) in a 340 MiB pool (`zswap`), and
+  `memory.current` was 341 MiB, above the 279 MiB `memory.high`. PSI full was
+  93% over the last minute.
+- 8 threads, tracer on, 2-hour timeout (2026-12-10), stopped after 1 h 20 min
+  with 13 s of CPU used (systemd's log). At 1 h 20 min: still one thread
+  (graph loading, before the OpenMP trials), `anon` 0, 397 MiB in a 305 MiB
+  pool, `memory.current` 307 MiB above 279 MiB, PSI full 96%, and no page read
+  back (`zswpin` unchanged) over 10 s.
 
 The zswap pool is charged to the cgroup, PageRank's arrays compress only
-about 1.3:1 (439 / 340), and with writeback off the pool cannot go to the
-swap file. Even with every page compressed, 557.1 MiB needs about 432 MiB,
-77.5% of the footprint. Below that the cgroup stays above `memory.high`
-whatever reclaim does, and the kernel throttles PageRank on nearly every
-fault until the timeout. Room left for uncompressed pages, at a 1.29:1 ratio:
+about 1.29:1 (439 / 340), and with writeback off the pool cannot go to the
+swap file. Even with every page compressed, 557.1 MiB needs about 432 MiB of
+pool, plus a few MiB of the cgroup's other kernel memory (page tables, slab):
+about 78% of the footprint. Below that the cgroup stays above `memory.high`
+whatever reclaim does, and the kernel throttles PageRank on every fault, so it
+never finishes.
 
-| Budget | `memory.high` | Room for uncompressed pages |
-|---|---|---|
-| 95% | 529 MiB | about 430 MiB |
-| 90% | 501 MiB | about 307 MiB |
-| 85% | 474 MiB | about 186 MiB |
-| 80% | 446 MiB | about 62 MiB |
-| 75% | 418 MiB | none: stalls |
+The main sweeps show how close 80% is. Room left for uncompressed pages =
+`memory.high` - pool (`zswap`), at the end of the trial window, medians at 1, 4
+and 8 threads:
 
-So zswap without writeback can save at most about 22% of PageRank's memory,
-against 50% for memcached (2.4:1) and 90% for STREAM (159:1). `smoke` runs
-80%, the tightest budget, to check that it finishes before the main sweeps.
+| Budget | `memory.high` | Pool ratio (`zswapped / zswap`) | PageRank data in the pool | Room for uncompressed pages |
+|---|---|---|---|---|
+| 95% | 529 MiB | 1.22-1.25 | 138-147 MiB | 409-418 MiB |
+| 90% | 501 MiB | 1.22-1.23 | 296-301 MiB | 255-260 MiB |
+| 85% | 474 MiB | 1.23-1.25 | 403-438 MiB | 117-153 MiB |
+| 80% | 446 MiB | 1.28 | 499-503 MiB | 53-56 MiB |
+| 75% | 418 MiB | - | - | not run: below the 78% limit |
+
+At 80%, 90% of PageRank's 557 MiB is already compressed. The pool ratio rises
+from about 1.22 to 1.28 as the budget shrinks, probably because the more
+compressible arrays (offsets, scores) end up in zswap too.
+
+So zswap without writeback can save at most about 22% of PageRank's memory
+(1 - 1/1.29). The same bound is about 58% for memcached (2.4:1) and over 99%
+for STREAM (159:1); their tightest budgets, 50% and 10%, were well inside
+it. `smoke` runs 80%, the tightest budget, to check that it finishes before
+the main sweeps.
 
 ## Definitions (also at the top of `summary.py`)
 
