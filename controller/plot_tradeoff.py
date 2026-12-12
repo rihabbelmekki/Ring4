@@ -23,8 +23,13 @@ FIXED, CTRL = "#257de0", "#f47230"   # categorical slots 1 and 2
 TEXT, MUTED, GRID = "#1f1f1f", "#6b6b6b", "#e3e3e3"
 
 
+APP = None    # --app: only the rows of this application (co-located runs)
+
+
 def load(path):
     rows = list(csv.DictReader(open(path)))
+    if APP is not None:
+        rows = [r for r in rows if r.get("app") == APP]
     key = "config" if "config" in rows[0] else "limit"
     base = {r["repeat"]: float(r["req_per_s"]) for r in rows if r[key] == "infinity"}
     points = {}
@@ -111,6 +116,7 @@ if __name__ == "__main__":
     ap.add_argument("--baseline-mib", type=float, default=145)
     ap.add_argument("--target-line", type=float)
     ap.add_argument("--log-y", action="store_true")
+    ap.add_argument("--app")
     a = ap.parse_args()
-    BASELINE_MIB, TARGET = a.baseline_mib, a.target_line
+    BASELINE_MIB, TARGET, APP = a.baseline_mib, a.target_line, a.app
     main(a.sweeps, a.out, a.log_y)

@@ -38,8 +38,10 @@ def run_psi(json_path):
     return None, None
 
 
-def load(path, duration):
+def load(path, duration, app=None):
     rows = list(csv.DictReader(open(path)))
+    if app is not None:
+        rows = [r for r in rows if r.get("app") == app]
     key = "config" if "config" in rows[0] else "limit"
     base = {r["repeat"]: float(r["req_per_s"]) for r in rows if r[key] == "infinity"}
     points = []
@@ -67,11 +69,12 @@ def main():
                    help="measurement length of the runs in seconds, for sweeps without "
                         "a seconds column (memcached's)")
     p.add_argument("--out", required=True)
+    p.add_argument("--app", help="only the rows of this application (co-located runs)")
     args = p.parse_args()
 
     by_limit = defaultdict(list)
     for path in args.sweeps:
-        for cfg, slow, rate, some, full in load(path, args.duration):
+        for cfg, slow, rate, some, full in load(path, args.duration, args.app):
             by_limit[cfg].append((slow, rate, some, full))
 
     table = []
