@@ -2,8 +2,10 @@
 # run_limits.sh - the fixed-limit runs of the report, one block after the other:
 #   memcached, pagerank, stream   each application alone, 8 memory limits, with
 #                                 1, 2, 4 and 8 threads, 3 repeats, tracer on
-#   together                      no limit: each application alone and the three
-#                                 at the same time, 1 thread each, 3 repeats
+#   together                      1 thread each, 3 repeats: each application
+#                                 alone and the three at the same time without
+#                                 a limit, then the three in a parent cgroup
+#                                 limited to 90% and 80% of their memory
 #                                 (workloads/together)
 # It takes several hours and asks for the sudo password once at the start.
 # Start it inside screen, so that it survives a closed terminal:
@@ -89,11 +91,23 @@ for block in $BLOCKS; do
         done
         ;;
     together)
-        # Without a limit for now. Each application alone in the same way is
+        # Without a limit first. Each application alone in the same way is
         # the baseline of the run with the three.
         for repeat in 1 2 3; do
             for apps in memcached stream pagerank "memcached stream pagerank"; do
                 run env APPS="$apps" TRACE=1 bash workloads/together/run_together.sh
+            done
+        done
+        # Then one limit for the three together, on a parent cgroup: 90% and 80%
+        # of the memory that the three used in the last run above.
+        total=$(python3 -c 'import json, sys; d = json.load(open(sys.argv[1]))
+print(sum(d[a]["memory_average"] for a in ("memcached", "stream", "pagerank")) // 2**20)' \
+            "$(ls runs/together/*.json | tail -1)")
+        echo "memory of the three together without a limit: $total MiB"
+        [ -n "$total" ] || continue
+        for percent in 90 80; do
+            for repeat in 1 2 3; do
+                run env TOTAL_LIMIT=$((total * percent / 100))M TRACE=1 bash workloads/together/run_together.sh
             done
         done
         ;;

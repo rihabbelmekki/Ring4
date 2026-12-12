@@ -25,6 +25,8 @@
 #   WARMUP          1: before run, send the same kind of requests without
 #                   counting them, until the LRU crawler has scanned the data
 #                   once (default 0). Use 1 for the results of the report
+#   SLICE           if set, the systemd slice (parent cgroup) that memcached's
+#                   cgroup is put in, for run_together.sh
 #   COPY_DIR        if set, a folder that also gets the start and end time of
 #                   the measurement (window.txt) and the tracer's full output
 #                   for it (trace_run.json), for run_together.sh
@@ -201,7 +203,7 @@ fi
 start_tracer fill || exit 1
 
 # Writeback is off, so no page of memcached goes to the disk.
-systemd-run --user --quiet --collect --unit="$UNIT" \
+systemd-run --user --quiet --collect --unit="$UNIT" ${SLICE:+--slice="$SLICE"} \
     -p MemoryHigh="$LIMIT" -p MemoryZSwapWriteback=no \
     taskset -c "$SERVER_CPUS" \
     memcached -l 127.0.0.1 -p "$PORT" -m "$ITEM_MB" -t "$THREADS" \

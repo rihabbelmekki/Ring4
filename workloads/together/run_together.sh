@@ -14,6 +14,10 @@
 #                    One name runs it alone in the same way, for the baseline.
 #   MEMCACHED_LIMIT STREAM_LIMIT PAGERANK_LIMIT
 #                    memory.high of each one (default infinity: no limit)
+#   TOTAL_LIMIT      if set, the cgroups are put in one parent cgroup
+#                    (together.slice) with this memory.high, for example 1856M.
+#                    It is one limit for the sum of the applications; the
+#                    kernel chooses whose pages it compresses.
 #   DURATION         seconds of measurement (default 60)
 #   TRACE            1: run the zswap tracer during the measurement, with sudo
 #                    (default 0; only when memcached is in APPS)
@@ -29,6 +33,8 @@ APPS=${APPS:-memcached stream pagerank}
 MEMCACHED_LIMIT=${MEMCACHED_LIMIT:-infinity}
 STREAM_LIMIT=${STREAM_LIMIT:-infinity}
 PAGERANK_LIMIT=${PAGERANK_LIMIT:-infinity}
+TOTAL_LIMIT=${TOTAL_LIMIT:-}
+SLICE=${TOTAL_LIMIT:+together.slice}
 DURATION=${DURATION:-60}
 TRACE=${TRACE:-0}
 SERVER_CPUS=${SERVER_CPUS:-2,3}
@@ -57,13 +63,25 @@ stamp() {
     done
 }
 
+# sample CGROUP NAME: write the cgroup's counters to $WORK/NAME.samples once per
+# second: time, memory.current, PSI some and full totals, zswpin, zswpout.
+sample() {
+    local cg=$1
+    while [ -f "$cg/memory.stat" ]; do
+        echo "$EPOCHREALTIME $(cat "$cg/memory.current")" \
+            "$(awk -F= '/^some/ { s = $NF } /^full/ { f = $NF } END { print s, f }' "$cg/memory.pressure")" \
+            "$(awk '$1 == "zswpin" { i = $2 } $1 == "zswpout" { o = $2 } END { print i, o }' "$cg/memory.stat")"
+        sleep 1
+    done > "$WORK/$2.samples" 2> /dev/null &
+    SAMPLERS+=($!)
+}
+
 # start_loop NAME LIMIT CPUS COMMAND...: run the command in its own cgroup.
-# Its lines go to $WORK/NAME.txt, and its memory counters to $WORK/NAME.samples
-# once per second: time, memory.current, PSI some and full totals, zswpin, zswpout.
+# Its lines go to $WORK/NAME.txt, and its counters to $WORK/NAME.samples.
 start_loop() {
     local name=$1 limit=$2 cpus=$3 unit=together-$1-$$.service cg i
     shift 3
-    systemd-run --user --quiet --collect --pipe --wait --unit="$unit" \
+    systemd-run --user --quiet --collect --pipe --wait --unit="$unit" ${SLICE:+--slice="$SLICE"} \
         -p MemoryHigh="$limit" -p MemoryZSwapWriteback=no \
         --setenv=OMP_NUM_THREADS=1 --setenv=OMP_DYNAMIC=FALSE \
         taskset -c "$cpus" "$@" 2>&1 | stamp > "$WORK/$name.txt" &
@@ -76,13 +94,7 @@ start_loop() {
     echo "$cg" > "$WORK/$name.cgroup"
     stat -c %i "$cg" > "$WORK/$name.cgroup_id"
     cat "$cg/memory.high" > "$WORK/$name.memory.high"
-    while [ -f "$cg/memory.stat" ]; do
-        echo "$EPOCHREALTIME $(cat "$cg/memory.current")" \
-            "$(awk -F= '/^some/ { s = $NF } /^full/ { f = $NF } END { print s, f }' "$cg/memory.pressure")" \
-            "$(awk '$1 == "zswpin" { i = $2 } $1 == "zswpout" { o = $2 } END { print i, o }' "$cg/memory.stat")"
-        sleep 1
-    done > "$WORK/$name.samples" 2> /dev/null &
-    SAMPLERS+=($!)
+    sample "$cg" "$name"
     echo "== $name: $cg, memory.high $(cat "$WORK/$name.memory.high"), CPUs $cpus"
 }
 
@@ -100,6 +112,9 @@ wait_for() {
 
 cleanup() {
     local app
+    if [ -n "$SLICE" ]; then
+        systemctl --user set-property --runtime "$SLICE" MemoryHigh=infinity 2> /dev/null
+    fi
     for app in stream pagerank; do
         if [ -f "$WORK/$app.cgroup" ]; then
             cat "$(cat "$WORK/$app.cgroup")/memory.peak" > "$WORK/$app.memory.peak" 2> /dev/null
@@ -114,6 +129,15 @@ trap 'cleanup; rm -rf "$WORK"' EXIT
 echo "== applications: $APPS, $DURATION s, vm.page-cluster $(cat /proc/sys/vm/page-cluster)"
 if has memcached && [ "$TRACE" = 1 ]; then
     sudo -v || exit 1
+fi
+
+if [ -n "$SLICE" ]; then
+    systemctl --user set-property --runtime "$SLICE" MemoryHigh="$TOTAL_LIMIT" || exit 1
+    systemctl --user start "$SLICE" || exit 1
+    cg=/sys/fs/cgroup$(systemctl --user show -P ControlGroup "$SLICE")
+    cat "$cg/memory.high" > "$WORK/total.memory.high"
+    sample "$cg" total
+    echo "== total: $cg, memory.high $(cat "$WORK/total.memory.high")"
 fi
 
 if has stream; then
@@ -137,7 +161,7 @@ if has stream; then wait_for stream "^[0-9.]* round " || exit 1; fi
 if has pagerank; then wait_for pagerank "Trial Time" || exit 1; fi
 
 if has memcached; then
-    COPY_DIR=$WORK LIMIT=$MEMCACHED_LIMIT DATA_MB=720 ITEM_MB=2048 MODE=medium THREADS=1 \
+    COPY_DIR=$WORK SLICE=$SLICE LIMIT=$MEMCACHED_LIMIT DATA_MB=720 ITEM_MB=2048 MODE=medium THREADS=1 \
         SERVER_CPUS=$SERVER_CPUS CLIENT_THREADS=16 CLIENT_CPUS=$CLIENT_CPUS WARMUP=1 \
         DURATION=$DURATION TRACE=$TRACE \
         bash "$ROOT/workloads/memcached/run_memcached.sh" > "$WORK/memcached.txt" 2>&1

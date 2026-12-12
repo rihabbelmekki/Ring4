@@ -51,26 +51,33 @@ def trace_result(path, cgroup):
     return result
 
 
-def loop_result(name, line_text, unit):
-    """STREAM or PageRank: lines and counter samples inside the measurement."""
-    lines = [l.split(None, 1) for l in (work / f"{name}.txt").read_text().splitlines()]
-    done = sum(1 for l in lines if len(l) == 2 and start <= float(l[0]) <= end and re.match(line_text, l[1]))
+def sample_result(name):
+    """A cgroup's limit and its counter samples inside the measurement."""
     samples = [list(map(float, l.split())) for l in (work / f"{name}.samples").read_text().splitlines()
                if len(l.split()) == 6]
     inside = [s for s in samples if start <= s[0] <= end]
     first, last = inside[0], inside[-1]
     covered = last[0] - first[0]
-    cgroup_id = (work / f"{name}.cgroup_id").read_text().strip()
-    result = {
+    return {
         "memory.high": number((work / f"{name}.memory.high").read_text().strip()),
-        "cgroup_id": int(cgroup_id),
-        unit: done,
-        unit + "_per_second": round(done / seconds, 4),
         "psi_some_percent": round((last[2] - first[2]) / (covered * 1e6) * 100, 2),
         "psi_full_percent": round((last[3] - first[3]) / (covered * 1e6) * 100, 2),
         "zswpin_per_second": round((last[4] - first[4]) / covered, 1),
         "zswpout_per_second": round((last[5] - first[5]) / covered, 1),
         "memory_average": round(sum(s[1] for s in inside) / len(inside)),
+    }
+
+
+def loop_result(name, line_text, unit):
+    """STREAM or PageRank: its lines inside the measurement, and its counters."""
+    lines = [l.split(None, 1) for l in (work / f"{name}.txt").read_text().splitlines()]
+    done = sum(1 for l in lines if len(l) == 2 and start <= float(l[0]) <= end and re.match(line_text, l[1]))
+    cgroup_id = (work / f"{name}.cgroup_id").read_text().strip()
+    result = {
+        "cgroup_id": int(cgroup_id),
+        unit: done,
+        unit + "_per_second": round(done / seconds, 4),
+        **sample_result(name),
         "memory.peak": int((work / f"{name}.memory.peak").read_text()),
     }
     if (work / "trace_run.json").exists():
@@ -98,6 +105,9 @@ data = {
     },
     "measurement": {"start": start, "end": end, "seconds": round(seconds, 3)},
 }
+
+if (work / "total.samples").exists():
+    data["total"] = sample_result("total")
 
 if "memcached" in apps:
     # memcached's own file has everything; keep its main numbers here too.
@@ -128,6 +138,10 @@ output.write_text(json.dumps(data, indent=2) + "\n")
 
 print(f"-- measurement: {seconds:.1f} s")
 print(f"{'application':<12} {'memory.high':>12} {'speed':>22} {'PSI full %':>10} {'zswpin/s':>9} {'memory MiB':>10}")
+if "total" in data:
+    d = data["total"]
+    print(f"{'total':<12} {str(d['memory.high']):>12} {'':>22} "
+          f"{d['psi_full_percent']:>10} {d['zswpin_per_second']:>9} {d['memory_average'] / 2**20:>10.1f}")
 for app, unit in (("memcached", "requests"), ("stream", "rounds"), ("pagerank", "trials")):
     if app in data:
         d = data[app]
