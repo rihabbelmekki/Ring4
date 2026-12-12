@@ -5,7 +5,8 @@
 #   bash workloads/stream/night_stream.sh
 # It asks for the sudo password once at the start.
 #
-# 1. calibration   fixed limits close to 100% (run_stream.sh ctrl-calib 1)
+# 1. calibration   the report's DRAM limits plus three just under 100%
+#                  (run_stream.sh ctrl-calib 1)
 # 2. table         results/stream/ctrl-calib-1t.csv (mean of the unlimited runs
 #                  as the reference of the slowdown)
 # 3. baseline      STREAM without a limit, as long as the controlled runs
@@ -41,8 +42,13 @@ KEEPER=$!
 trap 'kill $KEEPER 2> /dev/null' EXIT
 run ./workloads/stream/run_stream.sh prepare
 
-step "1. calibration: fixed limits close to 100%, ${CTRL_REPEATS:-3} repeats"
-CTRL_REPEATS=${CTRL_REPEATS:-3} run ./workloads/stream/run_stream.sh ctrl-calib 1
+# The DRAM limits of the report (run_limits.sh: 99 97 95 90 80 70 50 30% of the
+# 513 MiB footprint), plus three just under the footprint, where STREAM's
+# slowdown starts: without them the table has no point below ~10x slower.
+CALIB_LIMITS=${CALIB_LIMITS:-512 511 510 508 498 489 463 411 360 257 154}
+
+step "1. calibration: no limit and $CALIB_LIMITS MiB, ${CTRL_REPEATS:-3} repeats"
+CTRL_REPEATS=${CTRL_REPEATS:-3} run ./workloads/stream/run_stream.sh ctrl-calib 1 $CALIB_LIMITS
 
 step "2. calibration table"
 run ./workloads/stream/run_stream.sh ctrl-table 1

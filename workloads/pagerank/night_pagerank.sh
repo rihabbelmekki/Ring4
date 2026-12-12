@@ -7,7 +7,7 @@
 #
 # 0. graph         builds PageRank and its graph, and measures the footprint,
 #                  if that was not done yet
-# 1. calibration   budgets close to 100% (run_pagerank.sh ctrl-calib 1)
+# 1. calibration   the report's DRAM budgets (run_pagerank.sh ctrl-calib 1)
 # 2. table         results/pagerank/ctrl-calib-1t.csv (mean of the unlimited
 #                  runs as the reference of the slowdown)
 # 3. baseline      PageRank without a limit, as long as the controlled runs
@@ -51,8 +51,11 @@ echo "footprint: $FOOTPRINT MiB"
 sweep=(sudo python3 -B workloads/pagerank/sweep.py --binary workloads/pagerank/gapbs/pr --graph "$GRAPH"
        --threads 1 --tracer off --trials "$TRIALS" --timeout 1800 --footprint "$FOOTPRINT" --resume)
 
-step "1. calibration: budgets close to 100%, ${CTRL_REPEATS:-3} repeats"
-CTRL_REPEATS=${CTRL_REPEATS:-3} run ./workloads/pagerank/run_pagerank.sh ctrl-calib 1
+# The DRAM budgets of the report (run_limits.sh), in % of the footprint.
+CALIB_BUDGETS=${CALIB_BUDGETS:-99.9 99.8 99.6 99.4 99.2 99 98 95}
+
+step "1. calibration: no limit and budgets $CALIB_BUDGETS %, ${CTRL_REPEATS:-3} repeats"
+CTRL_REPEATS=${CTRL_REPEATS:-3} run ./workloads/pagerank/run_pagerank.sh ctrl-calib 1 $CALIB_BUDGETS
 
 step "2. calibration table"
 run ./workloads/pagerank/run_pagerank.sh ctrl-table 1
