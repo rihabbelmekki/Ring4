@@ -33,10 +33,10 @@ def load(path):
         if r["repeat"] not in base:
             continue
         slow = (base[r["repeat"]] / float(r["req_per_s"]) - 1) * 100
-        if cfg == "infinity":
-            ram = BASELINE_MIB
-        elif cfg.startswith("ctrl"):
+        if r.get("mean_ram_mib"):
             ram = float(r["mean_ram_mib"])
+        elif cfg == "infinity":
+            ram = BASELINE_MIB
         else:
             ram = float(cfg.rstrip("M"))
         points.setdefault(cfg, []).append((ram, slow))

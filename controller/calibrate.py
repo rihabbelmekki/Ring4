@@ -10,6 +10,7 @@ slowdown target into swap-rate thresholds (--target).
 Usage:
   python3 controller/calibrate.py --duration 60 --out controller/calib_memcached.csv \
       results/controller/sweep_A.csv results/controller/sweep_B.csv
+  (STREAM and PageRank: first controller/json_to_sweep.py, then no --duration)
 """
 import argparse
 import csv
@@ -47,8 +48,14 @@ def load(path, duration):
         if cfg == "infinity" or cfg.startswith("ctrl") or r["repeat"] not in base:
             continue
         slow = (base[r["repeat"]] / float(r["req_per_s"]) - 1) * 100
-        rate = (float(r["zswpin"]) + float(r["pswpin"])) / duration
-        some, full = run_psi(r.get("json", ""))
+        seconds = float(r["seconds"]) if r.get("seconds") else duration
+        if not seconds:
+            raise SystemExit(f"{path}: no seconds column, give --duration")
+        rate = (float(r["zswpin"]) + float(r["pswpin"])) / seconds
+        if r.get("psi_some", "") != "":
+            some, full = float(r["psi_some"]), float(r["psi_full"])
+        else:
+            some, full = run_psi(r.get("json", ""))
         points.append((cfg, slow, rate, some, full))
     return points
 
@@ -56,8 +63,9 @@ def load(path, duration):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("sweeps", nargs="+")
-    p.add_argument("--duration", type=float, required=True,
-                   help="measurement length of the runs, in seconds")
+    p.add_argument("--duration", type=float,
+                   help="measurement length of the runs in seconds, for sweeps without "
+                        "a seconds column (memcached's)")
     p.add_argument("--out", required=True)
     args = p.parse_args()
 
@@ -71,7 +79,7 @@ def main():
         slows, rates, somes, fulls = zip(*runs)
         somes = [x for x in somes if x is not None]
         fulls = [x for x in fulls if x is not None]
-        table.append((int(cfg.rstrip("M")), st.mean(rates), st.mean(slows),
+        table.append((float(cfg.rstrip("M")), st.mean(rates), st.mean(slows),
                       min(slows), max(slows), len(runs),
                       st.mean(somes) if somes else "", st.mean(fulls) if fulls else ""))
     table.sort(key=lambda t: -t[0])   # most memory first
@@ -82,12 +90,12 @@ def main():
                     "runs", "psi_some_pct", "psi_full_pct"])
         for t in table:
             psi = [round(x, 2) if x != "" else "" for x in t[6:]]
-            w.writerow([t[0], round(t[1], 1), round(t[2], 2), round(t[3], 2), round(t[4], 2), t[5]] + psi)
+            w.writerow([f"{t[0]:g}", round(t[1], 1), round(t[2], 2), round(t[3], 2), round(t[4], 2), t[5]] + psi)
     print(f"saved {args.out}")
     print(f"{'limit':>7} {'swap-in/s':>10} {'slowdown':>9}  {'(min-max)':>14} runs  PSI some  PSI full")
     for t in table:
         psi = "  ".join(f"{x:7.1f}%" if x != "" else "     n/a" for x in t[6:])
-        print(f"{t[0]:>6}M {t[1]:>10.0f} {t[2]:>8.1f}%  ({t[3]:.1f} to {t[4]:.1f})  {t[5]}  {psi}")
+        print(f"{t[0]:>6g}M {t[1]:>10.0f} {t[2]:>8.1f}%  ({t[3]:.1f} to {t[4]:.1f})  {t[5]}  {psi}")
 
 
 if __name__ == "__main__":
