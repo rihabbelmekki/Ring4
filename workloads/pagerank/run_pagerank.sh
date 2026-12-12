@@ -159,7 +159,7 @@ case "$stage" in
         table="$results_dir/ctrl-calib-${t}t.csv"
         [[ -f $table ]] || { echo "run ctrl-table $t first" >&2; exit 2; }
         # PageRank is very sensitive: move memory.high by 2-4 MiB, not the default 16-32.
-        ctrl_extra=${CTRL_EXTRA:---step-down 2 --step-up 4 --start-limit calib --cooldown 0}
+        ctrl_extra=${CTRL_EXTRA:---step-mode proportional --ratio-down 0.005 --ratio-up 0.03 --low-fraction 0.8 --start-limit calib --cooldown 0}
         for target in "$@"; do
             "${sweep[@]}" --threads "$t" --budgets "$start" --tracer off \
                 --trials "$ctrl_trials" --repeats "$ctrl_repeats" --timeout "$ctrl_timeout" \

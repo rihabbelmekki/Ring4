@@ -227,7 +227,7 @@ case "$stage" in
         table="$results_dir/ctrl-calib-${thread_count}t.csv"
         [[ -f $table ]] || { echo "Run ctrl-table $thread_count first." >&2; exit 2; }
         # STREAM is very sensitive: move memory.high by 1-2 MiB, not the default 16-32.
-        export CTRL_EXTRA=${CTRL_EXTRA:---step-down 1 --step-up 2 --start-limit calib --cooldown 0}
+        export CTRL_EXTRA=${CTRL_EXTRA:---step-mode proportional --ratio-down 0.005 --ratio-up 0.03 --low-fraction 0.8 --start-limit calib --cooldown 0}
         for target in "$@"; do
             "${runner[@]}" --threads "$thread_count" --limits "$start" \
                 --repeats "$ctrl_repeats" --iterations "$ctrl_iterations" --tracer off \

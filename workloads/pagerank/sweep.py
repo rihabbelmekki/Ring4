@@ -327,12 +327,13 @@ CONTROLLER_SCRIPT = ROOT / 'controller' / 'controller.py'
 
 
 def start_controller(cg, name):
-    """Start the P3 controller on PageRank's cgroup; it decides every 2 s."""
+    """Start the P3 controller on PageRank's cgroup; it decides every 6 s (as TMO;
+    an --interval in --ctrl-extra overrides it)."""
     if CONTROLLER is None:
         return None
     decisions = CONTROLLER['dir'] / f'{CONTROLLER["stem"]}-{name}.decisions.csv'
     command = [sys.executable, '-B', str(CONTROLLER_SCRIPT), '--cgroup', str(cg), '--apply',
-               '--policy', CONTROLLER['policy'], '--iterations', '1000000', '--interval', '2',
+               '--policy', CONTROLLER['policy'], '--iterations', '1000000', '--interval', '6',
                '--min-high', f'{CONTROLLER["min_mib"]:g}', '--max-high', f'{CONTROLLER["max_mib"]:g}',
                '--output', str(decisions)]
     if CONTROLLER['target'] is not None:

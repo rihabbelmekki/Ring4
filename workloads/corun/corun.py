@@ -401,10 +401,16 @@ def main():
         controller = {
             "policy": a.policy, "tables": {k: v.resolve() for k, v in tables.items()}, "dir": outdir,
             "stem": stem,
-            "extra": {"memcached": ["--step-mode", a.step_mode, "--cooldown", "0"],
-                      "stream": ["--step-mode", a.step_mode, "--cooldown", "0", "--step-down", "1",
+            # Same settings as the memcached tests; STREAM and PageRank take memory
+            # in much smaller steps, because a few MiB too little already makes
+            # them many times slower.
+            "extra": {"memcached": ["--step-mode", a.step_mode, "--cooldown", "0", "--low-fraction", "0.8",
+                                    "--ratio-up", "0.03"],
+                      "stream": ["--step-mode", a.step_mode, "--cooldown", "0", "--low-fraction", "0.8",
+                                 "--ratio-up", "0.03", "--ratio-down", "0.005", "--step-down", "1",
                                  "--step-up", "2", "--min-high", "64", "--max-high", "4096"],
-                      "pagerank": ["--step-mode", a.step_mode, "--cooldown", "0", "--step-down", "2",
+                      "pagerank": ["--step-mode", a.step_mode, "--cooldown", "0", "--low-fraction", "0.8",
+                                   "--ratio-up", "0.03", "--ratio-down", "0.005", "--step-down", "2",
                                    "--step-up", "4", "--max-high", "4096",
                                    "--min-high", str(round(footprints["pagerank"] * 0.8))]},
         }
