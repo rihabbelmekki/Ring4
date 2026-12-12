@@ -11,6 +11,9 @@
 # "ctrlN" (for example ctrl10) runs the controller with --target N, using the
 # calibration table in CALIB (see controller/calibrate.py). "swapN", "psiN" and
 # "combinedN" do the same with that policy, so one sweep can compare policies.
+# A "cold" suffix (swap30cold) runs the same controller without
+# "--start-limit calib" in CTRL_ARGS: it starts from CTRL_START instead of the
+# calibrated limit, to compare the two starts.
 # Usage: REPEATS=3 SHUFFLE=1 DURATION=60 CONFIGS="infinity 894M ctrl" bash workloads/memcached/sweep.sh
 set -euo pipefail
 
@@ -56,15 +59,18 @@ for r in $(seq 1 "$REPEATS"); do
         echo "=== repeat $r/$REPEATS, config $cfg"
         log=$(mktemp)
         policy=$POLICY
-        if [[ "$cfg" =~ ^(swap|psi|combined)([0-9]+)$ ]]; then
+        cold=""
+        if [[ "$cfg" =~ ^(swap|psi|combined)([0-9]+)(cold)?$ ]]; then
             # e.g. psi25: the controller with POLICY=psi and --target 25
             policy=${BASH_REMATCH[1]}
+            cold=${BASH_REMATCH[3]}
             cfg="ctrl${BASH_REMATCH[2]}"
         fi
         if [[ "$cfg" == ctrl* ]]; then
             target=${cfg#ctrl}
-            label="ctrl-$policy${target:+-t$target}"
+            label="ctrl-$policy${target:+-t$target}${cold:+-cold}"
             args=${CTRL_ARGS:-}
+            [ -n "$cold" ] && args=${args//--start-limit calib/}
             if [ -n "$target" ]; then
                 [ -n "${CALIB:-}" ] || { echo "CALIB is needed for $cfg" >&2; exit 1; }
                 args="$args --target $target --calibration $CALIB"
