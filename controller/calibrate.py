@@ -2,8 +2,9 @@
 
 This is the offline analysis step. For every fixed memory.high in the sweeps,
 it computes the mean slowdown (paired: each run against the unlimited run of
-the same repeat in the same sweep) and the mean swap-in rate (zswpin + pswpin
-per second during the measurement). The controller reads this table to turn a
+the same repeat in the same sweep), the mean swap-in rate (zswpin + pswpin
+per second during the measurement) and the mean PSI (memory.pressure "some"
+and "full", as a share of the measurement, from each run's JSON file). The controller reads this table to turn a
 slowdown target into swap-rate thresholds (--target).
 
 Usage:
@@ -12,8 +13,28 @@ Usage:
 """
 import argparse
 import csv
+import json
+import os
 import statistics as st
 from collections import defaultdict
+
+
+def run_psi(json_path):
+    """PSI some/full in percent over the measurement, or (None, None)."""
+    candidates = [json_path]
+    if "runs/" in json_path:    # same file, relative to the repository
+        candidates.append("runs/" + json_path.split("runs/", 1)[1])
+    for path in candidates:
+        if path and os.path.exists(path):
+            d = json.load(open(path))
+            seconds = d["run"]["seconds"]
+            out = []
+            for kind in ("some", "full"):
+                before = d["before_run"]["memory"]["pressure"][kind]["total"]
+                after = d["after_run"]["memory"]["pressure"][kind]["total"]
+                out.append((after - before) / (seconds * 1e6) * 100)
+            return tuple(out)
+    return None, None
 
 
 def load(path, duration):
@@ -27,7 +48,8 @@ def load(path, duration):
             continue
         slow = (base[r["repeat"]] / float(r["req_per_s"]) - 1) * 100
         rate = (float(r["zswpin"]) + float(r["pswpin"])) / duration
-        points.append((cfg, slow, rate))
+        some, full = run_psi(r.get("json", ""))
+        points.append((cfg, slow, rate, some, full))
     return points
 
 
@@ -41,25 +63,31 @@ def main():
 
     by_limit = defaultdict(list)
     for path in args.sweeps:
-        for cfg, slow, rate in load(path, args.duration):
-            by_limit[cfg].append((slow, rate))
+        for cfg, slow, rate, some, full in load(path, args.duration):
+            by_limit[cfg].append((slow, rate, some, full))
 
     table = []
     for cfg, runs in by_limit.items():
-        slows, rates = zip(*runs)
+        slows, rates, somes, fulls = zip(*runs)
+        somes = [x for x in somes if x is not None]
+        fulls = [x for x in fulls if x is not None]
         table.append((int(cfg.rstrip("M")), st.mean(rates), st.mean(slows),
-                      min(slows), max(slows), len(runs)))
+                      min(slows), max(slows), len(runs),
+                      st.mean(somes) if somes else "", st.mean(fulls) if fulls else ""))
     table.sort(key=lambda t: -t[0])   # most memory first
 
     with open(args.out, "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["limit_mib", "swap_rate", "slowdown_pct", "slowdown_min", "slowdown_max", "runs"])
+        w.writerow(["limit_mib", "swap_rate", "slowdown_pct", "slowdown_min", "slowdown_max",
+                    "runs", "psi_some_pct", "psi_full_pct"])
         for t in table:
-            w.writerow([t[0], round(t[1], 1), round(t[2], 2), round(t[3], 2), round(t[4], 2), t[5]])
+            psi = [round(x, 2) if x != "" else "" for x in t[6:]]
+            w.writerow([t[0], round(t[1], 1), round(t[2], 2), round(t[3], 2), round(t[4], 2), t[5]] + psi)
     print(f"saved {args.out}")
-    print(f"{'limit':>7} {'swap-in/s':>10} {'slowdown':>9}  (min-max)  runs")
+    print(f"{'limit':>7} {'swap-in/s':>10} {'slowdown':>9}  {'(min-max)':>14} runs  PSI some  PSI full")
     for t in table:
-        print(f"{t[0]:>6}M {t[1]:>10.0f} {t[2]:>8.1f}%  ({t[3]:.1f}-{t[4]:.1f})  {t[5]}")
+        psi = "  ".join(f"{x:7.1f}%" if x != "" else "     n/a" for x in t[6:])
+        print(f"{t[0]:>6}M {t[1]:>10.0f} {t[2]:>8.1f}%  ({t[3]:.1f} to {t[4]:.1f})  {t[5]}  {psi}")
 
 
 if __name__ == "__main__":

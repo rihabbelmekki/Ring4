@@ -140,10 +140,11 @@ def rate_for_slowdown(table, target):
     return r1 + (r1 - r0) * (target - s1) / (s1 - s0) if s1 > s0 else r1
 
 
-def load_calibration(path):
+def load_calibration(path, column="swap_rate"):
+    """(slowdown, signal) points of one signal column of a calibration CSV."""
     with open(path) as file:
-        return [(float(r["slowdown_pct"]), float(r["swap_rate"]))
-                for r in csv.DictReader(file)]
+        return [(float(r["slowdown_pct"]), float(r[column]))
+                for r in csv.DictReader(file) if r.get(column, "") != ""]
 
 
 def fmt(value, digits=0):
@@ -173,13 +174,13 @@ def parse_args():
     p.add_argument("--min-high", type=int, default=64, help="MiB")
     p.add_argument("--max-high", type=int, default=1024, help="MiB")
     p.add_argument("--target", type=float,
-                   help="slowdown target in percent; sets --swap-high and --swap-low "
+                   help="slowdown target in percent; sets the swap and PSI thresholds "
                         "from --calibration")
     p.add_argument("--calibration",
                    help="CSV from controller/calibrate.py for this application")
     p.add_argument("--low-fraction", type=float, default=0.5,
-                   help="with --target: --swap-low is the rate at this fraction "
-                        "of the target (default 0.5)")
+                   help="with --target: the low thresholds are the signal at this "
+                        "fraction of the target (default 0.5)")
     p.add_argument("--output", default="controller/decisions.csv")
     args = p.parse_args()
 
@@ -204,7 +205,15 @@ def parse_args():
         args.swap_high = rate_for_slowdown(table, args.target)
         args.swap_low = rate_for_slowdown(table, args.target * args.low_fraction)
         if not 0 <= args.swap_low < args.swap_high:
-            p.error("calibration gives no usable thresholds for this target")
+            p.error("calibration gives no usable swap thresholds for this target")
+        psi_table = load_calibration(args.calibration, "psi_some_pct")
+        if len(psi_table) >= 1:
+            args.psi_high = min(100.0, rate_for_slowdown(psi_table, args.target))
+            args.psi_low = rate_for_slowdown(psi_table, args.target * args.low_fraction)
+            if not 0 <= args.psi_low < args.psi_high:
+                p.error("calibration gives no usable PSI thresholds for this target")
+        elif args.policy in ("psi", "combined"):
+            p.error("--calibration has no PSI column for this policy")
     return p, args
 
 
@@ -234,7 +243,8 @@ def main():
     print(f"Initial limit: {limit / MIB:.1f} MiB", flush=True)
     if args.target is not None:
         print(f"Target slowdown {args.target:g}%: swap-low {args.swap_low:.0f}, "
-              f"swap-high {args.swap_high:.0f} pages/s", flush=True)
+              f"swap-high {args.swap_high:.0f} pages/s; psi-low {args.psi_low:.2f}, "
+              f"psi-high {args.psi_high:.2f} %", flush=True)
 
     with output.open("w", newline="") as file:
         writer = csv.writer(file)
