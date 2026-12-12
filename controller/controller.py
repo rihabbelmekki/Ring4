@@ -253,6 +253,9 @@ def parse_args():
     p.add_argument("--start-limit",
                    help="memory.high to set first: a number of MiB, or 'calib' for the "
                         "limit that gave --target in the calibration table")
+    p.add_argument("--start-hold", type=int, default=2,
+                   help="with --start-limit: decisions to skip after the first jump, while "
+                        "the kernel compresses the difference (default 2)")
     p.add_argument("--phase-file",
                    help="file whose content (e.g. settle, measure) is logged in every row")
     p.add_argument("--min-high", type=int, default=64, help="MiB")
@@ -362,7 +365,10 @@ def main():
             "old_limit_mib", "new_limit_mib", "phase",
         ])
 
-        cooldown = 0
+        # Lowering memory.high to the start limit makes the kernel compress the
+        # difference at once: the swap-ins and stalls of that burst say nothing
+        # about the new limit, so the first decisions wait.
+        cooldown = args.start_hold if args.start_mib is not None else 0
         i = 0
         try:
             while args.iterations == 0 or i < args.iterations:
