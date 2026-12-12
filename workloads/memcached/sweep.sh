@@ -43,7 +43,8 @@ delta() {
 # so that no config always runs first (or right after another one).
 order() {
     if [ "${SHUFFLE:-0}" = 1 ]; then
-        printf '%s\n' $CONFIGS | shuf --random-source=<(yes "seed$1")
+        printf '%s\n' $CONFIGS | awk -v seed="$1" 'BEGIN { srand(seed) } { print rand() "\t" $0 }' |
+            sort -n | cut -f2
     else
         printf '%s\n' $CONFIGS
     fi
