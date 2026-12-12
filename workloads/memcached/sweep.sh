@@ -10,7 +10,7 @@
 # the evaluation. CTRL_ARGS passes extra controller options.
 # "ctrlN" (for example ctrl10) runs the controller with --target N, using the
 # calibration table in CALIB (see controller/calibrate.py).
-# Usage: REPEATS=3 DURATION=60 CONFIGS="infinity 894M ctrl" bash workloads/memcached/sweep.sh
+# Usage: REPEATS=3 SHUFFLE=1 DURATION=60 CONFIGS="infinity 894M ctrl" bash workloads/memcached/sweep.sh
 set -euo pipefail
 
 REPEATS=${REPEATS:-3}
@@ -39,8 +39,18 @@ delta() {
         END { print a - b }' "$2"
 }
 
+# SHUFFLE=1: a different, reproducible order of the configs in each repeat,
+# so that no config always runs first (or right after another one).
+order() {
+    if [ "${SHUFFLE:-0}" = 1 ]; then
+        printf '%s\n' $CONFIGS | shuf --random-source=<(yes "seed$1")
+    else
+        printf '%s\n' $CONFIGS
+    fi
+}
+
 for r in $(seq 1 "$REPEATS"); do
-    for cfg in $CONFIGS; do
+    for cfg in $(order "$r"); do
         echo "=== repeat $r/$REPEATS, config $cfg"
         log=$(mktemp)
         if [[ "$cfg" == ctrl* ]]; then
