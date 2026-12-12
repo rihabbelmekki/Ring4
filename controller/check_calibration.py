@@ -17,14 +17,15 @@ import argparse
 import csv
 import statistics as st
 
+from calibrate import baselines
 
-def runs(paths, duration):
+
+def runs(paths, duration, how="repeat"):
     """(config, swap-in rate, slowdown %) of every run with a limit or a controller."""
     out = []
     for path in paths:
         rows = list(csv.DictReader(open(path)))
-        base = {r["repeat"]: float(r["req_per_s"]) for r in rows
-                if r["config"] == "infinity" and r["req_per_s"]}
+        base = baselines(rows, "config", how)
         for r in rows:
             if r["config"] == "infinity" or not r["req_per_s"] or r["repeat"] not in base:
                 continue
@@ -41,11 +42,14 @@ def main():
     p.add_argument("--calibration", required=True)
     p.add_argument("--duration", type=float, default=60, help="seconds of measurement per run")
     p.add_argument("--out", default="calib_check.png")
+    p.add_argument("--baseline", choices=("repeat", "mean", "median"), default="repeat",
+                   help="slowdown against the unlimited run of the same repeat, or against the "
+                        "mean or median of all the unlimited runs of the same sweep file")
     a = p.parse_args()
 
     table = sorted((float(r["swap_rate"]), float(r["slowdown_pct"]), float(r["slowdown_min"] or 0),
                     float(r["slowdown_max"] or 0)) for r in csv.DictReader(open(a.calibration)))
-    points = runs(a.sweeps, a.duration)
+    points = runs(a.sweeps, a.duration, a.baseline)
     ctrl = [pt for pt in points if pt[0].startswith("ctrl")]
     fixed = [pt for pt in points if not pt[0].startswith("ctrl")]
 

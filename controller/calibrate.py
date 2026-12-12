@@ -7,6 +7,11 @@ per second during the measurement) and the mean PSI (memory.pressure "some"
 and "full", as a share of the measurement, from each run's JSON file). The controller reads this table to turn a
 slowdown target into swap-rate thresholds (--target).
 
+--baseline chooses the reference of the slowdown: "repeat" (default) is the
+unlimited run of the same repeat; "mean" or "median" is the mean or median of
+all the unlimited runs of the same sweep file, which is steadier when the
+unlimited runs themselves vary a lot from one repeat to the next.
+
 Usage:
   python3 controller/calibrate.py --duration 60 --out controller/calib_memcached.csv \
       results/controller/sweep_A.csv results/controller/sweep_B.csv
@@ -38,12 +43,23 @@ def run_psi(json_path):
     return None, None
 
 
-def load(path, duration, app=None):
+def baselines(rows, key, how):
+    """Reference speed of each repeat: its own unlimited run, or the mean or
+    median of all the unlimited runs of these rows."""
+    own = {r["repeat"]: float(r["req_per_s"]) for r in rows
+           if r[key] == "infinity" and r["req_per_s"]}
+    if how == "repeat" or not own:
+        return own
+    pooled = (st.mean if how == "mean" else st.median)(own.values())
+    return {repeat: pooled for repeat in {r["repeat"] for r in rows}}
+
+
+def load(path, duration, app=None, how="repeat"):
     rows = list(csv.DictReader(open(path)))
     if app is not None:
         rows = [r for r in rows if r.get("app") == app]
     key = "config" if "config" in rows[0] else "limit"
-    base = {r["repeat"]: float(r["req_per_s"]) for r in rows if r[key] == "infinity"}
+    base = baselines(rows, key, how)
     points = []
     for r in rows:
         cfg = r[key]
@@ -70,11 +86,13 @@ def main():
                         "a seconds column (memcached's)")
     p.add_argument("--out", required=True)
     p.add_argument("--app", help="only the rows of this application (co-located runs)")
+    p.add_argument("--baseline", choices=("repeat", "mean", "median"), default="repeat",
+                   help="reference of the slowdown (see above)")
     args = p.parse_args()
 
     by_limit = defaultdict(list)
     for path in args.sweeps:
-        for cfg, slow, rate, some, full in load(path, args.duration, args.app):
+        for cfg, slow, rate, some, full in load(path, args.duration, args.app, args.baseline):
             by_limit[cfg].append((slow, rate, some, full))
 
     table = []
