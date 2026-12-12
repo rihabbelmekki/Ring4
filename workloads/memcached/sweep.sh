@@ -82,8 +82,10 @@ for r in $(seq 1 "$REPEATS"); do
         json=$(sed -n 's/^== saved: //p' "$log")
         dec=$(sed -n 's/^Decisions saved to //p' "$log")
         ram=""
-        # Mean memory.current over the controller's samples (column 6).
-        [ -n "$dec" ] && ram=$(awk -F, 'NR > 1 { s += $6; n++ } END { if (n) printf "%.1f", s / n }' "$dec")
+        # Mean memory.current over the controller's samples (column 6) of the
+        # measured run (rows with phase "measure", or all rows for old files).
+        [ -n "$dec" ] && ram=$(awk -F, 'NR == 1 { for (i = 1; i <= NF; i++) if ($i == "phase") p = i; next }
+            !p || $p == "measure" { s += $6; n++ } END { if (n) printf "%.1f", s / n }' "$dec")
         echo "$label,$r,$rps,$lat,$(delta zswpin "$log"),$(delta zswpout "$log"),$(delta pswpin "$log"),$(delta pswpout "$log"),$ram,$json,$dec" | tee -a "$OUT"
         rm -f "$log"
     done

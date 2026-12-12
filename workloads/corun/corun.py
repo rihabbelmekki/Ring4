@@ -154,12 +154,12 @@ def start_pagerank(a, limit):
                 a.pr_cpus, limit)
 
 
-def start_controller(cg, policy, target, table, extra, name, outdir):
+def start_controller(cg, policy, target, table, extra, name, outdir, interval):
     out = outdir / f"{name}.decisions.csv"
     cmd = [sys.executable, "-B", str(CONTROLLER), "--cgroup", str(cg), "--apply", "--policy", policy,
-           "--iterations", "1000000", "--interval", "2", "--output", str(out), *extra]
+           "--iterations", "0", "--interval", f"{interval:g}", "--output", str(out), *extra]
     if target is not None:
-        cmd += ["--target", f"{target:g}", "--calibration", str(table)]
+        cmd += ["--target", f"{target:g}", "--calibration", str(table), "--start-limit", "calib"]
     logf = out.with_suffix(".log").open("w")
     return subprocess.Popen(cmd, stdout=logf, stderr=subprocess.STDOUT), out
 
@@ -228,7 +228,9 @@ def run_memcached_script(a, limit, uid, user, policy=None, ctrl_args=""):
            "CLIENT_THREADS": str(a.mc_client_threads), "WARMUP": "1",
            "DURATION": str(a.duration), "TRACE": "0"}
     if policy:
-        env.update(POLICY=policy, CTRL_ARGS=ctrl_args)
+        settle = a.ctrl_settle if a.ctrl_settle != a.duration else a.ctrl_settle + 1
+        env.update(POLICY=policy, CTRL_ARGS=ctrl_args, CTRL_EARLY="1", CTRL_SETTLE=str(settle),
+                   CTRL_INTERVAL=f"{a.ctrl_interval:g}", CTRL_MAX="4096")
     cmd = ["sudo", "-u", user, "env", *(f"{k}={v}" for k, v in env.items()),
            "bash", str(ROOT / "workloads/memcached/run_memcached.sh")]
     return subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=ROOT)
@@ -246,6 +248,14 @@ def one_run(a, label, limits, uid, user, apps, controller=None):
             raise RuntimeError("STREAM did not start its rounds")
         if "pagerank" in loads and not loads["pagerank"].wait_for(r"^Trial Time", a.pr_start_timeout):
             raise RuntimeError("PageRank did not finish its first trial")
+        # The controllers of STREAM and PageRank start now: they adjust their limit
+        # while memcached fills, warms up and settles, before the measurement.
+        if controller:
+            for app, load in loads.items():
+                ctrls[app] = start_controller(
+                    load.cgroup(), controller["policy"], controller["target"], controller["tables"].get(app),
+                    controller["extra"][app], f"{controller['stem']}-{label}-{app}", controller["dir"],
+                    a.ctrl_interval)
 
         mc_out, mc_proc = [], None
         if "memcached" in apps:
@@ -255,7 +265,8 @@ def one_run(a, label, limits, uid, user, apps, controller=None):
                 policy = controller["policy"]
                 ctrl_args = " ".join(controller["extra"]["memcached"])
                 if controller["target"] is not None:
-                    ctrl_args += f" --target {controller['target']:g} --calibration {controller['tables']['memcached']}"
+                    ctrl_args += (f" --target {controller['target']:g} --calibration "
+                                  f"{controller['tables']['memcached']} --start-limit calib")
             mc_proc = run_memcached_script(a, "infinity" if mc is None else str(mc), uid, user, policy, ctrl_args)
             threading.Thread(target=lambda: mc_out.extend(mc_proc.stdout), daemon=True).start()
             # The window is the measurement client's lifetime.
@@ -275,12 +286,6 @@ def one_run(a, label, limits, uid, user, apps, controller=None):
             cgs["memcached"] = memcached_cgroup(uid)
         t0 = time.time()
         before = {app: snapshot(cg) for app, cg in cgs.items()}
-        if controller:
-            for app in ("stream", "pagerank"):
-                if app in cgs:
-                    ctrls[app] = start_controller(
-                        cgs[app], controller["policy"], controller["target"], controller["tables"].get(app),
-                        controller["extra"][app], f"{controller['stem']}-{label}-{app}", controller["dir"])
         means = {app: [] for app in cgs}
         peaks = {}
         while True:
@@ -335,7 +340,13 @@ def main():
                    help="budgets mode: percentages of each footprint")
     p.add_argument("--policy", choices=("swap", "psi", "combined"), default="swap")
     p.add_argument("--targets", nargs="+", type=float, default=[5, 10, 20, 30, 50, 100, 200])
-    p.add_argument("--start", type=float, default=100, help="controller mode: starting budget, %%")
+    p.add_argument("--start", type=float, default=100,
+                   help="controller mode: budget before the controllers start, %%; with --targets "
+                        "each controller then jumps to its calibrated limit")
+    p.add_argument("--ctrl-interval", type=float, default=5, help="seconds between decisions")
+    p.add_argument("--ctrl-settle", type=int, default=120,
+                   help="memcached: seconds of unmeasured requests for the controllers to settle")
+    p.add_argument("--step-mode", choices=("fixed", "proportional"), default="proportional")
     p.add_argument("--calib-memcached", type=Path)
     p.add_argument("--calib-stream", type=Path)
     p.add_argument("--calib-pagerank", type=Path)
@@ -390,9 +401,11 @@ def main():
         controller = {
             "policy": a.policy, "tables": {k: v.resolve() for k, v in tables.items()}, "dir": outdir,
             "stem": stem,
-            "extra": {"memcached": [],
-                      "stream": ["--step-down", "1", "--step-up", "2", "--min-high", "64", "--max-high", "4096"],
-                      "pagerank": ["--step-down", "2", "--step-up", "4", "--max-high", "4096",
+            "extra": {"memcached": ["--step-mode", a.step_mode, "--cooldown", "0"],
+                      "stream": ["--step-mode", a.step_mode, "--cooldown", "0", "--step-down", "1",
+                                 "--step-up", "2", "--min-high", "64", "--max-high", "4096"],
+                      "pagerank": ["--step-mode", a.step_mode, "--cooldown", "0", "--step-down", "2",
+                                   "--step-up", "4", "--max-high", "4096",
                                    "--min-high", str(round(footprints["pagerank"] * 0.8))]},
         }
 

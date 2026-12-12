@@ -1,12 +1,27 @@
 """P3 memory controller: adjusts memory.high of one cgroup from live signals.
 
-Each policy looks at one sample of the cgroup's signals and answers
-"up", "down" or "hold". The main loop turns that answer into a new
-memory.high, keeps it inside [--min-high, --max-high], applies it
-(only with --apply) and logs every sample and decision to a CSV file.
+Every --interval seconds the controller reads the cgroup's signals (swap-in
+rate, PSI), and the policy answers "up" (give memory back), "down" (take
+memory) or "hold". The main loop turns that answer into a new memory.high,
+keeps it inside [--min-high, --max-high], applies it (only with --apply) and
+logs every sample and decision to a CSV file.
+
+With --target and --calibration, the thresholds come from the offline
+calibration of this application (signal at the target slowdown), and with
+--start-limit calib the controller first jumps to the limit that gave the
+target slowdown in the fixed-limit runs, then corrects it online.
+
+Step sizes (--step-mode):
+  fixed         --step-down / --step-up MiB per decision
+  proportional  the rule of Meta's TMO: take memory.current x --ratio-down x
+                (1 - signal / low threshold), so big steps far from the
+                threshold and small steps close to it; give back
+                memory.current x --ratio-up (faster than taking, because a slow
+                application costs more than a little unused memory)
 """
 import argparse
 import csv
+import signal
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -31,23 +46,26 @@ def write_memory_high(cgroup, limit):
 # arguments, and returns "up", "down" or "hold". To add a strategy, write
 # one function here and register it in POLICIES.
 
+# A policy returns (decision, room): room in [0, 1] says how far below the
+# low threshold the signal is (1 = no pressure at all, 0 = at the threshold);
+# the proportional step mode uses it to size a "down" step.
+
+def threshold_decision(value, low, high):
+    if value is None:                     # first sample: no value yet
+        return "hold", 0.0
+    if value > high:
+        return "up", 0.0
+    if value < low:
+        return "down", 1.0 - value / low if low > 0 else 1.0
+    return "hold", 0.0
+
+
 def policy_psi(sample, args):
-    if sample["psi_some"] > args.psi_high:
-        return "up"
-    if sample["psi_some"] < args.psi_low:
-        return "down"
-    return "hold"
+    return threshold_decision(sample["psi_some"], args.psi_low, args.psi_high)
 
 
 def policy_swap(sample, args):
-    rate = sample["swap_rate"]
-    if rate is None:                      # first sample: no rate yet
-        return "hold"
-    if rate > args.swap_high:
-        return "up"
-    if rate < args.swap_low:
-        return "down"
-    return "hold"
+    return threshold_decision(sample["swap_rate"], args.swap_low, args.swap_high)
 
 
 def policy_slowdown(sample, args):
@@ -58,11 +76,11 @@ def policy_slowdown(sample, args):
 def policy_combined(sample, args):
     """Give memory back if any signal is high; take it only if all are low."""
     votes = [policy_psi(sample, args), policy_swap(sample, args)]
-    if "up" in votes:
-        return "up"
-    if all(vote == "down" for vote in votes):
-        return "down"
-    return "hold"
+    if any(d == "up" for d, _ in votes):
+        return "up", 0.0
+    if all(d == "down" for d, _ in votes):
+        return "down", min(room for _, room in votes)
+    return "hold", 0.0
 
 
 POLICIES = {
@@ -81,20 +99,43 @@ class Sampler:
     The swap rate counts refaults per second: pages the application
     waited for, read back from zswap or from the disk swap. Smoothing is an exponential moving
     average: rate = smooth * old_rate + (1 - smooth) * new_rate.
+
+    PSI: with psi_source "total" (default), the share of time with stalls since
+    the previous sample, from the "total" counters (microseconds) of
+    memory.pressure. That is the pressure caused by the current limit only.
+    With "avg10", the kernel's 10-second average, which still contains the
+    pressure from before the last decision.
     """
 
-    def __init__(self, cgroup, smooth):
+    def __init__(self, cgroup, smooth, psi_source="total"):
         self.cgroup = cgroup
         self.smooth = smooth
+        self.psi_source = psi_source
         self.prev_ops = None
         self.prev_time = None
+        self.prev_psi = None
         self.rate = None
+
+    def psi_since_last(self, psi, now):
+        totals = {k: psi[k]["total"] for k in ("some", "full")}
+        out = {"some": None, "full": None}
+        if self.prev_psi is not None and now > self.prev_time:
+            elapsed_us = (now - self.prev_time) * 1e6
+            for k in out:
+                out[k] = max(0.0, 100.0 * (totals[k] - self.prev_psi[k]) / elapsed_us)
+        self.prev_psi = totals
+        return out
 
     def read(self):
         psi = read_psi(self.cgroup)
         stat = read_memory_stat(self.cgroup)
         now = time.monotonic()
         ops = sum(stat.get(name, 0) for name in SWAP_COUNTERS)
+        window = self.psi_since_last(psi, now)
+        if self.psi_source == "total":
+            psi_some, psi_full = window["some"], window["full"]
+        else:
+            psi_some, psi_full = psi["some"]["avg10"], psi["full"]["avg10"]
 
         raw_rate = None
         if self.prev_ops is not None and now > self.prev_time and ops >= self.prev_ops:
@@ -106,8 +147,8 @@ class Sampler:
         self.prev_ops, self.prev_time = ops, now
 
         return {
-            "psi_some": psi["some"]["avg10"],
-            "psi_full": psi["full"]["avg10"],
+            "psi_some": psi_some,
+            "psi_full": psi_full,
             "memory_current": read_memory_current(self.cgroup),
             "zswap": stat.get("zswap", 0),
             "zswapped": stat.get("zswapped", 0),
@@ -116,13 +157,41 @@ class Sampler:
         }
 
 
-def next_limit(decision, limit, args):
+def next_limit(decision, room, limit, sample, args):
     """Turn a policy decision into a new limit inside the configured bounds."""
+    if args.step_mode == "fixed":
+        up, down = args.step_up * MIB, args.step_down * MIB
+    else:
+        current = sample["memory_current"]
+        up = max(MIB, current * args.ratio_up)
+        down = current * args.ratio_down * room
+        down = 0 if down < args.min_step * MIB else down
     if decision == "up":
-        limit += args.step_up * MIB
+        limit += up
     elif decision == "down":
-        limit -= args.step_down * MIB
+        limit -= down
+    limit = int(limit) // 4096 * 4096
     return max(args.min_high * MIB, min(limit, args.max_high * MIB))
+
+
+def limit_for_slowdown(path, target):
+    """memory.high (MiB) that gave the target slowdown in the fixed-limit runs.
+
+    Linear interpolation of limit against slowdown in the calibration table;
+    below the smallest measured slowdown, the largest limit; past the largest,
+    the last segment is extended.
+    """
+    with open(path) as file:
+        pts = sorted({(float(r["slowdown_pct"]), float(r["limit_mib"])) for r in csv.DictReader(file)})
+    if not pts:
+        raise ValueError("empty calibration table")
+    if target <= pts[0][0] or len(pts) == 1:
+        return max(l for _, l in pts) if target <= pts[0][0] else pts[0][1]
+    for (s0, l0), (s1, l1) in zip(pts, pts[1:]):
+        if s0 <= target <= s1 and s1 > s0:
+            return l0 + (l1 - l0) * (target - s0) / (s1 - s0)
+    (s0, l0), (s1, l1) = pts[-2], pts[-1]
+    return l1 + (l1 - l0) * (target - s1) / (s1 - s0) if s1 > s0 else l1
 
 
 def rate_for_slowdown(table, target):
@@ -159,7 +228,8 @@ def parse_args():
     p.add_argument("--policy", choices=POLICIES, default="swap")
     p.add_argument("--apply", action="store_true",
                    help="really write memory.high (default: dry-run)")
-    p.add_argument("--iterations", type=int, default=10)
+    p.add_argument("--iterations", type=int, default=10,
+                   help="number of decisions; 0 = until stopped or the cgroup disappears")
     p.add_argument("--interval", type=float, default=2.0, help="seconds")
     p.add_argument("--psi-low", type=float, default=1.0, help="percent")
     p.add_argument("--psi-high", type=float, default=5.0, help="percent")
@@ -171,6 +241,20 @@ def parse_args():
     p.add_argument("--step-down", type=int, default=16, help="MiB")
     p.add_argument("--cooldown", type=int, default=1,
                    help="samples to wait after each change")
+    p.add_argument("--psi-source", choices=("total", "avg10"), default="total",
+                   help="PSI since the previous sample (total) or the kernel's avg10")
+    p.add_argument("--step-mode", choices=("fixed", "proportional"), default="fixed")
+    p.add_argument("--ratio-down", type=float, default=0.02,
+                   help="proportional mode: share of memory.current taken at most per decision")
+    p.add_argument("--ratio-up", type=float, default=0.10,
+                   help="proportional mode: share of memory.current given back per decision")
+    p.add_argument("--min-step", type=float, default=0.5,
+                   help="proportional mode: smaller 'down' steps are skipped, MiB")
+    p.add_argument("--start-limit",
+                   help="memory.high to set first: a number of MiB, or 'calib' for the "
+                        "limit that gave --target in the calibration table")
+    p.add_argument("--phase-file",
+                   help="file whose content (e.g. settle, measure) is logged in every row")
     p.add_argument("--min-high", type=int, default=64, help="MiB")
     p.add_argument("--max-high", type=int, default=1024, help="MiB")
     p.add_argument("--target", type=float,
@@ -184,8 +268,20 @@ def parse_args():
     p.add_argument("--output", default="controller/decisions.csv")
     args = p.parse_args()
 
-    if args.iterations < 1 or args.interval <= 0:
-        p.error("--iterations and --interval must be positive")
+    if args.iterations < 0 or args.interval <= 0:
+        p.error("--iterations must be >= 0 and --interval positive")
+    if not (0 < args.ratio_down < 1 and 0 < args.ratio_up < 1):
+        p.error("--ratio-down and --ratio-up must be in (0, 1)")
+    if args.target is not None and not args.calibration:
+        p.error("--target needs --calibration")
+    if args.start_limit == "calib":
+        if args.target is None:
+            p.error("--start-limit calib needs --target and --calibration")
+        args.start_mib = limit_for_slowdown(args.calibration, args.target)
+    elif args.start_limit is not None:
+        args.start_mib = float(args.start_limit)
+    else:
+        args.start_mib = None
     if not 0 <= args.psi_low < args.psi_high <= 100:
         p.error("need 0 <= --psi-low < --psi-high <= 100")
     if not 0 <= args.swap_low < args.swap_high:
@@ -217,12 +313,20 @@ def parse_args():
     return p, args
 
 
+def stop_on_sigterm(signum, frame):
+    raise KeyboardInterrupt
+
+
 def main():
+    signal.signal(signal.SIGTERM, stop_on_sigterm)   # launchers stop us with kill
     parser, args = parse_args()
     cgroup = Path(args.cgroup).resolve()
     if not cgroup.is_dir():
         parser.error(f"cgroup does not exist: {cgroup}")
 
+    if args.start_mib is not None and args.apply:
+        start = int(max(args.min_high, min(args.start_mib, args.max_high)) * MIB) // 4096 * 4096
+        write_memory_high(cgroup, start)
     limit = read_memory_high(cgroup)
     if limit is None:
         parser.error("the cgroup needs a finite memory.high to start from")
@@ -234,13 +338,16 @@ def main():
 
     mode = "ACTIVE" if args.apply else "DRY-RUN"
     policy = POLICIES[args.policy]
-    sampler = Sampler(cgroup, args.smooth)
+    sampler = Sampler(cgroup, args.smooth, args.psi_source)
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
 
     print(f"P3 controller started ({mode}, policy={args.policy})", flush=True)
     print(f"Cgroup: {cgroup}")
-    print(f"Initial limit: {limit / MIB:.1f} MiB", flush=True)
+    print(f"Initial limit: {limit / MIB:.1f} MiB"
+          + (" (from the calibration table)" if args.start_limit == "calib" else ""), flush=True)
+    print(f"Steps: {args.step_mode}, interval {args.interval:g} s, PSI from {args.psi_source}",
+          flush=True)
     if args.target is not None:
         print(f"Target slowdown {args.target:g}%: swap-low {args.swap_low:.0f}, "
               f"swap-high {args.swap_high:.0f} pages/s; psi-low {args.psi_low:.2f}, "
@@ -252,53 +359,64 @@ def main():
             "timestamp", "mode", "policy", "psi_some_avg10", "psi_full_avg10",
             "memory_current_mib", "zswap_mib", "zswapped_mib",
             "raw_swap_rate", "swap_rate", "decision",
-            "old_limit_mib", "new_limit_mib",
+            "old_limit_mib", "new_limit_mib", "phase",
         ])
 
         cooldown = 0
-        for i in range(args.iterations):
-            try:
-                sample = sampler.read()
-                if args.apply:
-                    limit = read_memory_high(cgroup)
-                    if limit is None:
-                        raise RuntimeError("memory.high became unlimited")
-                if cooldown > 0:
-                    decision = "hold"
-                    cooldown -= 1
-                else:
-                    decision = policy(sample, args)
-                new = next_limit(decision, limit, args)
-                if new != limit:
-                    cooldown = args.cooldown
+        i = 0
+        try:
+            while args.iterations == 0 or i < args.iterations:
+                try:
+                    sample = sampler.read()
                     if args.apply:
-                        write_memory_high(cgroup, new)
-            except FileNotFoundError:
-                print("Cgroup disappeared. Stopping controller.", flush=True)
-                break
+                        limit = read_memory_high(cgroup)
+                        if limit is None:
+                            raise RuntimeError("memory.high became unlimited")
+                    if cooldown > 0:
+                        decision, room = "hold", 0.0
+                        cooldown -= 1
+                    else:
+                        decision, room = policy(sample, args)
+                    new = next_limit(decision, room, limit, sample, args)
+                    if new != limit:
+                        cooldown = args.cooldown
+                        if args.apply:
+                            write_memory_high(cgroup, new)
+                except FileNotFoundError:
+                    print("Cgroup disappeared. Stopping controller.", flush=True)
+                    break
 
-            action = "up" if new > limit else "down" if new < limit else "hold"
-            print(
-                f"[{i + 1}] PSI={sample['psi_some']:.2f}% | "
-                f"RAM={sample['memory_current'] / MIB:.1f} MiB | "
-                f"rate={fmt(sample['swap_rate'])} pages/s | "
-                f"{action}: {limit / MIB:.1f} -> {new / MIB:.1f} MiB",
-                flush=True,
-            )
-            writer.writerow([
-                datetime.now(timezone.utc).isoformat(), mode, args.policy,
-                sample["psi_some"], sample["psi_full"],
-                round(sample["memory_current"] / MIB, 2),
-                round(sample["zswap"] / MIB, 2),
-                round(sample["zswapped"] / MIB, 2),
-                fmt(sample["raw_swap_rate"], 1), fmt(sample["swap_rate"], 1),
-                action, round(limit / MIB, 2), round(new / MIB, 2),
-            ])
-            file.flush()
-            limit = new
+                action = "up" if new > limit else "down" if new < limit else "hold"
+                phase = ""
+                if args.phase_file:
+                    try:
+                        phase = Path(args.phase_file).read_text().strip()
+                    except OSError:
+                        pass
+                print(
+                    f"[{i + 1}] PSI={fmt(sample['psi_some'], 2)}% | "
+                    f"RAM={sample['memory_current'] / MIB:.1f} MiB | "
+                    f"rate={fmt(sample['swap_rate'])} pages/s | "
+                    f"{action}: {limit / MIB:.1f} -> {new / MIB:.1f} MiB",
+                    flush=True,
+                )
+                writer.writerow([
+                    datetime.now(timezone.utc).isoformat(), mode, args.policy,
+                    fmt(sample["psi_some"], 3), fmt(sample["psi_full"], 3),
+                    round(sample["memory_current"] / MIB, 2),
+                    round(sample["zswap"] / MIB, 2),
+                    round(sample["zswapped"] / MIB, 2),
+                    fmt(sample["raw_swap_rate"], 1), fmt(sample["swap_rate"], 1),
+                    action, round(limit / MIB, 2), round(new / MIB, 2), phase,
+                ])
+                file.flush()
+                limit = new
+                i += 1
 
-            if i < args.iterations - 1:
-                time.sleep(args.interval)
+                if args.iterations == 0 or i < args.iterations:
+                    time.sleep(args.interval)
+        except KeyboardInterrupt:
+            print("Stopped.", flush=True)
 
     print(f"Decisions saved to {output}", flush=True)
 
