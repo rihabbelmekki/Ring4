@@ -1,0 +1,79 @@
+#!/bin/bash
+# night_stream.sh - STREAM with 1 thread: the controller's calibration, then
+# the controller with it, in one go, without anyone at the keyboard.
+#   tmux new -s night
+#   bash workloads/stream/night_stream.sh
+# It asks for the sudo password once at the start.
+#
+# 1. calibration   fixed limits close to 100% (run_stream.sh ctrl-calib 1)
+# 2. table         results/stream/ctrl-calib-1t.csv (mean of the unlimited runs
+#                  as the reference of the slowdown)
+# 3. baseline      STREAM without a limit, as long as the controlled runs
+# 4. fixed         the fixed limit that the table gives for each target
+# 5. controller    swap and psi, each target (run_stream.sh ctrl 1 ...)
+# A step that fails is reported and the next one still runs.
+#
+# Settings (environment): TARGETS ("10 30 100 200"), POLICIES ("swap psi"),
+# CTRL_REPEATS (calibration 3, other steps 2), CTRL_RUN_ITER (1000 rounds).
+# Results: results/stream/raw/ctrl/ and results/stream/ctrl-calib-1t.csv.
+# Everything printed also goes to results/stream/night_<date>.log.
+set -uo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+TARGETS=${TARGETS:-10 30 100 200}
+POLICIES=${POLICIES:-swap psi}
+ITER=${CTRL_RUN_ITER:-1000}
+REPEATS=${CTRL_REPEATS:-2}
+START=513                       # MiB, STREAM's footprint; the controller then
+                                # jumps to the calibrated limit
+RAW=results/stream/raw/ctrl
+TABLE=results/stream/ctrl-calib-1t.csv
+LOG=results/stream/night_$(date +%Y%m%d_%H%M).log
+mkdir -p "$RAW"
+exec > >(tee -a "$LOG") 2>&1
+
+step() { echo; echo "== $(date '+%F %T') $*"; }
+run() { "$@" || echo "!! failed (exit code $?): $*"; }
+
+step "night run of STREAM, commit $(git log --oneline -1)"
+sudo -v || exit 1
+while sleep 60; do sudo -n -v; done &       # keep sudo valid all night
+KEEPER=$!
+trap 'kill $KEEPER 2> /dev/null' EXIT
+run ./workloads/stream/run_stream.sh prepare
+
+step "1. calibration: fixed limits close to 100%, ${CTRL_REPEATS:-3} repeats"
+CTRL_REPEATS=${CTRL_REPEATS:-3} run ./workloads/stream/run_stream.sh ctrl-calib 1
+
+step "2. calibration table"
+run ./workloads/stream/run_stream.sh ctrl-table 1
+[ -f "$TABLE" ] || { echo "no calibration table, stopping"; exit 1; }
+cat "$TABLE"
+
+step "3. baseline: no limit, $ITER rounds, $REPEATS repeats"
+run python3 -B workloads/stream/benchmark.py --threads 1 --limits max --repeats "$REPEATS" \
+    --iterations "$ITER" --tracer off --timeout 900 --output "$RAW/night-baseline-1t.json" --resume
+
+step "4. calibrated fixed limits"
+FIXED=$(python3 - "$TABLE" $TARGETS <<'EOF'
+import sys
+sys.path.insert(0, "controller")
+from controller import limit_for_slowdown
+seen = []
+for t in sys.argv[2:]:
+    mib = round(limit_for_slowdown(sys.argv[1], float(t)))
+    print(f"target {t}%: {mib} MiB", file=sys.stderr)
+    if mib not in seen:      # STREAM's curve is steep: two targets can give one limit
+        seen.append(mib)
+print(" ".join(map(str, seen)))
+EOF
+)
+[ -n "$FIXED" ] && run python3 -B workloads/stream/benchmark.py --threads 1 --limits $FIXED \
+    --repeats "$REPEATS" --iterations "$ITER" --tracer off --timeout 900 \
+    --output "$RAW/night-fixed-1t.json" --resume
+
+for policy in $POLICIES; do
+    step "5. controller $policy, targets $TARGETS, $REPEATS repeats"
+    CTRL_REPEATS=$REPEATS run ./workloads/stream/run_stream.sh ctrl 1 "$policy" "$START" $TARGETS
+done
+
+step "done; results in $RAW and $TABLE"

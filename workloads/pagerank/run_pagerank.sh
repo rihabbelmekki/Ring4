@@ -147,7 +147,7 @@ case "$stage" in
         threads_arg "$@"
         python3 -B controller/json_to_sweep.py --app pagerank \
             --out "$results_dir/ctrl-calib-$1t.sweep.csv" "$raw_dir/ctrl/ctrl-calib-$1t.json"
-        python3 -B controller/calibrate.py --out "$results_dir/ctrl-calib-$1t.csv" \
+        python3 -B controller/calibrate.py --baseline "${CTRL_BASELINE:-mean}" --out "$results_dir/ctrl-calib-$1t.csv" \
             "$results_dir/ctrl-calib-$1t.sweep.csv"
         ;;
     ctrl)

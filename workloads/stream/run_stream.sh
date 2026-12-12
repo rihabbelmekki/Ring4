@@ -218,7 +218,7 @@ case "$stage" in
         case "${1:-}" in 1|2|4|8) thread_count=$1 ;; *) echo 'Give one thread count: 1, 2, 4 or 8.' >&2; exit 2 ;; esac
         python3 -B controller/json_to_sweep.py --app stream --out "$results_dir/ctrl-calib-${thread_count}t.sweep.csv" \
             "$raw_dir/ctrl/ctrl-calib-${thread_count}t.json"
-        python3 -B controller/calibrate.py --out "$results_dir/ctrl-calib-${thread_count}t.csv" \
+        python3 -B controller/calibrate.py --baseline "${CTRL_BASELINE:-mean}" --out "$results_dir/ctrl-calib-${thread_count}t.csv" \
             "$results_dir/ctrl-calib-${thread_count}t.sweep.csv"
         ;;
     ctrl)
