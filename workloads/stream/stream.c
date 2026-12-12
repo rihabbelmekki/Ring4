@@ -345,6 +345,10 @@ main()
 	    a[j] = b[j]+scalar*c[j];
 #endif
 	times[3][k] = mysecond() - times[3][k];
+#ifdef PRINT_ROUNDS	/* one line per round, for the runs with other applications */
+	printf("round %d\n", k + 1);
+	fflush(stdout);
+#endif
 	}
 
     /*	--- SUMMARY --- */
