@@ -39,6 +39,9 @@
 #                   of the measured run; its rows say warmup, settle or measure
 #   UNIT            systemd unit name of memcached (default memcached-PID.service),
 #                   so that a launcher knows the cgroup path in advance
+#   COPY_DIR        if set, a folder that also gets the start and end time of
+#                   the measurement (window.txt) and the tracer's full output
+#                   for it (trace_run.json), for run_together.sh
 #   TRACE           1: also run the zswap tracer, with sudo (default 0). It makes
 #                   one recording for fill and settling, and one for run
 
@@ -288,8 +291,10 @@ if [ -n "${POLICY:-}" ]; then
     echo "memory.high at the start of the measurement: $(cat "$CG/memory.high")"
 fi
 start_controller run
+run_start=$EPOCHREALTIME
 taskset -c "$CLIENT_CPUS" "$CLIENT" run "${DATA[@]}" "${REQUESTS[@]}" \
     -d "$DURATION" > "$WORK/run.txt" || exit 1
+run_end=$EPOCHREALTIME
 stop_sampler
 if [ -n "${CONTROLLER_PID:-}" ]; then
     if [ "$CTRL_EARLY" = 1 ] || [ "$CTRL_SETTLE" -gt 0 ]; then
@@ -301,6 +306,10 @@ if [ -n "${CONTROLLER_PID:-}" ]; then
 fi
 save_memory after_run
 stop_tracer
+if [ -n "${COPY_DIR:-}" ]; then
+    echo "$run_start $run_end" > "$COPY_DIR/window.txt"
+    [ "$TRACE" = 1 ] && cp "$WORK/trace_run.json" "$COPY_DIR/"
+fi
 memcstat --servers="127.0.0.1:$PORT" > "$WORK/memcstat.txt"
 
 show_memory before_run
