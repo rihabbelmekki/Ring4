@@ -12,17 +12,17 @@
 #                  runs as the reference of the slowdown)
 # 3. baseline      PageRank without a limit, as long as the controlled runs
 # 4. fixed         the fixed budget that the table gives for each target
-# 5. controller    swap and psi, each target (run_pagerank.sh ctrl 1 ...)
+# 5. controller    swap, psi and combined, each target (run_pagerank.sh ctrl 1 ...)
 # A step that fails is reported and the next one still runs.
 #
-# Settings (environment): TARGETS ("10 30 100 200"), POLICIES ("swap psi"),
+# Settings (environment): TARGETS ("10 30 100 200"), POLICIES ("swap psi combined"),
 # CTRL_REPEATS (calibration 3, other steps 2), CTRL_TRIALS (40).
 # Results: results/pagerank/raw/ctrl/ and results/pagerank/ctrl-calib-1t.csv.
 # Everything printed also goes to results/pagerank/night_<date>.log.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 TARGETS=${TARGETS:-10 30 100 200}
-POLICIES=${POLICIES:-swap psi}
+POLICIES=${POLICIES:-swap psi combined}
 TRIALS=${CTRL_TRIALS:-40}
 REPEATS=${CTRL_REPEATS:-2}
 GRAPH=${GRAPH:-graphs/kron22.sg}

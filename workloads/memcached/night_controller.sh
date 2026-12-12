@@ -14,9 +14,11 @@
 # 4. Controller runs (results/controller/night_ctrl_<date>.csv), REPEATS
 #    times, shuffled: the run without a limit, the calibrated fixed limits,
 #    the swap controller from the calibrated limit, the swap controller from
-#    CTRL_START ("cold"), and the PSI controller.
+#    CTRL_START ("cold"), the PSI controller and the combined controller (both
+#    signals: give memory back if either is high, take it only if both are low).
 #
 # Settings (environment): REPEATS (3), TARGETS ("10 30 100 200"), CALIB_LIMITS,
+# POLICIES (controllers besides swap-cold, default "swap psi combined"),
 # and memcached's own settings below. Everything printed also goes to
 # results/controller/night_<date>.log.
 set -euo pipefail
@@ -28,6 +30,7 @@ export SERVER_CPUS=${SERVER_CPUS:-1,2} CLIENT_THREADS=${CLIENT_THREADS:-16} CLIE
 export WARMUP=${WARMUP:-1} DURATION=${DURATION:-60}
 REPEATS=${REPEATS:-3}
 TARGETS=${TARGETS:-10 30 100 200}
+POLICIES=${POLICIES:-swap psi combined}
 CALIB_LIMITS=${CALIB_LIMITS:-980M 960M 940M 920M 900M 880M 850M 800M 695M}
 STAMP=$(date +%Y%m%d_%H%M)
 CALIB_OUT=results/controller/night_calib_$STAMP.csv
@@ -60,7 +63,10 @@ print(" ".join(limits))
 EOF
 )
 CONFIGS="infinity $FIXED"
-for t in $TARGETS; do CONFIGS="$CONFIGS swap$t swap${t}cold psi$t"; done
+for t in $TARGETS; do
+    CONFIGS="$CONFIGS swap${t}cold"
+    for policy in $POLICIES; do CONFIGS="$CONFIGS $policy$t"; done
+done
 echo "configs: $CONFIGS"
 
 echo "== $(date '+%F %T') 4. controller runs, $REPEATS repeats"
