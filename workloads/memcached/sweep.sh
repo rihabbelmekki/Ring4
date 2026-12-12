@@ -8,6 +8,8 @@
 # SERVER_CPUS, CLIENT_CPUS, CLIENT_THREADS, WARMUP, DURATION...) is read from
 # the environment, so the sweep uses the same memcached setup as the rest of
 # the evaluation. CTRL_ARGS passes extra controller options.
+# "ctrlN" (for example ctrl10) runs the controller with --target N, using the
+# calibration table in CALIB (see controller/calibrate.py).
 # Usage: REPEATS=3 DURATION=60 CONFIGS="infinity 894M ctrl" bash workloads/memcached/sweep.sh
 set -euo pipefail
 
@@ -41,9 +43,16 @@ for r in $(seq 1 "$REPEATS"); do
     for cfg in $CONFIGS; do
         echo "=== repeat $r/$REPEATS, config $cfg"
         log=$(mktemp)
-        if [ "$cfg" = ctrl ]; then
-            label="ctrl-$POLICY"
-            run=(env LIMIT="$CTRL_START" POLICY="$POLICY" bash workloads/memcached/run_memcached.sh)
+        if [[ "$cfg" == ctrl* ]]; then
+            target=${cfg#ctrl}
+            label="ctrl-$POLICY${target:+-t$target}"
+            args=${CTRL_ARGS:-}
+            if [ -n "$target" ]; then
+                [ -n "${CALIB:-}" ] || { echo "CALIB is needed for $cfg" >&2; exit 1; }
+                args="$args --target $target --calibration $CALIB"
+            fi
+            run=(env LIMIT="$CTRL_START" POLICY="$POLICY" CTRL_ARGS="$args"
+                 bash workloads/memcached/run_memcached.sh)
         else
             label=$cfg
             run=(env LIMIT="$cfg" bash workloads/memcached/run_memcached.sh)
