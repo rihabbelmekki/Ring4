@@ -1,0 +1,1249 @@
+{
+ "schema": 1,
+ "application": "pagerank",
+ "system": {
+  "kernel": "7.1.0-ring4+",
+  "cpus": 8,
+  "mem_total_kib": 5512336,
+  "vm.page-cluster": 0,
+  "thp_enabled": "[always] madvise never",
+  "thp_defrag": "always defer defer+madvise [madvise] never",
+  "zswap": {"accept_threshold_percent": 90, "compressor": "zstd", "enabled": "Y", "max_pool_percent": 20, "shrinker_enabled": "N"},
+  "swaps": "Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority\n/swap.img                               file\t\t4194300\t\t609752\t\t-1\n",
+  "git_commit": "8cb686b2ea162cecd77377fad3e48eeb8b949b4a",
+  "git_uncommitted_changes": false
+ },
+ "settings": {
+  "binary": "/home/rihab/Desktop/gapbs/pr",
+  "graph": "/home/rihab/Desktop/Ring4/graphs/kron22.sg",
+  "graph_bytes": 546800241,
+  "graph_sha256": "edd01594a76e6d5c9f4eabf440f863b876a28cfe36c6790963084e41c8a28db0",
+  "launcher": ["/home/rihab/Desktop/Ring4/workloads/pagerank/pr_no_thp"],
+  "command": ["/home/rihab/Desktop/gapbs/pr"],
+  "no_thp": true,
+  "trials": 5,
+  "timeout_s": 3600,
+  "sample_interval_s": 0.1,
+  "memory.zswap.writeback": 0
+ },
+ "footprint_mib": 557.1,
+ "footprint_source": "argument",
+ "calibration": null,
+ "runs": [
+  {
+   "threads": 4,
+   "budget": 85,
+   "limit_mib": 474.0,
+   "memory_high": 497025024,
+   "tracer": "on",
+   "repeat": 1,
+   "status": "ok",
+   "exit_code": 0,
+   "cgroup_id": 13344,
+   "seconds": 39.7167,
+   "read_time_s": 2.46896,
+   "trial_times_s": [6.0094, 6.15254, 7.3933, 7.45988, 7.46022],
+   "job_s": 37.05,
+   "trial_window": {
+    "start": {"t": 2.4972, "psi_some_us": 1830409, "psi_full_us": 1830409, "zswpout": 129842, "zswpin": 8231, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 411814121, "zswapped": 498118656, "pgmajfault": 8242},
+    "end": {"t": 36.9842, "psi_some_us": 23710756, "psi_full_us": 23710756, "zswpout": 3770584, "zswpin": 3647366, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 375871518, "zswapped": 462376960, "pgmajfault": 3647495}
+   },
+   "memory": {
+    "samples": 394,
+    "trial_avg_current": 497112661,
+    "at_most_zswapped": {"t": 2.5403, "zswap": 411388684, "zswapped": 497651712},
+    "most_cgroup_threads": 6
+   },
+   "output": ["Read Time:           2.46896", "Graph has 4194302 nodes and 64155725 undirected edges for degree: 15", "Trial Time:          6.00940", "Trial Time:          6.15254", "Trial Time:          7.39330", "Trial Time:          7.45988", "Trial Time:          7.46022", "Average Time:        6.89507", "          Finished with result: success", "Main processes terminated with: code=exited, status=0/SUCCESS", "               Service runtime: 39.664s", "             CPU time consumed: 2min 18.575s", "                   Memory peak: 475.1M (swap: 518M)"],
+   "before": {
+    "memory.events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 28},
+     "full": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 28}
+    },
+    "memory.peak": 3997696,
+    "memory.current": 4251648,
+    "memory.swap.current": 0,
+    "memory.zswap.current": 0,
+    "memory.high": 497025024,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1617920, "file": 212992, "kernel": 2011136, "kernel_stack": 16384, "pagetables": 1777664, "sec_pagetables": 0, "percpu": 800, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 0, "zswapped": 0, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1523712, "active_anon": 4096, "inactive_file": 16384, "active_file": 155648, "unevictable": 0, "slab_reclaimable": 41192, "slab_unreclaimable": 157408, "slab": 198600, "hugetlb": 0, "workingset_refault_anon": 0, "workingset_refault_file": 42, "workingset_activate_anon": 0, "workingset_activate_file": 38, "workingset_restore_anon": 0, "workingset_restore_file": 4, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 0, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 0, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 0, "pgsteal": 0, "pswpin": 0, "pswpout": 0, "pgfault": 7743, "pgmajfault": 4, "pgactivate": 0, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 0, "zswpin": 0, "zswpout": 0, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "after": {
+    "memory.events": {"low": 0, "high": 41659, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 54.74, "avg60": 28.51, "avg300": 7.52, "total": 23710789},
+     "full": {"avg10": 54.74, "avg60": 28.51, "avg300": 7.52, "total": 23710789}
+    },
+    "memory.peak": 498192384,
+    "memory.current": 13410304,
+    "memory.swap.current": 290816,
+    "memory.zswap.current": 16890,
+    "memory.high": 497025024,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1347584, "file": 10092544, "kernel": 1650688, "kernel_stack": 16384, "pagetables": 1421312, "sec_pagetables": 0, "percpu": 1120, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 906, "zswapped": 45056, "zswap_incomp": 0, "file_mapped": 3293184, "file_dirty": 0, "file_writeback": 0, "swapcached": 20480, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1363968, "active_anon": 8192, "inactive_file": 6664192, "active_file": 3387392, "unevictable": 0, "slab_reclaimable": 40384, "slab_unreclaimable": 161624, "slab": 202008, "hugetlb": 0, "workingset_refault_anon": 3647457, "workingset_refault_file": 19192, "workingset_activate_anon": 4126, "workingset_activate_file": 14574, "workingset_restore_anon": 163, "workingset_restore_file": 14222, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 154, "pgsteal_direct": 3787170, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 8569, "pgscan_direct": 7624967, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 18605, "pgpromote_success": 0, "pgscan": 7633536, "pgsteal": 3787324, "pswpin": 0, "pswpout": 0, "pgfault": 3994987, "pgmajfault": 3647594, "pgactivate": 32019, "pgdeactivate": 17486, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 2, "zswpin": 3647457, "zswpout": 3770584, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "trace": {
+    "attached_probes": 9,
+    "alive_until_stop": true,
+    "lost_events": 0,
+    "stderr": "",
+    "maps": {
+     "@comp_by": {"kswapd0": 116, "pr": 3770468},
+     "@comp_bytes": 12487909239,
+     "@comp_ns": {
+      "false": [{"min": 3328, "max": 3583, "count": 21}, {"min": 3584, "max": 3839, "count": 25}, {"min": 3840, "max": 4095, "count": 13}, {"min": 4096, "max": 4607, "count": 5}, {"min": 4608, "max": 5119, "count": 4}, {"min": 5120, "max": 5631, "count": 2}, {"min": 5632, "max": 6143, "count": 1}, {"min": 6144, "max": 6655, "count": 0}, {"min": 6656, "max": 7167, "count": 0}, {"min": 7168, "max": 7679, "count": 0}, {"min": 7680, "max": 8191, "count": 0}, {"min": 8192, "max": 9215, "count": 0}, {"min": 9216, "max": 10239, "count": 0}, {"min": 10240, "max": 11263, "count": 1}, {"min": 11264, "max": 12287, "count": 0}, {"min": 12288, "max": 13311, "count": 1}, {"min": 13312, "max": 14335, "count": 2}, {"min": 14336, "max": 15359, "count": 1}, {"min": 15360, "max": 16383, "count": 9}, {"min": 16384, "max": 18431, "count": 15}, {"min": 18432, "max": 20479, "count": 8}, {"min": 20480, "max": 22527, "count": 5}, {"min": 22528, "max": 24575, "count": 0}, {"min": 24576, "max": 26623, "count": 1}, {"min": 26624, "max": 28671, "count": 0}, {"min": 28672, "max": 30719, "count": 0}, {"min": 30720, "max": 32767, "count": 1}, {"min": 32768, "max": 36863, "count": 1}],
+      "true": [{"min": 2048, "max": 2303, "count": 88}, {"min": 2304, "max": 2559, "count": 5946}, {"min": 2560, "max": 2815, "count": 9981}, {"min": 2816, "max": 3071, "count": 1413}, {"min": 3072, "max": 3327, "count": 481}, {"min": 3328, "max": 3583, "count": 423}, {"min": 3584, "max": 3839, "count": 194}, {"min": 3840, "max": 4095, "count": 105}, {"min": 4096, "max": 4607, "count": 154}, {"min": 4608, "max": 5119, "count": 85}, {"min": 5120, "max": 5631, "count": 34}, {"min": 5632, "max": 6143, "count": 16}, {"min": 6144, "max": 6655, "count": 6}, {"min": 6656, "max": 7167, "count": 2}, {"min": 7168, "max": 7679, "count": 1}, {"min": 7680, "max": 8191, "count": 1}, {"min": 8192, "max": 9215, "count": 4}, {"min": 9216, "max": 10239, "count": 8}, {"min": 10240, "max": 11263, "count": 1132}, {"min": 11264, "max": 12287, "count": 1626}, {"min": 12288, "max": 13311, "count": 300}, {"min": 13312, "max": 14335, "count": 110}, {"min": 14336, "max": 15359, "count": 36449}, {"min": 15360, "max": 16383, "count": 1316813}, {"min": 16384, "max": 18431, "count": 526860}, {"min": 18432, "max": 20479, "count": 361856}, {"min": 20480, "max": 22527, "count": 262799}, {"min": 22528, "max": 24575, "count": 229988}, {"min": 24576, "max": 26623, "count": 226997}, {"min": 26624, "max": 28671, "count": 218667}, {"min": 28672, "max": 30719, "count": 240312}, {"min": 30720, "max": 32767, "count": 157479}, {"min": 32768, "max": 36863, "count": 125952}, {"min": 36864, "max": 40959, "count": 11423}, {"min": 40960, "max": 45055, "count": 5953}, {"min": 45056, "max": 49151, "count": 4012}, {"min": 49152, "max": 53247, "count": 1588}, {"min": 53248, "max": 57343, "count": 722}, {"min": 57344, "max": 61439, "count": 596}, {"min": 61440, "max": 65535, "count": 565}, {"min": 65536, "max": 73727, "count": 1158}, {"min": 73728, "max": 81919, "count": 1195}, {"min": 81920, "max": 90111, "count": 1364}, {"min": 90112, "max": 98303, "count": 1623}, {"min": 98304, "max": 106495, "count": 1745}, {"min": 106496, "max": 114687, "count": 2005}, {"min": 114688, "max": 122879, "count": 1954}, {"min": 122880, "max": 131071, "count": 1733}, {"min": 131072, "max": 147455, "count": 2554}, {"min": 147456, "max": 163839, "count": 1635}, {"min": 163840, "max": 180223, "count": 957}, {"min": 180224, "max": 196607, "count": 493}, {"min": 196608, "max": 212991, "count": 312}, {"min": 212992, "max": 229375, "count": 192}, {"min": 229376, "max": 245759, "count": 141}, {"min": 245760, "max": 262143, "count": 90}, {"min": 262144, "max": 294911, "count": 94}, {"min": 294912, "max": 327679, "count": 44}, {"min": 327680, "max": 360447, "count": 26}, {"min": 360448, "max": 393215, "count": 9}, {"min": 393216, "max": 425983, "count": 0}, {"min": 425984, "max": 458751, "count": 1}, {"min": 458752, "max": 491519, "count": 1}, {"min": 491520, "max": 524287, "count": 0}, {"min": 524288, "max": 589823, "count": 1}]
+     },
+     "@comp_pages": 3770584,
+     "@comp_time": {
+      "false": {"count": 116, "average": 9433, "total": 1094242},
+      "true": {"count": 3770468, "average": 21333, "total": 80436118003}
+     },
+     "@decomp_by": {"time": 17, "bash": 52, "pr": 3647388},
+     "@decomp_bytes": {"0": 12086540940},
+     "@decomp_n": {"0": 3647457},
+     "@decomp_ns": {
+      "0,true": [{"min": 1152, "max": 1279, "count": 1}, {"min": 1280, "max": 1407, "count": 0}, {"min": 1408, "max": 1535, "count": 0}, {"min": 1536, "max": 1663, "count": 13}, {"min": 1664, "max": 1791, "count": 90}, {"min": 1792, "max": 1919, "count": 349}, {"min": 1920, "max": 2047, "count": 1226}, {"min": 2048, "max": 2303, "count": 7482}, {"min": 2304, "max": 2559, "count": 6993}, {"min": 2560, "max": 2815, "count": 1987}, {"min": 2816, "max": 3071, "count": 525}, {"min": 3072, "max": 3327, "count": 148}, {"min": 3328, "max": 3583, "count": 49}, {"min": 3584, "max": 3839, "count": 31}, {"min": 3840, "max": 4095, "count": 20}, {"min": 4096, "max": 4607, "count": 45}, {"min": 4608, "max": 5119, "count": 5762}, {"min": 5120, "max": 5631, "count": 18666}, {"min": 5632, "max": 6143, "count": 20834}, {"min": 6144, "max": 6655, "count": 7547}, {"min": 6656, "max": 7167, "count": 151103}, {"min": 7168, "max": 7679, "count": 840997}, {"min": 7680, "max": 8191, "count": 1385129}, {"min": 8192, "max": 9215, "count": 1076344}, {"min": 9216, "max": 10239, "count": 23948}, {"min": 10240, "max": 11263, "count": 46543}, {"min": 11264, "max": 12287, "count": 33617}, {"min": 12288, "max": 13311, "count": 3624}, {"min": 13312, "max": 14335, "count": 1734}, {"min": 14336, "max": 15359, "count": 918}, {"min": 15360, "max": 16383, "count": 799}, {"min": 16384, "max": 18431, "count": 998}, {"min": 18432, "max": 20479, "count": 646}, {"min": 20480, "max": 22527, "count": 349}, {"min": 22528, "max": 24575, "count": 220}, {"min": 24576, "max": 26623, "count": 154}, {"min": 26624, "max": 28671, "count": 118}, {"min": 28672, "max": 30719, "count": 99}, {"min": 30720, "max": 32767, "count": 69}, {"min": 32768, "max": 36863, "count": 185}, {"min": 36864, "max": 40959, "count": 265}, {"min": 40960, "max": 45055, "count": 222}, {"min": 45056, "max": 49151, "count": 137}, {"min": 49152, "max": 53247, "count": 101}, {"min": 53248, "max": 57343, "count": 125}, {"min": 57344, "max": 61439, "count": 196}, {"min": 61440, "max": 65535, "count": 220}, {"min": 65536, "max": 73727, "count": 473}, {"min": 73728, "max": 81919, "count": 541}, {"min": 81920, "max": 90111, "count": 701}, {"min": 90112, "max": 98303, "count": 806}, {"min": 98304, "max": 106495, "count": 805}, {"min": 106496, "max": 114687, "count": 762}, {"min": 114688, "max": 122879, "count": 574}, {"min": 122880, "max": 131071, "count": 468}, {"min": 131072, "max": 147455, "count": 707}, {"min": 147456, "max": 163839, "count": 401}, {"min": 163840, "max": 180223, "count": 214}, {"min": 180224, "max": 196607, "count": 117}, {"min": 196608, "max": 212991, "count": 84}, {"min": 212992, "max": 229375, "count": 49}, {"min": 229376, "max": 245759, "count": 44}, {"min": 245760, "max": 262143, "count": 21}, {"min": 262144, "max": 294911, "count": 35}, {"min": 294912, "max": 327679, "count": 10}, {"min": 327680, "max": 360447, "count": 11}, {"min": 360448, "max": 393215, "count": 1}, {"min": 393216, "max": 425983, "count": 2}, {"min": 425984, "max": 458751, "count": 2}, {"min": 458752, "max": 491519, "count": 0}, {"min": 491520, "max": 524287, "count": 1}]
+     },
+     "@decomp_time": {
+      "0,true": {"count": 3647457, "average": 8206, "total": 29933597556}
+     }
+    }
+   }
+  },
+  {
+   "threads": 4,
+   "budget": 95,
+   "limit_mib": 529.0,
+   "memory_high": 554696704,
+   "tracer": "on",
+   "repeat": 1,
+   "status": "ok",
+   "exit_code": 0,
+   "cgroup_id": 13434,
+   "seconds": 37.9996,
+   "read_time_s": 0.59619,
+   "trial_times_s": [7.36417, 6.35446, 6.23589, 7.42334, 7.33516],
+   "job_s": 35.37,
+   "trial_window": {
+    "start": {"t": 0.6172, "psi_some_us": 300826, "psi_full_us": 300826, "zswpout": 42108, "zswpin": 4538, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 124969773, "zswapped": 151515136, "pgmajfault": 4547},
+    "end": {"t": 35.3377, "psi_some_us": 22416140, "psi_full_us": 22416140, "zswpout": 3707745, "zswpin": 3666280, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 130634031, "zswapped": 158674944, "pgmajfault": 3666289}
+   },
+   "memory": {
+    "samples": 376,
+    "trial_avg_current": 554777554,
+    "at_most_zswapped": {"t": 1.21, "zswap": 137937959, "zswapped": 167071744},
+    "most_cgroup_threads": 6
+   },
+   "output": ["Read Time:           0.59619", "Graph has 4194302 nodes and 64155725 undirected edges for degree: 15", "Trial Time:          7.36417", "Trial Time:          6.35446", "Trial Time:          6.23589", "Trial Time:          7.42334", "Trial Time:          7.33516", "Average Time:        6.94260", "          Finished with result: success", "Main processes terminated with: code=exited, status=0/SUCCESS", "               Service runtime: 37.959s", "             CPU time consumed: 2min 15.646s", "                   Memory peak: 529.9M (swap: 527.3M)"],
+   "before": {
+    "memory.events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0},
+     "full": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0}
+    },
+    "memory.peak": 4042752,
+    "memory.current": 4485120,
+    "memory.swap.current": 0,
+    "memory.zswap.current": 0,
+    "memory.high": 554696704,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1622016, "file": 360448, "kernel": 1728512, "kernel_stack": 16384, "pagetables": 1503232, "sec_pagetables": 0, "percpu": 960, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 0, "zswapped": 0, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1552384, "active_anon": 8192, "inactive_file": 319488, "active_file": 0, "unevictable": 0, "slab_reclaimable": 37200, "slab_unreclaimable": 152752, "slab": 189952, "hugetlb": 0, "workingset_refault_anon": 0, "workingset_refault_file": 78, "workingset_activate_anon": 0, "workingset_activate_file": 0, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 0, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 0, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 0, "pgsteal": 0, "pswpin": 0, "pswpout": 0, "pgfault": 7243, "pgmajfault": 5, "pgactivate": 0, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 0, "zswpin": 0, "zswpout": 0, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "after": {
+    "memory.events": {"low": 0, "high": 33909, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 57.58, "avg60": 27.63, "avg300": 7.15, "total": 22416140},
+     "full": {"avg10": 57.58, "avg60": 27.63, "avg300": 7.15, "total": 22416140}
+    },
+    "memory.peak": 555737088,
+    "memory.current": 4059136,
+    "memory.swap.current": 266240,
+    "memory.zswap.current": 17076,
+    "memory.high": 554696704,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1351680, "file": 376832, "kernel": 1257472, "kernel_stack": 16384, "pagetables": 1044480, "sec_pagetables": 0, "percpu": 960, "sock": 0, "vmalloc": 0, "shmem": 45056, "zswap": 818, "zswapped": 40960, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1335296, "active_anon": 12288, "inactive_file": 331776, "active_file": 0, "unevictable": 0, "slab_reclaimable": 22312, "slab_unreclaimable": 156240, "slab": 178552, "hugetlb": 0, "workingset_refault_anon": 3666370, "workingset_refault_file": 662, "workingset_activate_anon": 616, "workingset_activate_file": 454, "workingset_restore_anon": 21, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 40, "pgsteal_direct": 3708283, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 327, "pgscan_direct": 7570211, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 562, "pgpromote_success": 0, "pgscan": 7570538, "pgsteal": 3708323, "pswpin": 0, "pswpout": 0, "pgfault": 3980978, "pgmajfault": 3666381, "pgactivate": 40492, "pgdeactivate": 562, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 2, "zswpin": 3666370, "zswpout": 3707745, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "trace": {
+    "attached_probes": 9,
+    "alive_until_stop": true,
+    "lost_events": 0,
+    "stderr": "",
+    "maps": {
+     "@comp_by": {"kswapd0": 5, "pr": 3707740},
+     "@comp_bytes": 12180262261,
+     "@comp_ns": {
+      "false": [{"min": 4608, "max": 5119, "count": 2}, {"min": 5120, "max": 5631, "count": 1}, {"min": 5632, "max": 6143, "count": 0}, {"min": 6144, "max": 6655, "count": 0}, {"min": 6656, "max": 7167, "count": 0}, {"min": 7168, "max": 7679, "count": 0}, {"min": 7680, "max": 8191, "count": 0}, {"min": 8192, "max": 9215, "count": 2}],
+      "true": [{"min": 2048, "max": 2303, "count": 27}, {"min": 2304, "max": 2559, "count": 912}, {"min": 2560, "max": 2815, "count": 1634}, {"min": 2816, "max": 3071, "count": 280}, {"min": 3072, "max": 3327, "count": 216}, {"min": 3328, "max": 3583, "count": 525}, {"min": 3584, "max": 3839, "count": 443}, {"min": 3840, "max": 4095, "count": 81}, {"min": 4096, "max": 4607, "count": 72}, {"min": 4608, "max": 5119, "count": 18}, {"min": 5120, "max": 5631, "count": 14}, {"min": 5632, "max": 6143, "count": 8}, {"min": 6144, "max": 6655, "count": 3}, {"min": 6656, "max": 7167, "count": 2}, {"min": 7168, "max": 7679, "count": 0}, {"min": 7680, "max": 8191, "count": 2}, {"min": 8192, "max": 9215, "count": 1}, {"min": 9216, "max": 10239, "count": 2}, {"min": 10240, "max": 11263, "count": 429}, {"min": 11264, "max": 12287, "count": 1369}, {"min": 12288, "max": 13311, "count": 156}, {"min": 13312, "max": 14335, "count": 50}, {"min": 14336, "max": 15359, "count": 43017}, {"min": 15360, "max": 16383, "count": 1379213}, {"min": 16384, "max": 18431, "count": 497637}, {"min": 18432, "max": 20479, "count": 357223}, {"min": 20480, "max": 22527, "count": 257134}, {"min": 22528, "max": 24575, "count": 225824}, {"min": 24576, "max": 26623, "count": 223787}, {"min": 26624, "max": 28671, "count": 214783}, {"min": 28672, "max": 30719, "count": 201563}, {"min": 30720, "max": 32767, "count": 146135}, {"min": 32768, "max": 36863, "count": 117669}, {"min": 36864, "max": 40959, "count": 8431}, {"min": 40960, "max": 45055, "count": 3917}, {"min": 45056, "max": 49151, "count": 2704}, {"min": 49152, "max": 53247, "count": 1270}, {"min": 53248, "max": 57343, "count": 730}, {"min": 57344, "max": 61439, "count": 629}, {"min": 61440, "max": 65535, "count": 619}, {"min": 65536, "max": 73727, "count": 1114}, {"min": 73728, "max": 81919, "count": 1224}, {"min": 81920, "max": 90111, "count": 1349}, {"min": 90112, "max": 98303, "count": 1599}, {"min": 98304, "max": 106495, "count": 1749}, {"min": 106496, "max": 114687, "count": 1863}, {"min": 114688, "max": 122879, "count": 1967}, {"min": 122880, "max": 131071, "count": 1636}, {"min": 131072, "max": 147455, "count": 2471}, {"min": 147456, "max": 163839, "count": 1655}, {"min": 163840, "max": 180223, "count": 903}, {"min": 180224, "max": 196607, "count": 519}, {"min": 196608, "max": 212991, "count": 340}, {"min": 212992, "max": 229375, "count": 247}, {"min": 229376, "max": 245759, "count": 135}, {"min": 245760, "max": 262143, "count": 107}, {"min": 262144, "max": 294911, "count": 157}, {"min": 294912, "max": 327679, "count": 92}, {"min": 327680, "max": 360447, "count": 43}, {"min": 360448, "max": 393215, "count": 19}, {"min": 393216, "max": 425983, "count": 7}, {"min": 425984, "max": 458751, "count": 4}, {"min": 458752, "max": 491519, "count": 5}, {"min": 491520, "max": 524287, "count": 1}, {"min": 524288, "max": 589823, "count": 3}, {"min": 589824, "max": 655359, "count": 1}, {"min": 655360, "max": 720895, "count": 0}, {"min": 720896, "max": 786431, "count": 0}, {"min": 786432, "max": 851967, "count": 1}]
+     },
+     "@comp_pages": 3707745,
+     "@comp_time": {
+      "false": {"count": 5, "average": 6616, "total": 33084},
+      "true": {"count": 3707740, "average": 21149, "total": 78418631582}
+     },
+     "@decomp_by": {"time": 17, "bash": 51, "pr": 3666302},
+     "@decomp_bytes": {"0": 12044099933},
+     "@decomp_n": {"0": 3666370},
+     "@decomp_ns": {
+      "0,true": [{"min": 1408, "max": 1535, "count": 2}, {"min": 1536, "max": 1663, "count": 4}, {"min": 1664, "max": 1791, "count": 30}, {"min": 1792, "max": 1919, "count": 90}, {"min": 1920, "max": 2047, "count": 276}, {"min": 2048, "max": 2303, "count": 1930}, {"min": 2304, "max": 2559, "count": 1446}, {"min": 2560, "max": 2815, "count": 313}, {"min": 2816, "max": 3071, "count": 86}, {"min": 3072, "max": 3327, "count": 31}, {"min": 3328, "max": 3583, "count": 8}, {"min": 3584, "max": 3839, "count": 3}, {"min": 3840, "max": 4095, "count": 4}, {"min": 4096, "max": 4607, "count": 11}, {"min": 4608, "max": 5119, "count": 2611}, {"min": 5120, "max": 5631, "count": 53906}, {"min": 5632, "max": 6143, "count": 49817}, {"min": 6144, "max": 6655, "count": 11076}, {"min": 6656, "max": 7167, "count": 149824}, {"min": 7168, "max": 7679, "count": 895078}, {"min": 7680, "max": 8191, "count": 1456246}, {"min": 8192, "max": 9215, "count": 955610}, {"min": 9216, "max": 10239, "count": 24619}, {"min": 10240, "max": 11263, "count": 28732}, {"min": 11264, "max": 12287, "count": 18008}, {"min": 12288, "max": 13311, "count": 2550}, {"min": 13312, "max": 14335, "count": 1269}, {"min": 14336, "max": 15359, "count": 861}, {"min": 15360, "max": 16383, "count": 645}, {"min": 16384, "max": 18431, "count": 815}, {"min": 18432, "max": 20479, "count": 614}, {"min": 20480, "max": 22527, "count": 438}, {"min": 22528, "max": 24575, "count": 300}, {"min": 24576, "max": 26623, "count": 189}, {"min": 26624, "max": 28671, "count": 198}, {"min": 28672, "max": 30719, "count": 133}, {"min": 30720, "max": 32767, "count": 125}, {"min": 32768, "max": 36863, "count": 227}, {"min": 36864, "max": 40959, "count": 275}, {"min": 40960, "max": 45055, "count": 255}, {"min": 45056, "max": 49151, "count": 148}, {"min": 49152, "max": 53247, "count": 123}, {"min": 53248, "max": 57343, "count": 136}, {"min": 57344, "max": 61439, "count": 218}, {"min": 61440, "max": 65535, "count": 192}, {"min": 65536, "max": 73727, "count": 468}, {"min": 73728, "max": 81919, "count": 558}, {"min": 81920, "max": 90111, "count": 688}, {"min": 90112, "max": 98303, "count": 763}, {"min": 98304, "max": 106495, "count": 787}, {"min": 106496, "max": 114687, "count": 732}, {"min": 114688, "max": 122879, "count": 575}, {"min": 122880, "max": 131071, "count": 461}, {"min": 131072, "max": 147455, "count": 720}, {"min": 147456, "max": 163839, "count": 416}, {"min": 163840, "max": 180223, "count": 239}, {"min": 180224, "max": 196607, "count": 144}, {"min": 196608, "max": 212991, "count": 95}, {"min": 212992, "max": 229375, "count": 67}, {"min": 229376, "max": 245759, "count": 35}, {"min": 245760, "max": 262143, "count": 33}, {"min": 262144, "max": 294911, "count": 49}, {"min": 294912, "max": 327679, "count": 26}, {"min": 327680, "max": 360447, "count": 11}, {"min": 360448, "max": 393215, "count": 9}, {"min": 393216, "max": 425983, "count": 9}, {"min": 425984, "max": 458751, "count": 2}, {"min": 458752, "max": 491519, "count": 2}, {"min": 491520, "max": 524287, "count": 3}, {"min": 524288, "max": 589823, "count": 1}, {"min": 589824, "max": 655359, "count": 2}, {"min": 655360, "max": 720895, "count": 2}, {"min": 720896, "max": 786431, "count": 0}, {"min": 786432, "max": 851967, "count": 1}]
+     },
+     "@decomp_time": {
+      "0,true": {"count": 3666370, "average": 8139, "total": 29843551614}
+     }
+    }
+   }
+  },
+  {
+   "threads": 4,
+   "budget": 90,
+   "limit_mib": 501.0,
+   "memory_high": 525336576,
+   "tracer": "on",
+   "repeat": 1,
+   "status": "ok",
+   "exit_code": 0,
+   "cgroup_id": 13524,
+   "seconds": 40.7564,
+   "read_time_s": 0.95859,
+   "trial_times_s": [7.50575, 7.99479, 7.85067, 7.60413, 6.17082],
+   "job_s": 38.16,
+   "trial_window": {
+    "start": {"t": 0.9805, "psi_some_us": 571961, "psi_full_us": 571961, "zswpout": 89751, "zswpin": 8231, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 275838250, "zswapped": 333905920, "pgmajfault": 8240},
+    "end": {"t": 38.1169, "psi_some_us": 24021769, "psi_full_us": 24021769, "zswpout": 3865145, "zswpin": 3783560, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 257751316, "zswapped": 315252736, "pgmajfault": 3783569}
+   },
+   "memory": {
+    "samples": 404,
+    "trial_avg_current": 525442324,
+    "at_most_zswapped": {"t": 1.1021, "zswap": 277041265, "zswapped": 335294464},
+    "most_cgroup_threads": 6
+   },
+   "output": ["Read Time:           0.95859", "Graph has 4194302 nodes and 64155725 undirected edges for degree: 15", "Trial Time:          7.50575", "Trial Time:          7.99479", "Trial Time:          7.85067", "Trial Time:          7.60413", "Trial Time:          6.17082", "Average Time:        7.42523", "          Finished with result: success", "Main processes terminated with: code=exited, status=0/SUCCESS", "               Service runtime: 40.749s", "             CPU time consumed: 2min 24.497s", "                   Memory peak: 501.9M (swap: 529.4M)"],
+   "before": {
+    "memory.events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0},
+     "full": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0}
+    },
+    "memory.peak": 4014080,
+    "memory.current": 4145152,
+    "memory.swap.current": 0,
+    "memory.zswap.current": 0,
+    "memory.high": 525336576,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1617920, "file": 360448, "kernel": 1851392, "kernel_stack": 16384, "pagetables": 1622016, "sec_pagetables": 0, "percpu": 960, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 0, "zswapped": 0, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1564672, "active_anon": 8192, "inactive_file": 319488, "active_file": 0, "unevictable": 0, "slab_reclaimable": 35776, "slab_unreclaimable": 152752, "slab": 188528, "hugetlb": 0, "workingset_refault_anon": 0, "workingset_refault_file": 78, "workingset_activate_anon": 0, "workingset_activate_file": 0, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 0, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 0, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 0, "pgsteal": 0, "pswpin": 0, "pswpout": 0, "pgfault": 7218, "pgmajfault": 5, "pgactivate": 0, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 0, "zswpin": 0, "zswpout": 0, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "after": {
+    "memory.events": {"low": 0, "high": 49461, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 50.77, "avg60": 28.39, "avg300": 7.59, "total": 24021769},
+     "full": {"avg10": 50.77, "avg60": 28.39, "avg300": 7.59, "total": 24021769}
+    },
+    "memory.peak": 526356480,
+    "memory.current": 4292608,
+    "memory.swap.current": 266240,
+    "memory.zswap.current": 16961,
+    "memory.high": 525336576,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1347584, "file": 372736, "kernel": 1523712, "kernel_stack": 16384, "pagetables": 1306624, "sec_pagetables": 0, "percpu": 1120, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 899, "zswapped": 45056, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1335296, "active_anon": 8192, "inactive_file": 200704, "active_file": 131072, "unevictable": 0, "slab_reclaimable": 28992, "slab_unreclaimable": 161824, "slab": 190816, "hugetlb": 0, "workingset_refault_anon": 3783652, "workingset_refault_file": 208, "workingset_activate_anon": 1864, "workingset_activate_file": 32, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 757, "pgsteal_direct": 3864517, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 784, "pgscan_direct": 7808711, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 266, "pgpromote_success": 0, "pgscan": 7809495, "pgsteal": 3865274, "pswpin": 0, "pswpout": 0, "pgfault": 4123227, "pgmajfault": 3783663, "pgactivate": 33366, "pgdeactivate": 266, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 2, "zswpin": 3783652, "zswpout": 3865145, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "trace": {
+    "attached_probes": 9,
+    "alive_until_stop": true,
+    "lost_events": 0,
+    "stderr": "",
+    "maps": {
+     "@comp_by": {"kswapd0": 757, "pr": 3864388},
+     "@comp_bytes": 12749546049,
+     "@comp_ns": {
+      "false": [{"min": 14336, "max": 15359, "count": 16}, {"min": 15360, "max": 16383, "count": 260}, {"min": 16384, "max": 18431, "count": 148}, {"min": 18432, "max": 20479, "count": 62}, {"min": 20480, "max": 22527, "count": 48}, {"min": 22528, "max": 24575, "count": 39}, {"min": 24576, "max": 26623, "count": 45}, {"min": 26624, "max": 28671, "count": 35}, {"min": 28672, "max": 30719, "count": 28}, {"min": 30720, "max": 32767, "count": 36}, {"min": 32768, "max": 36863, "count": 25}, {"min": 36864, "max": 40959, "count": 4}, {"min": 40960, "max": 45055, "count": 2}, {"min": 45056, "max": 49151, "count": 1}, {"min": 49152, "max": 53247, "count": 0}, {"min": 53248, "max": 57343, "count": 0}, {"min": 57344, "max": 61439, "count": 1}, {"min": 61440, "max": 65535, "count": 1}, {"min": 65536, "max": 73727, "count": 0}, {"min": 73728, "max": 81919, "count": 0}, {"min": 81920, "max": 90111, "count": 1}, {"min": 90112, "max": 98303, "count": 2}, {"min": 98304, "max": 106495, "count": 0}, {"min": 106496, "max": 114687, "count": 0}, {"min": 114688, "max": 122879, "count": 0}, {"min": 122880, "max": 131071, "count": 0}, {"min": 131072, "max": 147455, "count": 1}, {"min": 147456, "max": 163839, "count": 1}, {"min": 163840, "max": 180223, "count": 0}, {"min": 180224, "max": 196607, "count": 1}],
+      "true": [{"min": 2048, "max": 2303, "count": 42}, {"min": 2304, "max": 2559, "count": 1047}, {"min": 2560, "max": 2815, "count": 2208}, {"min": 2816, "max": 3071, "count": 651}, {"min": 3072, "max": 3327, "count": 1231}, {"min": 3328, "max": 3583, "count": 3000}, {"min": 3584, "max": 3839, "count": 1652}, {"min": 3840, "max": 4095, "count": 311}, {"min": 4096, "max": 4607, "count": 216}, {"min": 4608, "max": 5119, "count": 87}, {"min": 5120, "max": 5631, "count": 33}, {"min": 5632, "max": 6143, "count": 13}, {"min": 6144, "max": 6655, "count": 15}, {"min": 6656, "max": 7167, "count": 17}, {"min": 7168, "max": 7679, "count": 13}, {"min": 7680, "max": 8191, "count": 5}, {"min": 8192, "max": 9215, "count": 9}, {"min": 9216, "max": 10239, "count": 9}, {"min": 10240, "max": 11263, "count": 1356}, {"min": 11264, "max": 12287, "count": 1516}, {"min": 12288, "max": 13311, "count": 182}, {"min": 13312, "max": 14335, "count": 100}, {"min": 14336, "max": 15359, "count": 47096}, {"min": 15360, "max": 16383, "count": 1365574}, {"min": 16384, "max": 18431, "count": 523782}, {"min": 18432, "max": 20479, "count": 377931}, {"min": 20480, "max": 22527, "count": 270879}, {"min": 22528, "max": 24575, "count": 235499}, {"min": 24576, "max": 26623, "count": 231771}, {"min": 26624, "max": 28671, "count": 223776}, {"min": 28672, "max": 30719, "count": 231625}, {"min": 30720, "max": 32767, "count": 160106}, {"min": 32768, "max": 36863, "count": 129370}, {"min": 36864, "max": 40959, "count": 13494}, {"min": 40960, "max": 45055, "count": 6256}, {"min": 45056, "max": 49151, "count": 4530}, {"min": 49152, "max": 53247, "count": 2452}, {"min": 53248, "max": 57343, "count": 1506}, {"min": 57344, "max": 61439, "count": 1232}, {"min": 61440, "max": 65535, "count": 1044}, {"min": 65536, "max": 73727, "count": 1809}, {"min": 73728, "max": 81919, "count": 1531}, {"min": 81920, "max": 90111, "count": 1541}, {"min": 90112, "max": 98303, "count": 1645}, {"min": 98304, "max": 106495, "count": 1758}, {"min": 106496, "max": 114687, "count": 1883}, {"min": 114688, "max": 122879, "count": 1909}, {"min": 122880, "max": 131071, "count": 1679}, {"min": 131072, "max": 147455, "count": 2547}, {"min": 147456, "max": 163839, "count": 1809}, {"min": 163840, "max": 180223, "count": 1122}, {"min": 180224, "max": 196607, "count": 667}, {"min": 196608, "max": 212991, "count": 535}, {"min": 212992, "max": 229375, "count": 419}, {"min": 229376, "max": 245759, "count": 339}, {"min": 245760, "max": 262143, "count": 293}, {"min": 262144, "max": 294911, "count": 486}, {"min": 294912, "max": 327679, "count": 321}, {"min": 327680, "max": 360447, "count": 159}, {"min": 360448, "max": 393215, "count": 94}, {"min": 393216, "max": 425983, "count": 46}, {"min": 425984, "max": 458751, "count": 37}, {"min": 458752, "max": 491519, "count": 20}, {"min": 491520, "max": 524287, "count": 23}, {"min": 524288, "max": 589823, "count": 29}, {"min": 589824, "max": 655359, "count": 17}, {"min": 655360, "max": 720895, "count": 7}, {"min": 720896, "max": 786431, "count": 5}, {"min": 786432, "max": 851967, "count": 6}, {"min": 851968, "max": 917503, "count": 4}, {"min": 917504, "max": 983039, "count": 1}, {"min": 983040, "max": 1048575, "count": 0}, {"min": 1048576, "max": 1179647, "count": 0}, {"min": 1179648, "max": 1310719, "count": 4}, {"min": 1310720, "max": 1441791, "count": 0}, {"min": 1441792, "max": 1572863, "count": 0}, {"min": 1572864, "max": 1703935, "count": 1}, {"min": 1703936, "max": 1835007, "count": 1}, {"min": 1835008, "max": 1966079, "count": 1}, {"min": 1966080, "max": 2097151, "count": 0}, {"min": 2097152, "max": 2359295, "count": 0}, {"min": 2359296, "max": 2621439, "count": 0}, {"min": 2621440, "max": 2883583, "count": 1}, {"min": 2883584, "max": 3145727, "count": 0}, {"min": 3145728, "max": 3407871, "count": 0}, {"min": 3407872, "max": 3670015, "count": 0}, {"min": 3670016, "max": 3932159, "count": 0}, {"min": 3932160, "max": 4194303, "count": 1}, {"min": 4194304, "max": 4718591, "count": 2}]
+     },
+     "@comp_pages": 3865145,
+     "@comp_time": {
+      "false": {"count": 757, "average": 21375, "total": 16181576},
+      "true": {"count": 3864388, "average": 21514, "total": 83138851603}
+     },
+     "@decomp_by": {"time": 17, "bash": 51, "pr": 3783584},
+     "@decomp_bytes": {"0": 12480428224},
+     "@decomp_n": {"0": 3783652},
+     "@decomp_ns": {
+      "0,true": [{"min": 1408, "max": 1535, "count": 2}, {"min": 1536, "max": 1663, "count": 4}, {"min": 1664, "max": 1791, "count": 50}, {"min": 1792, "max": 1919, "count": 148}, {"min": 1920, "max": 2047, "count": 522}, {"min": 2048, "max": 2303, "count": 4066}, {"min": 2304, "max": 2559, "count": 3990}, {"min": 2560, "max": 2815, "count": 1068}, {"min": 2816, "max": 3071, "count": 334}, {"min": 3072, "max": 3327, "count": 175}, {"min": 3328, "max": 3583, "count": 65}, {"min": 3584, "max": 3839, "count": 30}, {"min": 3840, "max": 4095, "count": 22}, {"min": 4096, "max": 4607, "count": 48}, {"min": 4608, "max": 5119, "count": 5711}, {"min": 5120, "max": 5631, "count": 34968}, {"min": 5632, "max": 6143, "count": 34631}, {"min": 6144, "max": 6655, "count": 10287}, {"min": 6656, "max": 7167, "count": 156004}, {"min": 7168, "max": 7679, "count": 897302}, {"min": 7680, "max": 8191, "count": 1454155}, {"min": 8192, "max": 9215, "count": 1000789}, {"min": 9216, "max": 10239, "count": 55024}, {"min": 10240, "max": 11263, "count": 54148}, {"min": 11264, "max": 12287, "count": 36472}, {"min": 12288, "max": 13311, "count": 8332}, {"min": 13312, "max": 14335, "count": 4018}, {"min": 14336, "max": 15359, "count": 2368}, {"min": 15360, "max": 16383, "count": 1721}, {"min": 16384, "max": 18431, "count": 1861}, {"min": 18432, "max": 20479, "count": 1262}, {"min": 20480, "max": 22527, "count": 887}, {"min": 22528, "max": 24575, "count": 748}, {"min": 24576, "max": 26623, "count": 706}, {"min": 26624, "max": 28671, "count": 586}, {"min": 28672, "max": 30719, "count": 503}, {"min": 30720, "max": 32767, "count": 375}, {"min": 32768, "max": 36863, "count": 569}, {"min": 36864, "max": 40959, "count": 556}, {"min": 40960, "max": 45055, "count": 418}, {"min": 45056, "max": 49151, "count": 271}, {"min": 49152, "max": 53247, "count": 234}, {"min": 53248, "max": 57343, "count": 230}, {"min": 57344, "max": 61439, "count": 268}, {"min": 61440, "max": 65535, "count": 276}, {"min": 65536, "max": 73727, "count": 516}, {"min": 73728, "max": 81919, "count": 564}, {"min": 81920, "max": 90111, "count": 664}, {"min": 90112, "max": 98303, "count": 723}, {"min": 98304, "max": 106495, "count": 729}, {"min": 106496, "max": 114687, "count": 705}, {"min": 114688, "max": 122879, "count": 602}, {"min": 122880, "max": 131071, "count": 466}, {"min": 131072, "max": 147455, "count": 691}, {"min": 147456, "max": 163839, "count": 447}, {"min": 163840, "max": 180223, "count": 289}, {"min": 180224, "max": 196607, "count": 185}, {"min": 196608, "max": 212991, "count": 159}, {"min": 212992, "max": 229375, "count": 127}, {"min": 229376, "max": 245759, "count": 95}, {"min": 245760, "max": 262143, "count": 81}, {"min": 262144, "max": 294911, "count": 156}, {"min": 294912, "max": 327679, "count": 78}, {"min": 327680, "max": 360447, "count": 43}, {"min": 360448, "max": 393215, "count": 31}, {"min": 393216, "max": 425983, "count": 19}, {"min": 425984, "max": 458751, "count": 15}, {"min": 458752, "max": 491519, "count": 8}, {"min": 491520, "max": 524287, "count": 11}, {"min": 524288, "max": 589823, "count": 9}, {"min": 589824, "max": 655359, "count": 7}, {"min": 655360, "max": 720895, "count": 8}, {"min": 720896, "max": 786431, "count": 4}, {"min": 786432, "max": 851967, "count": 0}, {"min": 851968, "max": 917503, "count": 0}, {"min": 917504, "max": 983039, "count": 1}, {"min": 983040, "max": 1048575, "count": 2}, {"min": 1048576, "max": 1179647, "count": 3}, {"min": 1179648, "max": 1310719, "count": 3}, {"min": 1310720, "max": 1441791, "count": 0}, {"min": 1441792, "max": 1572863, "count": 1}, {"min": 1572864, "max": 1703935, "count": 1}, {"min": 1703936, "max": 1835007, "count": 2}, {"min": 1835008, "max": 1966079, "count": 0}, {"min": 1966080, "max": 2097151, "count": 0}, {"min": 2097152, "max": 2359295, "count": 0}, {"min": 2359296, "max": 2621439, "count": 1}, {"min": 2621440, "max": 2883583, "count": 1}, {"min": 2883584, "max": 3145727, "count": 0}, {"min": 3145728, "max": 3407871, "count": 0}, {"min": 3407872, "max": 3670015, "count": 0}, {"min": 3670016, "max": 3932159, "count": 0}, {"min": 3932160, "max": 4194303, "count": 0}, {"min": 4194304, "max": 4718591, "count": 1}]
+     },
+     "@decomp_time": {
+      "0,true": {"count": 3783652, "average": 8295, "total": 31387819069}
+     }
+    }
+   }
+  },
+  {
+   "threads": 4,
+   "budget": 80,
+   "limit_mib": 446.0,
+   "memory_high": 467664896,
+   "tracer": "on",
+   "repeat": 1,
+   "status": "ok",
+   "exit_code": 0,
+   "cgroup_id": 13659,
+   "seconds": 42.2017,
+   "read_time_s": 2.37082,
+   "trial_times_s": [7.52284, 7.67886, 7.70846, 7.64784, 6.50665],
+   "job_s": 39.55,
+   "trial_window": {
+    "start": {"t": 2.4016, "psi_some_us": 2137461, "psi_full_us": 2137461, "zswpout": 141284, "zswpin": 8269, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 426852431, "zswapped": 529330176, "pgmajfault": 8278},
+    "end": {"t": 39.4799, "psi_some_us": 26119707, "psi_full_us": 26119707, "zswpout": 4171939, "zswpin": 4024907, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 412064270, "zswapped": 527433728, "pgmajfault": 4024917}
+   },
+   "memory": {
+    "samples": 417,
+    "trial_avg_current": 467739844,
+    "at_most_zswapped": {"t": 2.4612, "zswap": 427147158, "zswapped": 542576640},
+    "most_cgroup_threads": 6
+   },
+   "output": ["Read Time:           2.37082", "Graph has 4194302 nodes and 64155725 undirected edges for degree: 15", "Trial Time:          7.52284", "Trial Time:          7.67886", "Trial Time:          7.70846", "Trial Time:          7.64784", "Trial Time:          6.50665", "Average Time:        7.41293", "          Finished with result: success", "Main processes terminated with: code=exited, status=0/SUCCESS", "               Service runtime: 42.147s", "             CPU time consumed: 2min 28.769s", "                   Memory peak: 446.9M (swap: 543.3M)"],
+   "before": {
+    "memory.events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0},
+     "full": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0}
+    },
+    "memory.peak": 3510272,
+    "memory.current": 3547136,
+    "memory.swap.current": 0,
+    "memory.zswap.current": 0,
+    "memory.high": 467664896,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1617920, "file": 360448, "kernel": 1658880, "kernel_stack": 16384, "pagetables": 1425408, "sec_pagetables": 0, "percpu": 960, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 0, "zswapped": 0, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1470464, "active_anon": 4096, "inactive_file": 319488, "active_file": 0, "unevictable": 0, "slab_reclaimable": 38920, "slab_unreclaimable": 161432, "slab": 200352, "hugetlb": 0, "workingset_refault_anon": 0, "workingset_refault_file": 78, "workingset_activate_anon": 0, "workingset_activate_file": 0, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 0, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 0, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 0, "pgsteal": 0, "pswpin": 0, "pswpout": 0, "pgfault": 7729, "pgmajfault": 5, "pgactivate": 0, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 0, "zswpin": 0, "zswpout": 0, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "after": {
+    "memory.events": {"low": 0, "high": 45751, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 48.63, "avg60": 30.01, "avg300": 8.21, "total": 26119707},
+     "full": {"avg10": 48.63, "avg60": 30.01, "avg300": 8.21, "total": 26119707}
+    },
+    "memory.peak": 468676608,
+    "memory.current": 3256320,
+    "memory.swap.current": 270336,
+    "memory.zswap.current": 16922,
+    "memory.high": 467664896,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1351680, "file": 40960, "kernel": 1380352, "kernel_stack": 16384, "pagetables": 1171456, "sec_pagetables": 0, "percpu": 1120, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 898, "zswapped": 45056, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1327104, "active_anon": 8192, "inactive_file": 0, "active_file": 0, "unevictable": 0, "slab_reclaimable": 20240, "slab_unreclaimable": 155864, "slab": 176104, "hugetlb": 0, "workingset_refault_anon": 4024999, "workingset_refault_file": 127, "workingset_activate_anon": 861, "workingset_activate_file": 0, "workingset_restore_anon": 2, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 4172065, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 8393195, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 394, "pgpromote_success": 0, "pgscan": 8393195, "pgsteal": 4172065, "pswpin": 0, "pswpout": 0, "pgfault": 4388337, "pgmajfault": 4025009, "pgactivate": 21923, "pgdeactivate": 394, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 2, "zswpin": 4024999, "zswpout": 4171939, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "trace": {
+    "attached_probes": 9,
+    "alive_until_stop": true,
+    "lost_events": 0,
+    "stderr": "",
+    "maps": {
+     "@comp_by": {"pr": 4171939},
+     "@comp_bytes": 13133355198,
+     "@comp_ns": {
+      "true": [{"min": 2048, "max": 2303, "count": 44}, {"min": 2304, "max": 2559, "count": 6755}, {"min": 2560, "max": 2815, "count": 9562}, {"min": 2816, "max": 3071, "count": 1910}, {"min": 3072, "max": 3327, "count": 625}, {"min": 3328, "max": 3583, "count": 743}, {"min": 3584, "max": 3839, "count": 491}, {"min": 3840, "max": 4095, "count": 128}, {"min": 4096, "max": 4607, "count": 112}, {"min": 4608, "max": 5119, "count": 51}, {"min": 5120, "max": 5631, "count": 34}, {"min": 5632, "max": 6143, "count": 30}, {"min": 6144, "max": 6655, "count": 14}, {"min": 6656, "max": 7167, "count": 13}, {"min": 7168, "max": 7679, "count": 3}, {"min": 7680, "max": 8191, "count": 1}, {"min": 8192, "max": 9215, "count": 7}, {"min": 9216, "max": 10239, "count": 10}, {"min": 10240, "max": 11263, "count": 1797}, {"min": 11264, "max": 12287, "count": 2660}, {"min": 12288, "max": 13311, "count": 184}, {"min": 13312, "max": 14335, "count": 58}, {"min": 14336, "max": 15359, "count": 51307}, {"min": 15360, "max": 16383, "count": 1595839}, {"min": 16384, "max": 18431, "count": 543566}, {"min": 18432, "max": 20479, "count": 380896}, {"min": 20480, "max": 22527, "count": 273275}, {"min": 22528, "max": 24575, "count": 242127}, {"min": 24576, "max": 26623, "count": 239158}, {"min": 26624, "max": 28671, "count": 225799}, {"min": 28672, "max": 30719, "count": 270807}, {"min": 30720, "max": 32767, "count": 166096}, {"min": 32768, "max": 36863, "count": 121865}, {"min": 36864, "max": 40959, "count": 7101}, {"min": 40960, "max": 45055, "count": 2388}, {"min": 45056, "max": 49151, "count": 1805}, {"min": 49152, "max": 53247, "count": 1107}, {"min": 53248, "max": 57343, "count": 779}, {"min": 57344, "max": 61439, "count": 718}, {"min": 61440, "max": 65535, "count": 698}, {"min": 65536, "max": 73727, "count": 1239}, {"min": 73728, "max": 81919, "count": 1333}, {"min": 81920, "max": 90111, "count": 1569}, {"min": 90112, "max": 98303, "count": 1768}, {"min": 98304, "max": 106495, "count": 2061}, {"min": 106496, "max": 114687, "count": 2177}, {"min": 114688, "max": 122879, "count": 2022}, {"min": 122880, "max": 131071, "count": 1857}, {"min": 131072, "max": 147455, "count": 2745}, {"min": 147456, "max": 163839, "count": 1815}, {"min": 163840, "max": 180223, "count": 1095}, {"min": 180224, "max": 196607, "count": 537}, {"min": 196608, "max": 212991, "count": 353}, {"min": 212992, "max": 229375, "count": 251}, {"min": 229376, "max": 245759, "count": 169}, {"min": 245760, "max": 262143, "count": 111}, {"min": 262144, "max": 294911, "count": 124}, {"min": 294912, "max": 327679, "count": 72}, {"min": 327680, "max": 360447, "count": 38}, {"min": 360448, "max": 393215, "count": 12}, {"min": 393216, "max": 425983, "count": 12}, {"min": 425984, "max": 458751, "count": 2}, {"min": 458752, "max": 491519, "count": 3}, {"min": 491520, "max": 524287, "count": 2}, {"min": 524288, "max": 589823, "count": 2}, {"min": 589824, "max": 655359, "count": 2}, {"min": 655360, "max": 720895, "count": 0}, {"min": 720896, "max": 786431, "count": 2}, {"min": 786432, "max": 851967, "count": 1}, {"min": 851968, "max": 917503, "count": 1}, {"min": 917504, "max": 983039, "count": 1}]
+     },
+     "@comp_pages": 4171939,
+     "@comp_time": {
+      "true": {"count": 4171939, "average": 21013, "total": 87668240091}
+     },
+     "@decomp_by": {"time": 17, "bash": 52, "pr": 4024930},
+     "@decomp_bytes": {"0": 12683749894},
+     "@decomp_n": {"0": 4024999},
+     "@decomp_ns": {
+      "0,true": [{"min": 1152, "max": 1279, "count": 1}, {"min": 1280, "max": 1407, "count": 0}, {"min": 1408, "max": 1535, "count": 2}, {"min": 1536, "max": 1663, "count": 11}, {"min": 1664, "max": 1791, "count": 72}, {"min": 1792, "max": 1919, "count": 308}, {"min": 1920, "max": 2047, "count": 1103}, {"min": 2048, "max": 2303, "count": 8483}, {"min": 2304, "max": 2559, "count": 7864}, {"min": 2560, "max": 2815, "count": 1921}, {"min": 2816, "max": 3071, "count": 488}, {"min": 3072, "max": 3327, "count": 148}, {"min": 3328, "max": 3583, "count": 54}, {"min": 3584, "max": 3839, "count": 22}, {"min": 3840, "max": 4095, "count": 12}, {"min": 4096, "max": 4607, "count": 112}, {"min": 4608, "max": 5119, "count": 16760}, {"min": 5120, "max": 5631, "count": 99261}, {"min": 5632, "max": 6143, "count": 128515}, {"min": 6144, "max": 6655, "count": 28955}, {"min": 6656, "max": 7167, "count": 209906}, {"min": 7168, "max": 7679, "count": 1069904}, {"min": 7680, "max": 8191, "count": 1551513}, {"min": 8192, "max": 9215, "count": 749297}, {"min": 9216, "max": 10239, "count": 26391}, {"min": 10240, "max": 11263, "count": 63082}, {"min": 11264, "max": 12287, "count": 40538}, {"min": 12288, "max": 13311, "count": 4072}, {"min": 13312, "max": 14335, "count": 2334}, {"min": 14336, "max": 15359, "count": 1051}, {"min": 15360, "max": 16383, "count": 763}, {"min": 16384, "max": 18431, "count": 966}, {"min": 18432, "max": 20479, "count": 678}, {"min": 20480, "max": 22527, "count": 362}, {"min": 22528, "max": 24575, "count": 259}, {"min": 24576, "max": 26623, "count": 241}, {"min": 26624, "max": 28671, "count": 177}, {"min": 28672, "max": 30719, "count": 169}, {"min": 30720, "max": 32767, "count": 134}, {"min": 32768, "max": 36863, "count": 240}, {"min": 36864, "max": 40959, "count": 316}, {"min": 40960, "max": 45055, "count": 261}, {"min": 45056, "max": 49151, "count": 166}, {"min": 49152, "max": 53247, "count": 131}, {"min": 53248, "max": 57343, "count": 149}, {"min": 57344, "max": 61439, "count": 219}, {"min": 61440, "max": 65535, "count": 237}, {"min": 65536, "max": 73727, "count": 522}, {"min": 73728, "max": 81919, "count": 692}, {"min": 81920, "max": 90111, "count": 741}, {"min": 90112, "max": 98303, "count": 807}, {"min": 98304, "max": 106495, "count": 828}, {"min": 106496, "max": 114687, "count": 770}, {"min": 114688, "max": 122879, "count": 645}, {"min": 122880, "max": 131071, "count": 501}, {"min": 131072, "max": 147455, "count": 729}, {"min": 147456, "max": 163839, "count": 431}, {"min": 163840, "max": 180223, "count": 215}, {"min": 180224, "max": 196607, "count": 155}, {"min": 196608, "max": 212991, "count": 86}, {"min": 212992, "max": 229375, "count": 47}, {"min": 229376, "max": 245759, "count": 57}, {"min": 245760, "max": 262143, "count": 26}, {"min": 262144, "max": 294911, "count": 51}, {"min": 294912, "max": 327679, "count": 27}, {"min": 327680, "max": 360447, "count": 11}, {"min": 360448, "max": 393215, "count": 3}, {"min": 393216, "max": 425983, "count": 1}, {"min": 425984, "max": 458751, "count": 3}, {"min": 458752, "max": 491519, "count": 0}, {"min": 491520, "max": 524287, "count": 2}, {"min": 524288, "max": 589823, "count": 0}, {"min": 589824, "max": 655359, "count": 0}, {"min": 655360, "max": 720895, "count": 0}, {"min": 720896, "max": 786431, "count": 0}, {"min": 786432, "max": 851967, "count": 1}]
+     },
+     "@decomp_time": {
+      "0,true": {"count": 4024999, "average": 8004, "total": 32219200723}
+     }
+    }
+   }
+  },
+  {
+   "threads": 4,
+   "budget": "max",
+   "limit_mib": null,
+   "memory_high": "max",
+   "tracer": "on",
+   "repeat": 1,
+   "status": "ok",
+   "exit_code": 0,
+   "cgroup_id": 13884,
+   "seconds": 5.1937,
+   "read_time_s": 0.28598,
+   "trial_times_s": [0.47762, 0.45857, 0.46659, 0.44206, 0.44369],
+   "job_s": 2.6,
+   "trial_window": {
+    "start": {"t": 0.3057, "psi_some_us": 58829, "psi_full_us": 58829, "zswpout": 4, "zswpin": 0, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 185, "zswapped": 16384, "pgmajfault": 9},
+    "end": {"t": 2.6002, "psi_some_us": 60524, "psi_full_us": 60524, "zswpout": 4, "zswpin": 0, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 185, "zswapped": 16384, "pgmajfault": 9}
+   },
+   "memory": {
+    "samples": 51,
+    "trial_avg_current": 583699909,
+    "at_most_zswapped": {"t": 0.2017, "zswap": 185, "zswapped": 16384},
+    "most_cgroup_threads": 6
+   },
+   "output": ["Read Time:           0.28598", "Graph has 4194302 nodes and 64155725 undirected edges for degree: 15", "Trial Time:          0.47762", "Trial Time:          0.45857", "Trial Time:          0.46659", "Trial Time:          0.44206", "Trial Time:          0.44369", "Average Time:        0.45771", "          Finished with result: success", "Main processes terminated with: code=exited, status=0/SUCCESS", "               Service runtime: 5.184s", "             CPU time consumed: 9.329s", "                   Memory peak: 557M (swap: 16K)"],
+   "before": {
+    "memory.events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0},
+     "full": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0}
+    },
+    "memory.peak": 4259840,
+    "memory.current": 4444160,
+    "memory.swap.current": 0,
+    "memory.zswap.current": 0,
+    "memory.high": "max",
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1617920, "file": 360448, "kernel": 1646592, "kernel_stack": 16384, "pagetables": 1417216, "sec_pagetables": 0, "percpu": 1280, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 0, "zswapped": 0, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1499136, "active_anon": 4096, "inactive_file": 319488, "active_file": 0, "unevictable": 0, "slab_reclaimable": 35128, "slab_unreclaimable": 165720, "slab": 200848, "hugetlb": 0, "workingset_refault_anon": 0, "workingset_refault_file": 78, "workingset_activate_anon": 0, "workingset_activate_file": 0, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 0, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 0, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 0, "pgsteal": 0, "pswpin": 0, "pswpout": 0, "pgfault": 7220, "pgmajfault": 5, "pgactivate": 0, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 0, "zswpin": 0, "zswpout": 0, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "after": {
+    "memory.events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.29, "avg60": 0.06, "avg300": 0.01, "total": 61048},
+     "full": {"avg10": 0.29, "avg60": 0.06, "avg300": 0.01, "total": 61048}
+    },
+    "memory.peak": 584126464,
+    "memory.current": 4923392,
+    "memory.swap.current": 16384,
+    "memory.zswap.current": 185,
+    "memory.high": "max",
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1347584, "file": 1142784, "kernel": 1507328, "kernel_stack": 16384, "pagetables": 1273856, "sec_pagetables": 0, "percpu": 960, "sock": 0, "vmalloc": 0, "shmem": 69632, "zswap": 185, "zswapped": 16384, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1298432, "active_anon": 12288, "inactive_file": 802816, "active_file": 270336, "unevictable": 0, "slab_reclaimable": 46784, "slab_unreclaimable": 157160, "slab": 203944, "hugetlb": 0, "workingset_refault_anon": 0, "workingset_refault_file": 281, "workingset_activate_anon": 0, "workingset_activate_file": 66, "workingset_restore_anon": 0, "workingset_restore_file": 17, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 23, "pgsteal_direct": 0, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 6271, "pgscan_direct": 2310, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 8581, "pgsteal": 23, "pswpin": 0, "pswpout": 0, "pgfault": 200755, "pgmajfault": 11, "pgactivate": 1, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 0, "zswpin": 0, "zswpout": 4, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "trace": {
+    "attached_probes": 9,
+    "alive_until_stop": true,
+    "lost_events": 0,
+    "stderr": "",
+    "maps": {
+     "@comp_by": {"kswapd0": 4},
+     "@comp_bytes": 185,
+     "@comp_ns": {
+      "false": [{"min": 4096, "max": 4607, "count": 1}, {"min": 4608, "max": 5119, "count": 0}, {"min": 5120, "max": 5631, "count": 1}, {"min": 5632, "max": 6143, "count": 2}]
+     },
+     "@comp_pages": 4,
+     "@comp_time": {
+      "false": {"count": 4, "average": 5448, "total": 21792}
+     }
+    }
+   }
+  },
+  {
+   "threads": 4,
+   "budget": 85,
+   "limit_mib": 474.0,
+   "memory_high": 497025024,
+   "tracer": "on",
+   "repeat": 2,
+   "status": "ok",
+   "exit_code": 0,
+   "cgroup_id": 13974,
+   "seconds": 37.2701,
+   "read_time_s": 1.74475,
+   "trial_times_s": [6.39623, 6.53283, 6.18619, 6.22353, 7.45699],
+   "job_s": 34.64,
+   "trial_window": {
+    "start": {"t": 1.7644, "psi_some_us": 924545, "psi_full_us": 924545, "zswpout": 130397, "zswpin": 8231, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 413690995, "zswapped": 500391936, "pgmajfault": 8233},
+    "end": {"t": 34.5733, "psi_some_us": 21654634, "psi_full_us": 21654634, "zswpout": 3499214, "zswpin": 3376551, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 373864129, "zswapped": 459390976, "pgmajfault": 3376553}
+   },
+   "memory": {
+    "samples": 370,
+    "trial_avg_current": 497133772,
+    "at_most_zswapped": {"t": 21.0427, "zswap": 410400496, "zswapped": 496644096},
+    "most_cgroup_threads": 6
+   },
+   "output": ["Read Time:           1.74475", "Graph has 4194302 nodes and 64155725 undirected edges for degree: 15", "Trial Time:          6.39623", "Trial Time:          6.53283", "Trial Time:          6.18619", "Trial Time:          6.22353", "Trial Time:          7.45699", "Average Time:        6.55916", "          Finished with result: success", "Main processes terminated with: code=exited, status=0/SUCCESS", "               Service runtime: 37.227s", "             CPU time consumed: 2min 10.273s", "                   Memory peak: 474.9M (swap: 514.9M)"],
+   "before": {
+    "memory.events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 131},
+     "full": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 131}
+    },
+    "memory.peak": 3928064,
+    "memory.current": 4460544,
+    "memory.swap.current": 0,
+    "memory.zswap.current": 0,
+    "memory.high": 497025024,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1622016, "file": 192512, "kernel": 2101248, "kernel_stack": 16384, "pagetables": 1863680, "sec_pagetables": 0, "percpu": 1120, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 0, "zswapped": 0, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1519616, "active_anon": 8192, "inactive_file": 0, "active_file": 151552, "unevictable": 0, "slab_reclaimable": 40024, "slab_unreclaimable": 161696, "slab": 201720, "hugetlb": 0, "workingset_refault_anon": 0, "workingset_refault_file": 37, "workingset_activate_anon": 0, "workingset_activate_file": 37, "workingset_restore_anon": 0, "workingset_restore_file": 18, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 0, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 0, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 0, "pgsteal": 0, "pswpin": 0, "pswpout": 0, "pgfault": 7251, "pgmajfault": 2, "pgactivate": 0, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 0, "zswpin": 0, "zswpout": 0, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "after": {
+    "memory.events": {"low": 0, "high": 40057, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 52.79, "avg60": 26.56, "avg300": 6.9, "total": 21654634},
+     "full": {"avg10": 52.79, "avg60": 26.56, "avg300": 6.9, "total": 21654634}
+    },
+    "memory.peak": 498065408,
+    "memory.current": 6537216,
+    "memory.swap.current": 266240,
+    "memory.zswap.current": 17143,
+    "memory.high": 497025024,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1347584, "file": 3371008, "kernel": 1273856, "kernel_stack": 16384, "pagetables": 1064960, "sec_pagetables": 0, "percpu": 960, "sock": 0, "vmalloc": 0, "shmem": 45056, "zswap": 824, "zswapped": 40960, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1245184, "active_anon": 12288, "inactive_file": 3325952, "active_file": 0, "unevictable": 0, "slab_reclaimable": 26376, "slab_unreclaimable": 157160, "slab": 183536, "hugetlb": 0, "workingset_refault_anon": 3376641, "workingset_refault_file": 849, "workingset_activate_anon": 3726, "workingset_activate_file": 37, "workingset_restore_anon": 243, "workingset_restore_file": 18, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 408, "pgsteal_direct": 3498845, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 491, "pgscan_direct": 7071328, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 1768, "pgpromote_success": 0, "pgscan": 7071819, "pgsteal": 3499253, "pswpin": 0, "pswpout": 0, "pgfault": 3714625, "pgmajfault": 3376647, "pgactivate": 29564, "pgdeactivate": 1768, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 2, "zswpin": 3376641, "zswpout": 3499214, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "trace": {
+    "attached_probes": 9,
+    "alive_until_stop": true,
+    "lost_events": 0,
+    "stderr": "",
+    "maps": {
+     "@comp_by": {"code": 2, "kswapd0": 408, "pr": 3498804},
+     "@comp_bytes": 11596486281,
+     "@comp_ns": {
+      "false": [{"min": 2304, "max": 2559, "count": 28}, {"min": 2560, "max": 2815, "count": 46}, {"min": 2816, "max": 3071, "count": 22}, {"min": 3072, "max": 3327, "count": 11}, {"min": 3328, "max": 3583, "count": 2}, {"min": 3584, "max": 3839, "count": 2}, {"min": 3840, "max": 4095, "count": 0}, {"min": 4096, "max": 4607, "count": 3}, {"min": 4608, "max": 5119, "count": 0}, {"min": 5120, "max": 5631, "count": 1}, {"min": 5632, "max": 6143, "count": 0}, {"min": 6144, "max": 6655, "count": 0}, {"min": 6656, "max": 7167, "count": 0}, {"min": 7168, "max": 7679, "count": 1}, {"min": 7680, "max": 8191, "count": 0}, {"min": 8192, "max": 9215, "count": 0}, {"min": 9216, "max": 10239, "count": 0}, {"min": 10240, "max": 11263, "count": 0}, {"min": 11264, "max": 12287, "count": 0}, {"min": 12288, "max": 13311, "count": 0}, {"min": 13312, "max": 14335, "count": 0}, {"min": 14336, "max": 15359, "count": 0}, {"min": 15360, "max": 16383, "count": 66}, {"min": 16384, "max": 18431, "count": 60}, {"min": 18432, "max": 20479, "count": 29}, {"min": 20480, "max": 22527, "count": 29}, {"min": 22528, "max": 24575, "count": 24}, {"min": 24576, "max": 26623, "count": 17}, {"min": 26624, "max": 28671, "count": 15}, {"min": 28672, "max": 30719, "count": 13}, {"min": 30720, "max": 32767, "count": 15}, {"min": 32768, "max": 36863, "count": 10}, {"min": 36864, "max": 40959, "count": 7}, {"min": 40960, "max": 45055, "count": 1}, {"min": 45056, "max": 49151, "count": 2}, {"min": 49152, "max": 53247, "count": 0}, {"min": 53248, "max": 57343, "count": 0}, {"min": 57344, "max": 61439, "count": 0}, {"min": 61440, "max": 65535, "count": 0}, {"min": 65536, "max": 73727, "count": 0}, {"min": 73728, "max": 81919, "count": 0}, {"min": 81920, "max": 90111, "count": 0}, {"min": 90112, "max": 98303, "count": 0}, {"min": 98304, "max": 106495, "count": 0}, {"min": 106496, "max": 114687, "count": 0}, {"min": 114688, "max": 122879, "count": 0}, {"min": 122880, "max": 131071, "count": 0}, {"min": 131072, "max": 147455, "count": 1}, {"min": 147456, "max": 163839, "count": 2}, {"min": 163840, "max": 180223, "count": 0}, {"min": 180224, "max": 196607, "count": 0}, {"min": 196608, "max": 212991, "count": 0}, {"min": 212992, "max": 229375, "count": 0}, {"min": 229376, "max": 245759, "count": 1}, {"min": 245760, "max": 262143, "count": 0}, {"min": 262144, "max": 294911, "count": 2}],
+      "true": [{"min": 2048, "max": 2303, "count": 42}, {"min": 2304, "max": 2559, "count": 3902}, {"min": 2560, "max": 2815, "count": 9563}, {"min": 2816, "max": 3071, "count": 2210}, {"min": 3072, "max": 3327, "count": 709}, {"min": 3328, "max": 3583, "count": 741}, {"min": 3584, "max": 3839, "count": 412}, {"min": 3840, "max": 4095, "count": 145}, {"min": 4096, "max": 4607, "count": 202}, {"min": 4608, "max": 5119, "count": 138}, {"min": 5120, "max": 5631, "count": 52}, {"min": 5632, "max": 6143, "count": 25}, {"min": 6144, "max": 6655, "count": 29}, {"min": 6656, "max": 7167, "count": 19}, {"min": 7168, "max": 7679, "count": 15}, {"min": 7680, "max": 8191, "count": 12}, {"min": 8192, "max": 9215, "count": 16}, {"min": 9216, "max": 10239, "count": 7}, {"min": 10240, "max": 11263, "count": 763}, {"min": 11264, "max": 12287, "count": 2119}, {"min": 12288, "max": 13311, "count": 240}, {"min": 13312, "max": 14335, "count": 47}, {"min": 14336, "max": 15359, "count": 40619}, {"min": 15360, "max": 16383, "count": 1210340}, {"min": 16384, "max": 18431, "count": 466678}, {"min": 18432, "max": 20479, "count": 347607}, {"min": 20480, "max": 22527, "count": 245904}, {"min": 22528, "max": 24575, "count": 214023}, {"min": 24576, "max": 26623, "count": 212083}, {"min": 26624, "max": 28671, "count": 202322}, {"min": 28672, "max": 30719, "count": 220983}, {"min": 30720, "max": 32767, "count": 148561}, {"min": 32768, "max": 36863, "count": 118540}, {"min": 36864, "max": 40959, "count": 13170}, {"min": 40960, "max": 45055, "count": 5955}, {"min": 45056, "max": 49151, "count": 4085}, {"min": 49152, "max": 53247, "count": 2247}, {"min": 53248, "max": 57343, "count": 1525}, {"min": 57344, "max": 61439, "count": 1192}, {"min": 61440, "max": 65535, "count": 993}, {"min": 65536, "max": 73727, "count": 1614}, {"min": 73728, "max": 81919, "count": 1344}, {"min": 81920, "max": 90111, "count": 1318}, {"min": 90112, "max": 98303, "count": 1326}, {"min": 98304, "max": 106495, "count": 1538}, {"min": 106496, "max": 114687, "count": 1564}, {"min": 114688, "max": 122879, "count": 1568}, {"min": 122880, "max": 131071, "count": 1364}, {"min": 131072, "max": 147455, "count": 2353}, {"min": 147456, "max": 163839, "count": 1582}, {"min": 163840, "max": 180223, "count": 1131}, {"min": 180224, "max": 196607, "count": 716}, {"min": 196608, "max": 212991, "count": 519}, {"min": 212992, "max": 229375, "count": 433}, {"min": 229376, "max": 245759, "count": 387}, {"min": 245760, "max": 262143, "count": 332}, {"min": 262144, "max": 294911, "count": 525}, {"min": 294912, "max": 327679, "count": 394}, {"min": 327680, "max": 360447, "count": 232}, {"min": 360448, "max": 393215, "count": 121}, {"min": 393216, "max": 425983, "count": 80}, {"min": 425984, "max": 458751, "count": 18}, {"min": 458752, "max": 491519, "count": 27}, {"min": 491520, "max": 524287, "count": 18}, {"min": 524288, "max": 589823, "count": 27}, {"min": 589824, "max": 655359, "count": 13}, {"min": 655360, "max": 720895, "count": 7}, {"min": 720896, "max": 786431, "count": 5}, {"min": 786432, "max": 851967, "count": 4}, {"min": 851968, "max": 917503, "count": 4}, {"min": 917504, "max": 983039, "count": 1}, {"min": 983040, "max": 1048575, "count": 1}, {"min": 1048576, "max": 1179647, "count": 1}, {"min": 1179648, "max": 1310719, "count": 2}]
+     },
+     "@comp_pages": 3499214,
+     "@comp_time": {
+      "false": {"count": 410, "average": 19174, "total": 7861603},
+      "true": {"count": 3498804, "average": 21600, "total": 75574898056}
+     },
+     "@decomp_by": {"time": 17, "bash": 51, "pr": 3376573},
+     "@decomp_bytes": {"0": 11196693705},
+     "@decomp_n": {"0": 3376641},
+     "@decomp_ns": {
+      "0,true": [{"min": 1408, "max": 1535, "count": 1}, {"min": 1536, "max": 1663, "count": 8}, {"min": 1664, "max": 1791, "count": 69}, {"min": 1792, "max": 1919, "count": 289}, {"min": 1920, "max": 2047, "count": 1047}, {"min": 2048, "max": 2303, "count": 6292}, {"min": 2304, "max": 2559, "count": 6689}, {"min": 2560, "max": 2815, "count": 2386}, {"min": 2816, "max": 3071, "count": 829}, {"min": 3072, "max": 3327, "count": 325}, {"min": 3328, "max": 3583, "count": 138}, {"min": 3584, "max": 3839, "count": 56}, {"min": 3840, "max": 4095, "count": 23}, {"min": 4096, "max": 4607, "count": 73}, {"min": 4608, "max": 5119, "count": 5780}, {"min": 5120, "max": 5631, "count": 13122}, {"min": 5632, "max": 6143, "count": 17693}, {"min": 6144, "max": 6655, "count": 8718}, {"min": 6656, "max": 7167, "count": 141331}, {"min": 7168, "max": 7679, "count": 728803}, {"min": 7680, "max": 8191, "count": 1257796}, {"min": 8192, "max": 9215, "count": 1029749}, {"min": 9216, "max": 10239, "count": 46658}, {"min": 10240, "max": 11263, "count": 45835}, {"min": 11264, "max": 12287, "count": 34440}, {"min": 12288, "max": 13311, "count": 6177}, {"min": 13312, "max": 14335, "count": 3307}, {"min": 14336, "max": 15359, "count": 1777}, {"min": 15360, "max": 16383, "count": 1297}, {"min": 16384, "max": 18431, "count": 1674}, {"min": 18432, "max": 20479, "count": 1089}, {"min": 20480, "max": 22527, "count": 840}, {"min": 22528, "max": 24575, "count": 777}, {"min": 24576, "max": 26623, "count": 782}, {"min": 26624, "max": 28671, "count": 651}, {"min": 28672, "max": 30719, "count": 517}, {"min": 30720, "max": 32767, "count": 368}, {"min": 32768, "max": 36863, "count": 569}, {"min": 36864, "max": 40959, "count": 458}, {"min": 40960, "max": 45055, "count": 326}, {"min": 45056, "max": 49151, "count": 230}, {"min": 49152, "max": 53247, "count": 191}, {"min": 53248, "max": 57343, "count": 210}, {"min": 57344, "max": 61439, "count": 213}, {"min": 61440, "max": 65535, "count": 199}, {"min": 65536, "max": 73727, "count": 430}, {"min": 73728, "max": 81919, "count": 453}, {"min": 81920, "max": 90111, "count": 547}, {"min": 90112, "max": 98303, "count": 587}, {"min": 98304, "max": 106495, "count": 601}, {"min": 106496, "max": 114687, "count": 577}, {"min": 114688, "max": 122879, "count": 525}, {"min": 122880, "max": 131071, "count": 427}, {"min": 131072, "max": 147455, "count": 682}, {"min": 147456, "max": 163839, "count": 450}, {"min": 163840, "max": 180223, "count": 307}, {"min": 180224, "max": 196607, "count": 202}, {"min": 196608, "max": 212991, "count": 183}, {"min": 212992, "max": 229375, "count": 164}, {"min": 229376, "max": 245759, "count": 139}, {"min": 245760, "max": 262143, "count": 107}, {"min": 262144, "max": 294911, "count": 183}, {"min": 294912, "max": 327679, "count": 113}, {"min": 327680, "max": 360447, "count": 73}, {"min": 360448, "max": 393215, "count": 23}, {"min": 393216, "max": 425983, "count": 15}, {"min": 425984, "max": 458751, "count": 9}, {"min": 458752, "max": 491519, "count": 6}, {"min": 491520, "max": 524287, "count": 8}, {"min": 524288, "max": 589823, "count": 12}, {"min": 589824, "max": 655359, "count": 6}, {"min": 655360, "max": 720895, "count": 1}, {"min": 720896, "max": 786431, "count": 2}, {"min": 786432, "max": 851967, "count": 1}, {"min": 851968, "max": 917503, "count": 1}, {"min": 917504, "max": 983039, "count": 1}, {"min": 983040, "max": 1048575, "count": 3}, {"min": 1048576, "max": 1179647, "count": 0}, {"min": 1179648, "max": 1310719, "count": 0}, {"min": 1310720, "max": 1441791, "count": 0}, {"min": 1441792, "max": 1572863, "count": 1}]
+     },
+     "@decomp_time": {
+      "0,true": {"count": 3376641, "average": 8350, "total": 28196934102}
+     }
+    }
+   }
+  },
+  {
+   "threads": 4,
+   "budget": 90,
+   "limit_mib": 501.0,
+   "memory_high": 525336576,
+   "tracer": "on",
+   "repeat": 2,
+   "status": "ok",
+   "exit_code": 0,
+   "cgroup_id": 14064,
+   "seconds": 37.1647,
+   "read_time_s": 0.85858,
+   "trial_times_s": [6.00575, 6.31206, 6.33025, 7.4727, 7.44774],
+   "job_s": 34.5,
+   "trial_window": {
+    "start": {"t": 0.8852, "psi_some_us": 534169, "psi_full_us": 534169, "zswpout": 90094, "zswpin": 8231, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 277005296, "zswapped": 335310848, "pgmajfault": 8240},
+    "end": {"t": 34.4629, "psi_some_us": 21869603, "psi_full_us": 21869603, "zswpout": 3619329, "zswpin": 3538884, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 256996827, "zswapped": 314368000, "pgmajfault": 3538893}
+   },
+   "memory": {
+    "samples": 369,
+    "trial_avg_current": 525456606,
+    "at_most_zswapped": {"t": 0.9074, "zswap": 278129273, "zswapped": 336637952},
+    "most_cgroup_threads": 6
+   },
+   "output": ["Read Time:           0.85858", "Graph has 4194302 nodes and 64155725 undirected edges for degree: 15", "Trial Time:          6.00575", "Trial Time:          6.31206", "Trial Time:          6.33025", "Trial Time:          7.47270", "Trial Time:          7.44774", "Average Time:        6.71370", "          Finished with result: success", "Main processes terminated with: code=exited, status=0/SUCCESS", "               Service runtime: 37.114s", "             CPU time consumed: 2min 11.083s", "                   Memory peak: 501.9M (swap: 528.9M)"],
+   "before": {
+    "memory.events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0},
+     "full": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0}
+    },
+    "memory.peak": 3911680,
+    "memory.current": 3862528,
+    "memory.swap.current": 0,
+    "memory.zswap.current": 0,
+    "memory.high": 525336576,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1617920, "file": 434176, "kernel": 1658880, "kernel_stack": 16384, "pagetables": 1421312, "sec_pagetables": 0, "percpu": 1280, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 0, "zswapped": 0, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1486848, "active_anon": 4096, "inactive_file": 393216, "active_file": 0, "unevictable": 0, "slab_reclaimable": 35104, "slab_unreclaimable": 171240, "slab": 206344, "hugetlb": 0, "workingset_refault_anon": 0, "workingset_refault_file": 96, "workingset_activate_anon": 0, "workingset_activate_file": 0, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 0, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 0, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 0, "pgsteal": 0, "pswpin": 0, "pswpout": 0, "pgfault": 7734, "pgmajfault": 5, "pgactivate": 0, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 0, "zswpin": 0, "zswpout": 0, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "after": {
+    "memory.events": {"low": 0, "high": 46398, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 52.52, "avg60": 26.78, "avg300": 6.98, "total": 21869603},
+     "full": {"avg10": 52.52, "avg60": 26.78, "avg300": 6.98, "total": 21869603}
+    },
+    "memory.peak": 526344192,
+    "memory.current": 3416064,
+    "memory.swap.current": 270336,
+    "memory.zswap.current": 16945,
+    "memory.high": 525336576,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1347584, "file": 40960, "kernel": 1343488, "kernel_stack": 16384, "pagetables": 1126400, "sec_pagetables": 0, "percpu": 1120, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 899, "zswapped": 45056, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1298432, "active_anon": 8192, "inactive_file": 0, "active_file": 0, "unevictable": 0, "slab_reclaimable": 28648, "slab_unreclaimable": 160584, "slab": 189232, "hugetlb": 0, "workingset_refault_anon": 3538977, "workingset_refault_file": 157, "workingset_activate_anon": 903, "workingset_activate_file": 0, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 3619488, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 7328055, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 124, "pgpromote_success": 0, "pgscan": 7328055, "pgsteal": 3619488, "pswpin": 0, "pswpout": 0, "pgfault": 3873766, "pgmajfault": 3538986, "pgactivate": 33160, "pgdeactivate": 124, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 2, "zswpin": 3538977, "zswpout": 3619329, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "trace": {
+    "attached_probes": 9,
+    "alive_until_stop": true,
+    "lost_events": 0,
+    "stderr": "",
+    "maps": {
+     "@comp_by": {"pr": 3619329},
+     "@comp_bytes": 11930469614,
+     "@comp_ns": {
+      "true": [{"min": 2048, "max": 2303, "count": 23}, {"min": 2304, "max": 2559, "count": 696}, {"min": 2560, "max": 2815, "count": 1658}, {"min": 2816, "max": 3071, "count": 693}, {"min": 3072, "max": 3327, "count": 1642}, {"min": 3328, "max": 3583, "count": 3560}, {"min": 3584, "max": 3839, "count": 1712}, {"min": 3840, "max": 4095, "count": 258}, {"min": 4096, "max": 4607, "count": 140}, {"min": 4608, "max": 5119, "count": 55}, {"min": 5120, "max": 5631, "count": 19}, {"min": 5632, "max": 6143, "count": 9}, {"min": 6144, "max": 6655, "count": 10}, {"min": 6656, "max": 7167, "count": 7}, {"min": 7168, "max": 7679, "count": 1}, {"min": 7680, "max": 8191, "count": 4}, {"min": 8192, "max": 9215, "count": 1}, {"min": 9216, "max": 10239, "count": 3}, {"min": 10240, "max": 11263, "count": 1535}, {"min": 11264, "max": 12287, "count": 1448}, {"min": 12288, "max": 13311, "count": 164}, {"min": 13312, "max": 14335, "count": 48}, {"min": 14336, "max": 15359, "count": 46143}, {"min": 15360, "max": 16383, "count": 1354444}, {"min": 16384, "max": 18431, "count": 444469}, {"min": 18432, "max": 20479, "count": 349108}, {"min": 20480, "max": 22527, "count": 251333}, {"min": 22528, "max": 24575, "count": 220869}, {"min": 24576, "max": 26623, "count": 219272}, {"min": 26624, "max": 28671, "count": 210052}, {"min": 28672, "max": 30719, "count": 220534}, {"min": 30720, "max": 32767, "count": 146772}, {"min": 32768, "max": 36863, "count": 112782}, {"min": 36864, "max": 40959, "count": 5698}, {"min": 40960, "max": 45055, "count": 1748}, {"min": 45056, "max": 49151, "count": 1267}, {"min": 49152, "max": 53247, "count": 777}, {"min": 53248, "max": 57343, "count": 608}, {"min": 57344, "max": 61439, "count": 547}, {"min": 61440, "max": 65535, "count": 569}, {"min": 65536, "max": 73727, "count": 1020}, {"min": 73728, "max": 81919, "count": 1051}, {"min": 81920, "max": 90111, "count": 1257}, {"min": 90112, "max": 98303, "count": 1487}, {"min": 98304, "max": 106495, "count": 1655}, {"min": 106496, "max": 114687, "count": 1793}, {"min": 114688, "max": 122879, "count": 1778}, {"min": 122880, "max": 131071, "count": 1669}, {"min": 131072, "max": 147455, "count": 2597}, {"min": 147456, "max": 163839, "count": 1754}, {"min": 163840, "max": 180223, "count": 1042}, {"min": 180224, "max": 196607, "count": 589}, {"min": 196608, "max": 212991, "count": 332}, {"min": 212992, "max": 229375, "count": 191}, {"min": 229376, "max": 245759, "count": 141}, {"min": 245760, "max": 262143, "count": 78}, {"min": 262144, "max": 294911, "count": 113}, {"min": 294912, "max": 327679, "count": 55}, {"min": 327680, "max": 360447, "count": 24}, {"min": 360448, "max": 393215, "count": 8}, {"min": 393216, "max": 425983, "count": 7}, {"min": 425984, "max": 458751, "count": 3}, {"min": 458752, "max": 491519, "count": 1}, {"min": 491520, "max": 524287, "count": 1}, {"min": 524288, "max": 589823, "count": 0}, {"min": 589824, "max": 655359, "count": 0}, {"min": 655360, "max": 720895, "count": 2}, {"min": 720896, "max": 786431, "count": 1}, {"min": 786432, "max": 851967, "count": 1}, {"min": 851968, "max": 917503, "count": 0}, {"min": 917504, "max": 983039, "count": 1}]
+     },
+     "@comp_pages": 3619329,
+     "@comp_time": {
+      "true": {"count": 3619329, "average": 21166, "total": 76609296079}
+     },
+     "@decomp_by": {"time": 17, "bash": 52, "pr": 3538908},
+     "@decomp_bytes": {"0": 11664394038},
+     "@decomp_n": {"0": 3538977},
+     "@decomp_ns": {
+      "0,true": [{"min": 1408, "max": 1535, "count": 1}, {"min": 1536, "max": 1663, "count": 10}, {"min": 1664, "max": 1791, "count": 50}, {"min": 1792, "max": 1919, "count": 217}, {"min": 1920, "max": 2047, "count": 725}, {"min": 2048, "max": 2303, "count": 4870}, {"min": 2304, "max": 2559, "count": 3500}, {"min": 2560, "max": 2815, "count": 715}, {"min": 2816, "max": 3071, "count": 207}, {"min": 3072, "max": 3327, "count": 88}, {"min": 3328, "max": 3583, "count": 40}, {"min": 3584, "max": 3839, "count": 17}, {"min": 3840, "max": 4095, "count": 6}, {"min": 4096, "max": 4607, "count": 33}, {"min": 4608, "max": 5119, "count": 6465}, {"min": 5120, "max": 5631, "count": 41504}, {"min": 5632, "max": 6143, "count": 28916}, {"min": 6144, "max": 6655, "count": 9241}, {"min": 6656, "max": 7167, "count": 209445}, {"min": 7168, "max": 7679, "count": 999183}, {"min": 7680, "max": 8191, "count": 1415218}, {"min": 8192, "max": 9215, "count": 710098}, {"min": 9216, "max": 10239, "count": 23775}, {"min": 10240, "max": 11263, "count": 43610}, {"min": 11264, "max": 12287, "count": 24776}, {"min": 12288, "max": 13311, "count": 2989}, {"min": 13312, "max": 14335, "count": 1459}, {"min": 14336, "max": 15359, "count": 845}, {"min": 15360, "max": 16383, "count": 656}, {"min": 16384, "max": 18431, "count": 794}, {"min": 18432, "max": 20479, "count": 528}, {"min": 20480, "max": 22527, "count": 336}, {"min": 22528, "max": 24575, "count": 246}, {"min": 24576, "max": 26623, "count": 153}, {"min": 26624, "max": 28671, "count": 121}, {"min": 28672, "max": 30719, "count": 115}, {"min": 30720, "max": 32767, "count": 99}, {"min": 32768, "max": 36863, "count": 192}, {"min": 36864, "max": 40959, "count": 274}, {"min": 40960, "max": 45055, "count": 214}, {"min": 45056, "max": 49151, "count": 166}, {"min": 49152, "max": 53247, "count": 118}, {"min": 53248, "max": 57343, "count": 144}, {"min": 57344, "max": 61439, "count": 199}, {"min": 61440, "max": 65535, "count": 208}, {"min": 65536, "max": 73727, "count": 417}, {"min": 73728, "max": 81919, "count": 528}, {"min": 81920, "max": 90111, "count": 648}, {"min": 90112, "max": 98303, "count": 676}, {"min": 98304, "max": 106495, "count": 725}, {"min": 106496, "max": 114687, "count": 678}, {"min": 114688, "max": 122879, "count": 516}, {"min": 122880, "max": 131071, "count": 457}, {"min": 131072, "max": 147455, "count": 692}, {"min": 147456, "max": 163839, "count": 457}, {"min": 163840, "max": 180223, "count": 242}, {"min": 180224, "max": 196607, "count": 121}, {"min": 196608, "max": 212991, "count": 72}, {"min": 212992, "max": 229375, "count": 47}, {"min": 229376, "max": 245759, "count": 48}, {"min": 245760, "max": 262143, "count": 27}, {"min": 262144, "max": 294911, "count": 30}, {"min": 294912, "max": 327679, "count": 15}, {"min": 327680, "max": 360447, "count": 6}, {"min": 360448, "max": 393215, "count": 3}, {"min": 393216, "max": 425983, "count": 2}, {"min": 425984, "max": 458751, "count": 3}, {"min": 458752, "max": 491519, "count": 1}]
+     },
+     "@decomp_time": {
+      "0,true": {"count": 3538977, "average": 8082, "total": 28604710525}
+     }
+    }
+   }
+  },
+  {
+   "threads": 4,
+   "budget": "max",
+   "limit_mib": null,
+   "memory_high": "max",
+   "tracer": "on",
+   "repeat": 2,
+   "status": "ok",
+   "exit_code": 0,
+   "cgroup_id": 14154,
+   "seconds": 5.0677,
+   "read_time_s": 0.19482,
+   "trial_times_s": [0.45075, 0.4516, 0.45899, 0.44116, 0.44493],
+   "job_s": 2.47,
+   "trial_window": {
+    "start": {"t": 0.2157, "psi_some_us": 45, "psi_full_us": 45, "zswpout": 6, "zswpin": 0, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 227, "zswapped": 24576, "pgmajfault": 9},
+    "end": {"t": 2.4686, "psi_some_us": 1524, "psi_full_us": 1524, "zswpout": 6, "zswpin": 0, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 227, "zswapped": 24576, "pgmajfault": 9}
+   },
+   "memory": {
+    "samples": 50,
+    "trial_avg_current": 582103629,
+    "at_most_zswapped": {"t": 0.3013, "zswap": 227, "zswapped": 24576},
+    "most_cgroup_threads": 6
+   },
+   "output": ["Read Time:           0.19482", "Graph has 4194302 nodes and 64155725 undirected edges for degree: 15", "Trial Time:          0.45075", "Trial Time:          0.45160", "Trial Time:          0.45899", "Trial Time:          0.44116", "Trial Time:          0.44493", "Average Time:        0.44949", "          Finished with result: success", "Main processes terminated with: code=exited, status=0/SUCCESS", "               Service runtime: 5.050s", "             CPU time consumed: 9.063s", "                   Memory peak: 557.2M (swap: 24K)"],
+   "before": {
+    "memory.events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0},
+     "full": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0}
+    },
+    "memory.peak": 3944448,
+    "memory.current": 4460544,
+    "memory.swap.current": 0,
+    "memory.zswap.current": 0,
+    "memory.high": "max",
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1617920, "file": 434176, "kernel": 2097152, "kernel_stack": 16384, "pagetables": 1863680, "sec_pagetables": 0, "percpu": 1120, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 0, "zswapped": 0, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1499136, "active_anon": 8192, "inactive_file": 393216, "active_file": 0, "unevictable": 0, "slab_reclaimable": 37912, "slab_unreclaimable": 158336, "slab": 196248, "hugetlb": 0, "workingset_refault_anon": 0, "workingset_refault_file": 96, "workingset_activate_anon": 0, "workingset_activate_file": 0, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 0, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 0, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 0, "pgsteal": 0, "pswpin": 0, "pswpout": 0, "pgfault": 7224, "pgmajfault": 5, "pgactivate": 1, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 0, "zswpin": 0, "zswpout": 0, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "after": {
+    "memory.events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 1524},
+     "full": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 1524}
+    },
+    "memory.peak": 584286208,
+    "memory.current": 3915776,
+    "memory.swap.current": 24576,
+    "memory.zswap.current": 227,
+    "memory.high": "max",
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1347584, "file": 688128, "kernel": 1593344, "kernel_stack": 16384, "pagetables": 1368064, "sec_pagetables": 0, "percpu": 960, "sock": 0, "vmalloc": 0, "shmem": 61440, "zswap": 227, "zswapped": 24576, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1282048, "active_anon": 12288, "inactive_file": 626688, "active_file": 0, "unevictable": 0, "slab_reclaimable": 37904, "slab_unreclaimable": 156920, "slab": 194824, "hugetlb": 0, "workingset_refault_anon": 0, "workingset_refault_file": 157, "workingset_activate_anon": 0, "workingset_activate_file": 0, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 9, "pgsteal_direct": 1, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 1659, "pgscan_direct": 116, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 1775, "pgsteal": 10, "pswpin": 0, "pswpout": 0, "pgfault": 197210, "pgmajfault": 9, "pgactivate": 2, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 0, "zswpin": 0, "zswpout": 6, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "trace": {
+    "attached_probes": 9,
+    "alive_until_stop": true,
+    "lost_events": 0,
+    "stderr": "",
+    "maps": {
+     "@comp_by": {"pr": 1, "kswapd0": 5},
+     "@comp_bytes": 227,
+     "@comp_ns": {
+      "true": [{"min": 6144, "max": 6655, "count": 1}],
+      "false": [{"min": 6144, "max": 6655, "count": 1}, {"min": 6656, "max": 7167, "count": 2}, {"min": 7168, "max": 7679, "count": 0}, {"min": 7680, "max": 8191, "count": 0}, {"min": 8192, "max": 9215, "count": 1}, {"min": 9216, "max": 10239, "count": 1}]
+     },
+     "@comp_pages": 6,
+     "@comp_time": {
+      "true": {"count": 1, "average": 6625, "total": 6625},
+      "false": {"count": 5, "average": 7608, "total": 38041}
+     }
+    }
+   }
+  },
+  {
+   "threads": 4,
+   "budget": 80,
+   "limit_mib": 446.0,
+   "memory_high": 467664896,
+   "tracer": "on",
+   "repeat": 2,
+   "status": "ok",
+   "exit_code": 0,
+   "cgroup_id": 14244,
+   "seconds": 40.9513,
+   "read_time_s": 2.36109,
+   "trial_times_s": [6.34998, 7.63412, 7.70469, 7.71009, 6.43952],
+   "job_s": 38.29,
+   "trial_window": {
+    "start": {"t": 2.3819, "psi_some_us": 2136622, "psi_full_us": 2136622, "zswpout": 141272, "zswpin": 8271, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 426847022, "zswapped": 529305600, "pgmajfault": 8271},
+    "end": {"t": 38.2346, "psi_some_us": 25432166, "psi_full_us": 25432166, "zswpout": 4041801, "zswpin": 3895209, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 410554983, "zswapped": 525926400, "pgmajfault": 3895209}
+   },
+   "memory": {
+    "samples": 406,
+    "trial_avg_current": 467749113,
+    "at_most_zswapped": {"t": 31.8703, "zswap": 425080344, "zswapped": 537907200},
+    "most_cgroup_threads": 6
+   },
+   "output": ["Read Time:           2.36109", "Graph has 4194302 nodes and 64155725 undirected edges for degree: 15", "Trial Time:          6.34998", "Trial Time:          7.63412", "Trial Time:          7.70469", "Trial Time:          7.71009", "Trial Time:          6.43952", "Average Time:        7.16768", "          Finished with result: success", "Main processes terminated with: code=exited, status=0/SUCCESS", "               Service runtime: 40.878s", "             CPU time consumed: 2min 24.028s", "                   Memory peak: 446.9M (swap: 543.1M)"],
+   "before": {
+    "memory.events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0},
+     "full": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0}
+    },
+    "memory.peak": 3526656,
+    "memory.current": 3751936,
+    "memory.swap.current": 0,
+    "memory.zswap.current": 0,
+    "memory.high": 467664896,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1617920, "file": 40960, "kernel": 1683456, "kernel_stack": 16384, "pagetables": 1458176, "sec_pagetables": 0, "percpu": 960, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 0, "zswapped": 0, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1454080, "active_anon": 4096, "inactive_file": 0, "active_file": 0, "unevictable": 0, "slab_reclaimable": 41640, "slab_unreclaimable": 161192, "slab": 202832, "hugetlb": 0, "workingset_refault_anon": 0, "workingset_refault_file": 0, "workingset_activate_anon": 0, "workingset_activate_file": 0, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 0, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 0, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 0, "pgsteal": 0, "pswpin": 0, "pswpout": 0, "pgfault": 7732, "pgmajfault": 0, "pgactivate": 0, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 0, "zswpin": 0, "zswpout": 0, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "after": {
+    "memory.events": {"low": 0, "high": 42751, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 52.56, "avg60": 29.9, "avg300": 8.04, "total": 25432166},
+     "full": {"avg10": 52.56, "avg60": 29.9, "avg300": 8.04, "total": 25432166}
+    },
+    "memory.peak": 468660224,
+    "memory.current": 3198976,
+    "memory.swap.current": 270336,
+    "memory.zswap.current": 16963,
+    "memory.high": 467664896,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1347584, "file": 40960, "kernel": 1310720, "kernel_stack": 16384, "pagetables": 1105920, "sec_pagetables": 0, "percpu": 800, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 884, "zswapped": 45056, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1265664, "active_anon": 8192, "inactive_file": 0, "active_file": 0, "unevictable": 0, "slab_reclaimable": 21464, "slab_unreclaimable": 150696, "slab": 172160, "hugetlb": 0, "workingset_refault_anon": 3895301, "workingset_refault_file": 0, "workingset_activate_anon": 556, "workingset_activate_file": 0, "workingset_restore_anon": 2, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 4041799, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 8132709, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 168, "pgpromote_success": 0, "pgscan": 8132709, "pgsteal": 4041799, "pswpin": 0, "pswpout": 0, "pgfault": 4254155, "pgmajfault": 3895301, "pgactivate": 21526, "pgdeactivate": 168, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 2, "zswpin": 3895301, "zswpout": 4041801, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "trace": {
+    "attached_probes": 9,
+    "alive_until_stop": true,
+    "lost_events": 0,
+    "stderr": "",
+    "maps": {
+     "@comp_by": {"pr": 4041801},
+     "@comp_bytes": 12707008542,
+     "@comp_ns": {
+      "true": [{"min": 2048, "max": 2303, "count": 81}, {"min": 2304, "max": 2559, "count": 7382}, {"min": 2560, "max": 2815, "count": 9577}, {"min": 2816, "max": 3071, "count": 1584}, {"min": 3072, "max": 3327, "count": 482}, {"min": 3328, "max": 3583, "count": 661}, {"min": 3584, "max": 3839, "count": 480}, {"min": 3840, "max": 4095, "count": 110}, {"min": 4096, "max": 4607, "count": 69}, {"min": 4608, "max": 5119, "count": 40}, {"min": 5120, "max": 5631, "count": 41}, {"min": 5632, "max": 6143, "count": 22}, {"min": 6144, "max": 6655, "count": 16}, {"min": 6656, "max": 7167, "count": 11}, {"min": 7168, "max": 7679, "count": 5}, {"min": 7680, "max": 8191, "count": 3}, {"min": 8192, "max": 9215, "count": 5}, {"min": 9216, "max": 10239, "count": 7}, {"min": 10240, "max": 11263, "count": 1963}, {"min": 11264, "max": 12287, "count": 2654}, {"min": 12288, "max": 13311, "count": 86}, {"min": 13312, "max": 14335, "count": 56}, {"min": 14336, "max": 15359, "count": 51494}, {"min": 15360, "max": 16383, "count": 1558652}, {"min": 16384, "max": 18431, "count": 514045}, {"min": 18432, "max": 20479, "count": 367296}, {"min": 20480, "max": 22527, "count": 263487}, {"min": 22528, "max": 24575, "count": 234254}, {"min": 24576, "max": 26623, "count": 231135}, {"min": 26624, "max": 28671, "count": 218402}, {"min": 28672, "max": 30719, "count": 262679}, {"min": 30720, "max": 32767, "count": 160605}, {"min": 32768, "max": 36863, "count": 118883}, {"min": 36864, "max": 40959, "count": 7528}, {"min": 40960, "max": 45055, "count": 2728}, {"min": 45056, "max": 49151, "count": 1877}, {"min": 49152, "max": 53247, "count": 1008}, {"min": 53248, "max": 57343, "count": 650}, {"min": 57344, "max": 61439, "count": 634}, {"min": 61440, "max": 65535, "count": 567}, {"min": 65536, "max": 73727, "count": 1164}, {"min": 73728, "max": 81919, "count": 1217}, {"min": 81920, "max": 90111, "count": 1379}, {"min": 90112, "max": 98303, "count": 1645}, {"min": 98304, "max": 106495, "count": 1878}, {"min": 106496, "max": 114687, "count": 2041}, {"min": 114688, "max": 122879, "count": 1937}, {"min": 122880, "max": 131071, "count": 1772}, {"min": 131072, "max": 147455, "count": 2856}, {"min": 147456, "max": 163839, "count": 1919}, {"min": 163840, "max": 180223, "count": 1127}, {"min": 180224, "max": 196607, "count": 605}, {"min": 196608, "max": 212991, "count": 351}, {"min": 212992, "max": 229375, "count": 239}, {"min": 229376, "max": 245759, "count": 124}, {"min": 245760, "max": 262143, "count": 97}, {"min": 262144, "max": 294911, "count": 109}, {"min": 294912, "max": 327679, "count": 45}, {"min": 327680, "max": 360447, "count": 21}, {"min": 360448, "max": 393215, "count": 10}, {"min": 393216, "max": 425983, "count": 1}, {"min": 425984, "max": 458751, "count": 1}, {"min": 458752, "max": 491519, "count": 1}, {"min": 491520, "max": 524287, "count": 0}, {"min": 524288, "max": 589823, "count": 0}, {"min": 589824, "max": 655359, "count": 0}, {"min": 655360, "max": 720895, "count": 1}, {"min": 720896, "max": 786431, "count": 1}, {"min": 786432, "max": 851967, "count": 0}, {"min": 851968, "max": 917503, "count": 1}]
+     },
+     "@comp_pages": 4041801,
+     "@comp_time": {
+      "true": {"count": 4041801, "average": 21006, "total": 84905172378}
+     },
+     "@decomp_by": {"time": 17, "bash": 52, "pr": 3895232},
+     "@decomp_bytes": {"0": 12259079782},
+     "@decomp_n": {"0": 3895301},
+     "@decomp_ns": {
+      "0,true": [{"min": 1280, "max": 1407, "count": 2}, {"min": 1408, "max": 1535, "count": 0}, {"min": 1536, "max": 1663, "count": 6}, {"min": 1664, "max": 1791, "count": 51}, {"min": 1792, "max": 1919, "count": 258}, {"min": 1920, "max": 2047, "count": 1038}, {"min": 2048, "max": 2303, "count": 8365}, {"min": 2304, "max": 2559, "count": 8068}, {"min": 2560, "max": 2815, "count": 2001}, {"min": 2816, "max": 3071, "count": 472}, {"min": 3072, "max": 3327, "count": 183}, {"min": 3328, "max": 3583, "count": 57}, {"min": 3584, "max": 3839, "count": 23}, {"min": 3840, "max": 4095, "count": 8}, {"min": 4096, "max": 4607, "count": 101}, {"min": 4608, "max": 5119, "count": 18000}, {"min": 5120, "max": 5631, "count": 102832}, {"min": 5632, "max": 6143, "count": 124821}, {"min": 6144, "max": 6655, "count": 25566}, {"min": 6656, "max": 7167, "count": 210081}, {"min": 7168, "max": 7679, "count": 1028476}, {"min": 7680, "max": 8191, "count": 1501552}, {"min": 8192, "max": 9215, "count": 724478}, {"min": 9216, "max": 10239, "count": 21274}, {"min": 10240, "max": 11263, "count": 58941}, {"min": 11264, "max": 12287, "count": 38922}, {"min": 12288, "max": 13311, "count": 4069}, {"min": 13312, "max": 14335, "count": 1950}, {"min": 14336, "max": 15359, "count": 1140}, {"min": 15360, "max": 16383, "count": 859}, {"min": 16384, "max": 18431, "count": 1109}, {"min": 18432, "max": 20479, "count": 712}, {"min": 20480, "max": 22527, "count": 462}, {"min": 22528, "max": 24575, "count": 275}, {"min": 24576, "max": 26623, "count": 184}, {"min": 26624, "max": 28671, "count": 151}, {"min": 28672, "max": 30719, "count": 91}, {"min": 30720, "max": 32767, "count": 86}, {"min": 32768, "max": 36863, "count": 176}, {"min": 36864, "max": 40959, "count": 251}, {"min": 40960, "max": 45055, "count": 193}, {"min": 45056, "max": 49151, "count": 143}, {"min": 49152, "max": 53247, "count": 99}, {"min": 53248, "max": 57343, "count": 138}, {"min": 57344, "max": 61439, "count": 210}, {"min": 61440, "max": 65535, "count": 236}, {"min": 65536, "max": 73727, "count": 479}, {"min": 73728, "max": 81919, "count": 594}, {"min": 81920, "max": 90111, "count": 696}, {"min": 90112, "max": 98303, "count": 786}, {"min": 98304, "max": 106495, "count": 815}, {"min": 106496, "max": 114687, "count": 751}, {"min": 114688, "max": 122879, "count": 646}, {"min": 122880, "max": 131071, "count": 525}, {"min": 131072, "max": 147455, "count": 766}, {"min": 147456, "max": 163839, "count": 482}, {"min": 163840, "max": 180223, "count": 233}, {"min": 180224, "max": 196607, "count": 143}, {"min": 196608, "max": 212991, "count": 101}, {"min": 212992, "max": 229375, "count": 56}, {"min": 229376, "max": 245759, "count": 38}, {"min": 245760, "max": 262143, "count": 19}, {"min": 262144, "max": 294911, "count": 26}, {"min": 294912, "max": 327679, "count": 20}, {"min": 327680, "max": 360447, "count": 11}, {"min": 360448, "max": 393215, "count": 3}, {"min": 393216, "max": 425983, "count": 1}]
+     },
+     "@decomp_time": {
+      "0,true": {"count": 3895301, "average": 7994, "total": 31141379524}
+     }
+    }
+   }
+  },
+  {
+   "threads": 4,
+   "budget": 95,
+   "limit_mib": 529.0,
+   "memory_high": 554696704,
+   "tracer": "on",
+   "repeat": 2,
+   "status": "ok",
+   "exit_code": 0,
+   "cgroup_id": 14334,
+   "seconds": 38.8873,
+   "read_time_s": 0.61642,
+   "trial_times_s": [6.11302, 7.5141, 7.40123, 7.24927, 7.27991],
+   "job_s": 36.23,
+   "trial_window": {
+    "start": {"t": 0.6415, "psi_some_us": 303062, "psi_full_us": 303062, "zswpout": 39548, "zswpin": 4428, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 114630029, "zswapped": 139010048, "pgmajfault": 4428},
+    "end": {"t": 36.2069, "psi_some_us": 23014989, "psi_full_us": 23014989, "zswpout": 3817567, "zswpin": 3776407, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 126193802, "zswapped": 154501120, "pgmajfault": 3776407}
+   },
+   "memory": {
+    "samples": 386,
+    "trial_avg_current": 554776911,
+    "at_most_zswapped": {"t": 1.107, "zswap": 137079628, "zswapped": 166055936},
+    "most_cgroup_threads": 6
+   },
+   "output": ["Read Time:           0.61642", "Graph has 4194302 nodes and 64155725 undirected edges for degree: 15", "Trial Time:          6.11302", "Trial Time:          7.51410", "Trial Time:          7.40123", "Trial Time:          7.24927", "Trial Time:          7.27991", "Average Time:        7.11151", "          Finished with result: success", "Main processes terminated with: code=exited, status=0/SUCCESS", "               Service runtime: 38.841s", "             CPU time consumed: 2min 19.173s", "                   Memory peak: 529.9M (swap: 528.9M)"],
+   "before": {
+    "memory.events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0},
+     "full": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0}
+    },
+    "memory.peak": 3301376,
+    "memory.current": 3690496,
+    "memory.swap.current": 0,
+    "memory.zswap.current": 0,
+    "memory.high": 554696704,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1617920, "file": 40960, "kernel": 1843200, "kernel_stack": 16384, "pagetables": 1601536, "sec_pagetables": 0, "percpu": 1120, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 0, "zswapped": 0, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1474560, "active_anon": 4096, "inactive_file": 0, "active_file": 0, "unevictable": 0, "slab_reclaimable": 41640, "slab_unreclaimable": 166536, "slab": 208176, "hugetlb": 0, "workingset_refault_anon": 0, "workingset_refault_file": 0, "workingset_activate_anon": 0, "workingset_activate_file": 0, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 0, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 0, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 0, "pgsteal": 0, "pswpin": 0, "pswpout": 0, "pgfault": 7742, "pgmajfault": 0, "pgactivate": 0, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 0, "zswpin": 0, "zswpout": 0, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "after": {
+    "memory.events": {"low": 0, "high": 33270, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 51.73, "avg60": 27.74, "avg300": 7.32, "total": 23014989},
+     "full": {"avg10": 51.73, "avg60": 27.74, "avg300": 7.32, "total": 23014989}
+    },
+    "memory.peak": 555732992,
+    "memory.current": 3420160,
+    "memory.swap.current": 266240,
+    "memory.zswap.current": 16740,
+    "memory.high": 554696704,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1351680, "file": 45056, "kernel": 1187840, "kernel_stack": 16384, "pagetables": 983040, "sec_pagetables": 0, "percpu": 640, "sock": 0, "vmalloc": 0, "shmem": 45056, "zswap": 805, "zswapped": 40960, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1351680, "active_anon": 12288, "inactive_file": 0, "active_file": 0, "unevictable": 0, "slab_reclaimable": 17744, "slab_unreclaimable": 146392, "slab": 164136, "hugetlb": 0, "workingset_refault_anon": 3776500, "workingset_refault_file": 0, "workingset_activate_anon": 810, "workingset_activate_file": 0, "workingset_restore_anon": 30, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 5, "pgsteal_direct": 3817556, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 177, "pgscan_direct": 7798491, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 158, "pgpromote_success": 0, "pgscan": 7798668, "pgsteal": 3817561, "pswpin": 0, "pswpout": 0, "pgfault": 4103502, "pgmajfault": 3776500, "pgactivate": 39531, "pgdeactivate": 158, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 2, "zswpin": 3776500, "zswpout": 3817567, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "trace": {
+    "attached_probes": 9,
+    "alive_until_stop": true,
+    "lost_events": 0,
+    "stderr": "",
+    "maps": {
+     "@comp_by": {"kswapd0": 5, "pr": 3817562},
+     "@comp_bytes": 12620200105,
+     "@comp_ns": {
+      "false": [{"min": 5120, "max": 5631, "count": 4}, {"min": 5632, "max": 6143, "count": 0}, {"min": 6144, "max": 6655, "count": 0}, {"min": 6656, "max": 7167, "count": 0}, {"min": 7168, "max": 7679, "count": 0}, {"min": 7680, "max": 8191, "count": 0}, {"min": 8192, "max": 9215, "count": 0}, {"min": 9216, "max": 10239, "count": 0}, {"min": 10240, "max": 11263, "count": 0}, {"min": 11264, "max": 12287, "count": 1}],
+      "true": [{"min": 2048, "max": 2303, "count": 13}, {"min": 2304, "max": 2559, "count": 307}, {"min": 2560, "max": 2815, "count": 738}, {"min": 2816, "max": 3071, "count": 190}, {"min": 3072, "max": 3327, "count": 407}, {"min": 3328, "max": 3583, "count": 1431}, {"min": 3584, "max": 3839, "count": 1007}, {"min": 3840, "max": 4095, "count": 165}, {"min": 4096, "max": 4607, "count": 92}, {"min": 4608, "max": 5119, "count": 34}, {"min": 5120, "max": 5631, "count": 15}, {"min": 5632, "max": 6143, "count": 9}, {"min": 6144, "max": 6655, "count": 3}, {"min": 6656, "max": 7167, "count": 2}, {"min": 7168, "max": 7679, "count": 0}, {"min": 7680, "max": 8191, "count": 1}, {"min": 8192, "max": 9215, "count": 3}, {"min": 9216, "max": 10239, "count": 4}, {"min": 10240, "max": 11263, "count": 539}, {"min": 11264, "max": 12287, "count": 1436}, {"min": 12288, "max": 13311, "count": 186}, {"min": 13312, "max": 14335, "count": 45}, {"min": 14336, "max": 15359, "count": 63639}, {"min": 15360, "max": 16383, "count": 1439322}, {"min": 16384, "max": 18431, "count": 457480}, {"min": 18432, "max": 20479, "count": 369134}, {"min": 20480, "max": 22527, "count": 266778}, {"min": 22528, "max": 24575, "count": 233924}, {"min": 24576, "max": 26623, "count": 232680}, {"min": 26624, "max": 28671, "count": 223004}, {"min": 28672, "max": 30719, "count": 220671}, {"min": 30720, "max": 32767, "count": 151332}, {"min": 32768, "max": 36863, "count": 119288}, {"min": 36864, "max": 40959, "count": 6954}, {"min": 40960, "max": 45055, "count": 2617}, {"min": 45056, "max": 49151, "count": 1776}, {"min": 49152, "max": 53247, "count": 922}, {"min": 53248, "max": 57343, "count": 684}, {"min": 57344, "max": 61439, "count": 670}, {"min": 61440, "max": 65535, "count": 581}, {"min": 65536, "max": 73727, "count": 1066}, {"min": 73728, "max": 81919, "count": 1157}, {"min": 81920, "max": 90111, "count": 1310}, {"min": 90112, "max": 98303, "count": 1612}, {"min": 98304, "max": 106495, "count": 1722}, {"min": 106496, "max": 114687, "count": 1890}, {"min": 114688, "max": 122879, "count": 1833}, {"min": 122880, "max": 131071, "count": 1712}, {"min": 131072, "max": 147455, "count": 2610}, {"min": 147456, "max": 163839, "count": 1894}, {"min": 163840, "max": 180223, "count": 1065}, {"min": 180224, "max": 196607, "count": 571}, {"min": 196608, "max": 212991, "count": 342}, {"min": 212992, "max": 229375, "count": 220}, {"min": 229376, "max": 245759, "count": 141}, {"min": 245760, "max": 262143, "count": 105}, {"min": 262144, "max": 294911, "count": 128}, {"min": 294912, "max": 327679, "count": 60}, {"min": 327680, "max": 360447, "count": 23}, {"min": 360448, "max": 393215, "count": 8}, {"min": 393216, "max": 425983, "count": 4}, {"min": 425984, "max": 458751, "count": 1}, {"min": 458752, "max": 491519, "count": 0}, {"min": 491520, "max": 524287, "count": 0}, {"min": 524288, "max": 589823, "count": 1}, {"min": 589824, "max": 655359, "count": 1}, {"min": 655360, "max": 720895, "count": 0}, {"min": 720896, "max": 786431, "count": 0}, {"min": 786432, "max": 851967, "count": 2}, {"min": 851968, "max": 917503, "count": 0}, {"min": 917504, "max": 983039, "count": 1}]
+     },
+     "@comp_pages": 3817567,
+     "@comp_time": {
+      "false": {"count": 5, "average": 6816, "total": 34084},
+      "true": {"count": 3817562, "average": 21145, "total": 80723860663}
+     },
+     "@decomp_by": {"time": 17, "bash": 52, "pr": 3776431},
+     "@decomp_bytes": {"0": 12487921435},
+     "@decomp_n": {"0": 3776500},
+     "@decomp_ns": {
+      "0,true": [{"min": 1408, "max": 1535, "count": 1}, {"min": 1536, "max": 1663, "count": 3}, {"min": 1664, "max": 1791, "count": 23}, {"min": 1792, "max": 1919, "count": 73}, {"min": 1920, "max": 2047, "count": 189}, {"min": 2048, "max": 2303, "count": 1730}, {"min": 2304, "max": 2559, "count": 1809}, {"min": 2560, "max": 2815, "count": 379}, {"min": 2816, "max": 3071, "count": 120}, {"min": 3072, "max": 3327, "count": 45}, {"min": 3328, "max": 3583, "count": 25}, {"min": 3584, "max": 3839, "count": 5}, {"min": 3840, "max": 4095, "count": 4}, {"min": 4096, "max": 4607, "count": 18}, {"min": 4608, "max": 5119, "count": 2571}, {"min": 5120, "max": 5631, "count": 42823}, {"min": 5632, "max": 6143, "count": 34522}, {"min": 6144, "max": 6655, "count": 8951}, {"min": 6656, "max": 7167, "count": 164726}, {"min": 7168, "max": 7679, "count": 971156}, {"min": 7680, "max": 8191, "count": 1541263}, {"min": 8192, "max": 9215, "count": 907435}, {"min": 9216, "max": 10239, "count": 24176}, {"min": 10240, "max": 11263, "count": 35894}, {"min": 11264, "max": 12287, "count": 21779}, {"min": 12288, "max": 13311, "count": 2710}, {"min": 13312, "max": 14335, "count": 1444}, {"min": 14336, "max": 15359, "count": 732}, {"min": 15360, "max": 16383, "count": 598}, {"min": 16384, "max": 18431, "count": 871}, {"min": 18432, "max": 20479, "count": 695}, {"min": 20480, "max": 22527, "count": 406}, {"min": 22528, "max": 24575, "count": 250}, {"min": 24576, "max": 26623, "count": 155}, {"min": 26624, "max": 28671, "count": 137}, {"min": 28672, "max": 30719, "count": 89}, {"min": 30720, "max": 32767, "count": 81}, {"min": 32768, "max": 36863, "count": 134}, {"min": 36864, "max": 40959, "count": 207}, {"min": 40960, "max": 45055, "count": 198}, {"min": 45056, "max": 49151, "count": 163}, {"min": 49152, "max": 53247, "count": 121}, {"min": 53248, "max": 57343, "count": 150}, {"min": 57344, "max": 61439, "count": 238}, {"min": 61440, "max": 65535, "count": 204}, {"min": 65536, "max": 73727, "count": 521}, {"min": 73728, "max": 81919, "count": 578}, {"min": 81920, "max": 90111, "count": 690}, {"min": 90112, "max": 98303, "count": 764}, {"min": 98304, "max": 106495, "count": 781}, {"min": 106496, "max": 114687, "count": 742}, {"min": 114688, "max": 122879, "count": 629}, {"min": 122880, "max": 131071, "count": 539}, {"min": 131072, "max": 147455, "count": 771}, {"min": 147456, "max": 163839, "count": 493}, {"min": 163840, "max": 180223, "count": 257}, {"min": 180224, "max": 196607, "count": 124}, {"min": 196608, "max": 212991, "count": 106}, {"min": 212992, "max": 229375, "count": 60}, {"min": 229376, "max": 245759, "count": 58}, {"min": 245760, "max": 262143, "count": 31}, {"min": 262144, "max": 294911, "count": 28}, {"min": 294912, "max": 327679, "count": 8}, {"min": 327680, "max": 360447, "count": 13}, {"min": 360448, "max": 393215, "count": 3}, {"min": 393216, "max": 425983, "count": 0}, {"min": 425984, "max": 458751, "count": 0}, {"min": 458752, "max": 491519, "count": 0}, {"min": 491520, "max": 524287, "count": 0}, {"min": 524288, "max": 589823, "count": 0}, {"min": 589824, "max": 655359, "count": 1}]
+     },
+     "@decomp_time": {
+      "0,true": {"count": 3776500, "average": 8140, "total": 30742245640}
+     }
+    }
+   }
+  },
+  {
+   "threads": 4,
+   "budget": 85,
+   "limit_mib": 474.0,
+   "memory_high": 497025024,
+   "tracer": "on",
+   "repeat": 3,
+   "status": "ok",
+   "exit_code": 0,
+   "cgroup_id": 14424,
+   "seconds": 40.1623,
+   "read_time_s": 1.68816,
+   "trial_times_s": [5.90212, 7.23904, 7.38936, 7.63781, 7.57722],
+   "job_s": 37.53,
+   "trial_window": {
+    "start": {"t": 1.7131, "psi_some_us": 992752, "psi_full_us": 992752, "zswpout": 129758, "zswpin": 8232, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 411541013, "zswapped": 497770496, "pgmajfault": 8235},
+    "end": {"t": 37.4809, "psi_some_us": 23962792, "psi_full_us": 23962792, "zswpout": 3950889, "zswpin": 3831743, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 359639132, "zswapped": 445837312, "pgmajfault": 3831746}
+   },
+   "memory": {
+    "samples": 399,
+    "trial_avg_current": 497109131,
+    "at_most_zswapped": {"t": 14.9479, "zswap": 410965601, "zswapped": 497156096},
+    "most_cgroup_threads": 6
+   },
+   "output": ["Read Time:           1.68816", "Graph has 4194302 nodes and 64155725 undirected edges for degree: 15", "Trial Time:          5.90212", "Trial Time:          7.23904", "Trial Time:          7.38936", "Trial Time:          7.63781", "Trial Time:          7.57722", "Average Time:        7.14911", "          Finished with result: success", "Main processes terminated with: code=exited, status=0/SUCCESS", "               Service runtime: 40.130s", "             CPU time consumed: 2min 22.101s", "                   Memory peak: 475.1M (swap: 533.4M)"],
+   "before": {
+    "memory.events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0},
+     "full": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0}
+    },
+    "memory.peak": 3657728,
+    "memory.current": 3866624,
+    "memory.swap.current": 0,
+    "memory.zswap.current": 0,
+    "memory.high": 497025024,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1617920, "file": 339968, "kernel": 1785856, "kernel_stack": 16384, "pagetables": 1544192, "sec_pagetables": 0, "percpu": 1120, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 0, "zswapped": 0, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1490944, "active_anon": 12288, "inactive_file": 299008, "active_file": 0, "unevictable": 0, "slab_reclaimable": 35376, "slab_unreclaimable": 166776, "slab": 202152, "hugetlb": 0, "workingset_refault_anon": 0, "workingset_refault_file": 73, "workingset_activate_anon": 0, "workingset_activate_file": 0, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 0, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 0, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 0, "pgsteal": 0, "pswpin": 0, "pswpout": 0, "pgfault": 7753, "pgmajfault": 3, "pgactivate": 1, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 0, "zswpin": 0, "zswpout": 0, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "after": {
+    "memory.events": {"low": 0, "high": 45443, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 48.12, "avg60": 28.16, "avg300": 7.57, "total": 23962792},
+     "full": {"avg10": 48.12, "avg60": 28.16, "avg300": 7.57, "total": 23962792}
+    },
+    "memory.peak": 498221056,
+    "memory.current": 3538944,
+    "memory.swap.current": 270336,
+    "memory.zswap.current": 17212,
+    "memory.high": 497025024,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1347584, "file": 40960, "kernel": 1568768, "kernel_stack": 16384, "pagetables": 1359872, "sec_pagetables": 0, "percpu": 960, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 902, "zswapped": 45056, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1286144, "active_anon": 8192, "inactive_file": 0, "active_file": 0, "unevictable": 0, "slab_reclaimable": 28720, "slab_unreclaimable": 156920, "slab": 185640, "hugetlb": 0, "workingset_refault_anon": 3831834, "workingset_refault_file": 73, "workingset_activate_anon": 3157, "workingset_activate_file": 0, "workingset_restore_anon": 50, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 3950964, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 7988425, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 13337, "pgpromote_success": 0, "pgscan": 7988425, "pgsteal": 3950964, "pswpin": 0, "pswpout": 0, "pgfault": 4203619, "pgmajfault": 3831837, "pgactivate": 39103, "pgdeactivate": 13337, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 2, "zswpin": 3831834, "zswpout": 3950889, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "trace": {
+    "attached_probes": 9,
+    "alive_until_stop": true,
+    "lost_events": 0,
+    "stderr": "",
+    "maps": {
+     "@comp_by": {"pr": 3950889},
+     "@comp_bytes": 12949844983,
+     "@comp_ns": {
+      "true": [{"min": 2048, "max": 2303, "count": 96}, {"min": 2304, "max": 2559, "count": 4675}, {"min": 2560, "max": 2815, "count": 9683}, {"min": 2816, "max": 3071, "count": 2011}, {"min": 3072, "max": 3327, "count": 473}, {"min": 3328, "max": 3583, "count": 521}, {"min": 3584, "max": 3839, "count": 234}, {"min": 3840, "max": 4095, "count": 80}, {"min": 4096, "max": 4607, "count": 112}, {"min": 4608, "max": 5119, "count": 67}, {"min": 5120, "max": 5631, "count": 36}, {"min": 5632, "max": 6143, "count": 33}, {"min": 6144, "max": 6655, "count": 13}, {"min": 6656, "max": 7167, "count": 12}, {"min": 7168, "max": 7679, "count": 3}, {"min": 7680, "max": 8191, "count": 8}, {"min": 8192, "max": 9215, "count": 6}, {"min": 9216, "max": 10239, "count": 6}, {"min": 10240, "max": 11263, "count": 1496}, {"min": 11264, "max": 12287, "count": 1483}, {"min": 12288, "max": 13311, "count": 154}, {"min": 13312, "max": 14335, "count": 51}, {"min": 14336, "max": 15359, "count": 61853}, {"min": 15360, "max": 16383, "count": 1485404}, {"min": 16384, "max": 18431, "count": 465799}, {"min": 18432, "max": 20479, "count": 376470}, {"min": 20480, "max": 22527, "count": 270334}, {"min": 22528, "max": 24575, "count": 237554}, {"min": 24576, "max": 26623, "count": 236744}, {"min": 26624, "max": 28671, "count": 225957}, {"min": 28672, "max": 30719, "count": 254976}, {"min": 30720, "max": 32767, "count": 160265}, {"min": 32768, "max": 36863, "count": 120811}, {"min": 36864, "max": 40959, "count": 6580}, {"min": 40960, "max": 45055, "count": 2363}, {"min": 45056, "max": 49151, "count": 1606}, {"min": 49152, "max": 53247, "count": 955}, {"min": 53248, "max": 57343, "count": 601}, {"min": 57344, "max": 61439, "count": 528}, {"min": 61440, "max": 65535, "count": 536}, {"min": 65536, "max": 73727, "count": 1157}, {"min": 73728, "max": 81919, "count": 1206}, {"min": 81920, "max": 90111, "count": 1384}, {"min": 90112, "max": 98303, "count": 1626}, {"min": 98304, "max": 106495, "count": 1872}, {"min": 106496, "max": 114687, "count": 1885}, {"min": 114688, "max": 122879, "count": 1934}, {"min": 122880, "max": 131071, "count": 1738}, {"min": 131072, "max": 147455, "count": 2696}, {"min": 147456, "max": 163839, "count": 1991}, {"min": 163840, "max": 180223, "count": 1154}, {"min": 180224, "max": 196607, "count": 627}, {"min": 196608, "max": 212991, "count": 373}, {"min": 212992, "max": 229375, "count": 204}, {"min": 229376, "max": 245759, "count": 149}, {"min": 245760, "max": 262143, "count": 96}, {"min": 262144, "max": 294911, "count": 125}, {"min": 294912, "max": 327679, "count": 41}, {"min": 327680, "max": 360447, "count": 25}, {"min": 360448, "max": 393215, "count": 12}, {"min": 393216, "max": 425983, "count": 4}, {"min": 425984, "max": 458751, "count": 0}, {"min": 458752, "max": 491519, "count": 1}]
+     },
+     "@comp_pages": 3950889,
+     "@comp_time": {
+      "true": {"count": 3950889, "average": 21137, "total": 83511930127}
+     },
+     "@decomp_by": {"time": 17, "bash": 52, "pr": 3831765},
+     "@decomp_bytes": {"0": 12564789790},
+     "@decomp_n": {"0": 3831834},
+     "@decomp_ns": {
+      "0,true": [{"min": 1536, "max": 1663, "count": 7}, {"min": 1664, "max": 1791, "count": 80}, {"min": 1792, "max": 1919, "count": 356}, {"min": 1920, "max": 2047, "count": 1188}, {"min": 2048, "max": 2303, "count": 7827}, {"min": 2304, "max": 2559, "count": 6179}, {"min": 2560, "max": 2815, "count": 1641}, {"min": 2816, "max": 3071, "count": 518}, {"min": 3072, "max": 3327, "count": 166}, {"min": 3328, "max": 3583, "count": 52}, {"min": 3584, "max": 3839, "count": 14}, {"min": 3840, "max": 4095, "count": 6}, {"min": 4096, "max": 4607, "count": 34}, {"min": 4608, "max": 5119, "count": 7069}, {"min": 5120, "max": 5631, "count": 42633}, {"min": 5632, "max": 6143, "count": 42138}, {"min": 6144, "max": 6655, "count": 11326}, {"min": 6656, "max": 7167, "count": 203627}, {"min": 7168, "max": 7679, "count": 1033974}, {"min": 7680, "max": 8191, "count": 1536299}, {"min": 8192, "max": 9215, "count": 816529}, {"min": 9216, "max": 10239, "count": 20856}, {"min": 10240, "max": 11263, "count": 52432}, {"min": 11264, "max": 12287, "count": 31337}, {"min": 12288, "max": 13311, "count": 2143}, {"min": 13312, "max": 14335, "count": 1067}, {"min": 14336, "max": 15359, "count": 652}, {"min": 15360, "max": 16383, "count": 544}, {"min": 16384, "max": 18431, "count": 741}, {"min": 18432, "max": 20479, "count": 624}, {"min": 20480, "max": 22527, "count": 349}, {"min": 22528, "max": 24575, "count": 240}, {"min": 24576, "max": 26623, "count": 173}, {"min": 26624, "max": 28671, "count": 145}, {"min": 28672, "max": 30719, "count": 117}, {"min": 30720, "max": 32767, "count": 108}, {"min": 32768, "max": 36863, "count": 159}, {"min": 36864, "max": 40959, "count": 266}, {"min": 40960, "max": 45055, "count": 210}, {"min": 45056, "max": 49151, "count": 140}, {"min": 49152, "max": 53247, "count": 131}, {"min": 53248, "max": 57343, "count": 171}, {"min": 57344, "max": 61439, "count": 254}, {"min": 61440, "max": 65535, "count": 231}, {"min": 65536, "max": 73727, "count": 444}, {"min": 73728, "max": 81919, "count": 566}, {"min": 81920, "max": 90111, "count": 699}, {"min": 90112, "max": 98303, "count": 752}, {"min": 98304, "max": 106495, "count": 803}, {"min": 106496, "max": 114687, "count": 759}, {"min": 114688, "max": 122879, "count": 598}, {"min": 122880, "max": 131071, "count": 526}, {"min": 131072, "max": 147455, "count": 773}, {"min": 147456, "max": 163839, "count": 501}, {"min": 163840, "max": 180223, "count": 273}, {"min": 180224, "max": 196607, "count": 134}, {"min": 196608, "max": 212991, "count": 92}, {"min": 212992, "max": 229375, "count": 44}, {"min": 229376, "max": 245759, "count": 46}, {"min": 245760, "max": 262143, "count": 19}, {"min": 262144, "max": 294911, "count": 28}, {"min": 294912, "max": 327679, "count": 14}, {"min": 327680, "max": 360447, "count": 8}, {"min": 360448, "max": 393215, "count": 2}]
+     },
+     "@decomp_time": {
+      "0,true": {"count": 3831834, "average": 8092, "total": 31008785461}
+     }
+    }
+   }
+  },
+  {
+   "threads": 4,
+   "budget": 95,
+   "limit_mib": 529.0,
+   "memory_high": 554696704,
+   "tracer": "on",
+   "repeat": 3,
+   "status": "ok",
+   "exit_code": 0,
+   "cgroup_id": 14514,
+   "seconds": 38.4045,
+   "read_time_s": 0.79523,
+   "trial_times_s": [6.4068, 7.5469, 7.54839, 7.35777, 6.12328],
+   "job_s": 35.84,
+   "trial_window": {
+    "start": {"t": 0.823, "psi_some_us": 327509, "psi_full_us": 327509, "zswpout": 40522, "zswpin": 4397, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 118391719, "zswapped": 143532032, "pgmajfault": 4400},
+    "end": {"t": 35.8144, "psi_some_us": 22302383, "psi_full_us": 22302383, "zswpout": 3694873, "zswpin": 3655387, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 118948013, "zswapped": 147173376, "pgmajfault": 3655390}
+   },
+   "memory": {
+    "samples": 382,
+    "trial_avg_current": 554782010,
+    "at_most_zswapped": {"t": 0.903, "zswap": 137677510, "zswapped": 166920192},
+    "most_cgroup_threads": 6
+   },
+   "output": ["Read Time:           0.79523", "Graph has 4194302 nodes and 64155725 undirected edges for degree: 15", "Trial Time:          6.40680", "Trial Time:          7.54690", "Trial Time:          7.54839", "Trial Time:          7.35777", "Trial Time:          6.12328", "Average Time:        6.99663", "          Finished with result: success", "Main processes terminated with: code=exited, status=0/SUCCESS", "               Service runtime: 38.442s", "             CPU time consumed: 2min 16.498s", "                   Memory peak: 530M (swap: 530M)"],
+   "before": {
+    "memory.events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0},
+     "full": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0}
+    },
+    "memory.peak": 3969024,
+    "memory.current": 4222976,
+    "memory.swap.current": 0,
+    "memory.zswap.current": 0,
+    "memory.high": 554696704,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1617920, "file": 339968, "kernel": 2187264, "kernel_stack": 16384, "pagetables": 1949696, "sec_pagetables": 0, "percpu": 1120, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 0, "zswapped": 0, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1482752, "active_anon": 4096, "inactive_file": 299008, "active_file": 0, "unevictable": 0, "slab_reclaimable": 31448, "slab_unreclaimable": 161696, "slab": 193144, "hugetlb": 0, "workingset_refault_anon": 0, "workingset_refault_file": 73, "workingset_activate_anon": 0, "workingset_activate_file": 0, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 0, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 0, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 0, "pgsteal": 0, "pswpin": 0, "pswpout": 0, "pgfault": 7221, "pgmajfault": 3, "pgactivate": 0, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 0, "zswpin": 0, "zswpout": 0, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "after": {
+    "memory.events": {"low": 0, "high": 32922, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 48.86, "avg60": 26.76, "avg300": 7.08, "total": 22302383},
+     "full": {"avg10": 48.86, "avg60": 26.76, "avg300": 7.08, "total": 22302383}
+    },
+    "memory.peak": 555765760,
+    "memory.current": 3321856,
+    "memory.swap.current": 262144,
+    "memory.zswap.current": 16837,
+    "memory.high": 554696704,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1351680, "file": 45056, "kernel": 1814528, "kernel_stack": 16384, "pagetables": 1589248, "sec_pagetables": 0, "percpu": 960, "sock": 0, "vmalloc": 0, "shmem": 45056, "zswap": 821, "zswapped": 40960, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1327104, "active_anon": 12288, "inactive_file": 0, "active_file": 0, "unevictable": 0, "slab_reclaimable": 26896, "slab_unreclaimable": 156920, "slab": 183816, "hugetlb": 0, "workingset_refault_anon": 3655479, "workingset_refault_file": 73, "workingset_activate_anon": 768, "workingset_activate_file": 0, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 3694948, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 7510470, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 53, "pgpromote_success": 0, "pgscan": 7510470, "pgsteal": 3694948, "pswpin": 0, "pswpout": 0, "pgfault": 3982884, "pgmajfault": 3655482, "pgactivate": 39032, "pgdeactivate": 53, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 2, "zswpin": 3655479, "zswpout": 3694873, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "trace": {
+    "attached_probes": 9,
+    "alive_until_stop": true,
+    "lost_events": 0,
+    "stderr": "",
+    "maps": {
+     "@comp_by": {"pr": 3694873},
+     "@comp_bytes": 12194290845,
+     "@comp_ns": {
+      "true": [{"min": 2048, "max": 2303, "count": 1}, {"min": 2304, "max": 2559, "count": 239}, {"min": 2560, "max": 2815, "count": 482}, {"min": 2816, "max": 3071, "count": 162}, {"min": 3072, "max": 3327, "count": 416}, {"min": 3328, "max": 3583, "count": 1660}, {"min": 3584, "max": 3839, "count": 1058}, {"min": 3840, "max": 4095, "count": 173}, {"min": 4096, "max": 4607, "count": 81}, {"min": 4608, "max": 5119, "count": 39}, {"min": 5120, "max": 5631, "count": 14}, {"min": 5632, "max": 6143, "count": 5}, {"min": 6144, "max": 6655, "count": 4}, {"min": 6656, "max": 7167, "count": 3}, {"min": 7168, "max": 7679, "count": 1}, {"min": 7680, "max": 8191, "count": 2}, {"min": 8192, "max": 9215, "count": 7}, {"min": 9216, "max": 10239, "count": 1}, {"min": 10240, "max": 11263, "count": 328}, {"min": 11264, "max": 12287, "count": 1097}, {"min": 12288, "max": 13311, "count": 359}, {"min": 13312, "max": 14335, "count": 148}, {"min": 14336, "max": 15359, "count": 47444}, {"min": 15360, "max": 16383, "count": 1355642}, {"min": 16384, "max": 18431, "count": 481564}, {"min": 18432, "max": 20479, "count": 357369}, {"min": 20480, "max": 22527, "count": 258662}, {"min": 22528, "max": 24575, "count": 225731}, {"min": 24576, "max": 26623, "count": 223735}, {"min": 26624, "max": 28671, "count": 214857}, {"min": 28672, "max": 30719, "count": 215360}, {"min": 30720, "max": 32767, "count": 148125}, {"min": 32768, "max": 36863, "count": 119576}, {"min": 36864, "max": 40959, "count": 9616}, {"min": 40960, "max": 45055, "count": 4391}, {"min": 45056, "max": 49151, "count": 2845}, {"min": 49152, "max": 53247, "count": 1349}, {"min": 53248, "max": 57343, "count": 829}, {"min": 57344, "max": 61439, "count": 745}, {"min": 61440, "max": 65535, "count": 674}, {"min": 65536, "max": 73727, "count": 1269}, {"min": 73728, "max": 81919, "count": 1277}, {"min": 81920, "max": 90111, "count": 1287}, {"min": 90112, "max": 98303, "count": 1493}, {"min": 98304, "max": 106495, "count": 1685}, {"min": 106496, "max": 114687, "count": 1838}, {"min": 114688, "max": 122879, "count": 1882}, {"min": 122880, "max": 131071, "count": 1698}, {"min": 131072, "max": 147455, "count": 2691}, {"min": 147456, "max": 163839, "count": 1917}, {"min": 163840, "max": 180223, "count": 1160}, {"min": 180224, "max": 196607, "count": 667}, {"min": 196608, "max": 212991, "count": 368}, {"min": 212992, "max": 229375, "count": 233}, {"min": 229376, "max": 245759, "count": 170}, {"min": 245760, "max": 262143, "count": 141}, {"min": 262144, "max": 294911, "count": 148}, {"min": 294912, "max": 327679, "count": 77}, {"min": 327680, "max": 360447, "count": 21}, {"min": 360448, "max": 393215, "count": 20}, {"min": 393216, "max": 425983, "count": 10}, {"min": 425984, "max": 458751, "count": 2}, {"min": 458752, "max": 491519, "count": 2}, {"min": 491520, "max": 524287, "count": 4}, {"min": 524288, "max": 589823, "count": 5}, {"min": 589824, "max": 655359, "count": 1}, {"min": 655360, "max": 720895, "count": 3}, {"min": 720896, "max": 786431, "count": 1}, {"min": 786432, "max": 851967, "count": 1}, {"min": 851968, "max": 917503, "count": 0}, {"min": 917504, "max": 983039, "count": 1}, {"min": 983040, "max": 1048575, "count": 0}, {"min": 1048576, "max": 1179647, "count": 2}, {"min": 1179648, "max": 1310719, "count": 0}, {"min": 1310720, "max": 1441791, "count": 0}, {"min": 1441792, "max": 1572863, "count": 0}, {"min": 1572864, "max": 1703935, "count": 0}, {"min": 1703936, "max": 1835007, "count": 0}, {"min": 1835008, "max": 1966079, "count": 0}, {"min": 1966080, "max": 2097151, "count": 0}, {"min": 2097152, "max": 2359295, "count": 1}, {"min": 2359296, "max": 2621439, "count": 0}, {"min": 2621440, "max": 2883583, "count": 1}, {"min": 2883584, "max": 3145727, "count": 0}, {"min": 3145728, "max": 3407871, "count": 0}, {"min": 3407872, "max": 3670015, "count": 0}, {"min": 3670016, "max": 3932159, "count": 0}, {"min": 3932160, "max": 4194303, "count": 0}, {"min": 4194304, "max": 4718591, "count": 0}, {"min": 4718592, "max": 5242879, "count": 1}, {"min": 5242880, "max": 5767167, "count": 0}, {"min": 5767168, "max": 6291455, "count": 0}, {"min": 6291456, "max": 6815743, "count": 0}, {"min": 6815744, "max": 7340031, "count": 0}, {"min": 7340032, "max": 7864319, "count": 1}, {"min": 7864320, "max": 8388607, "count": 0}, {"min": 8388608, "max": 9437183, "count": 0}, {"min": 9437184, "max": 10485759, "count": 0}, {"min": 10485760, "max": 11534335, "count": 0}, {"min": 11534336, "max": 12582911, "count": 0}, {"min": 12582912, "max": 13631487, "count": 0}, {"min": 13631488, "max": 14680063, "count": 0}, {"min": 14680064, "max": 15728639, "count": 0}, {"min": 15728640, "max": 16777215, "count": 0}, {"min": 16777216, "max": 18874367, "count": 0}, {"min": 18874368, "max": 20971519, "count": 0}, {"min": 20971520, "max": 23068671, "count": 0}, {"min": 23068672, "max": 25165823, "count": 0}, {"min": 25165824, "max": 27262975, "count": 1}]
+     },
+     "@comp_pages": 3694873,
+     "@comp_time": {
+      "true": {"count": 3694873, "average": 21297, "total": 78691745840}
+     },
+     "@decomp_by": {"time": 17, "bash": 51, "pr": 3655411},
+     "@decomp_bytes": {"0": 12068771782},
+     "@decomp_n": {"0": 3655479},
+     "@decomp_ns": {
+      "0,true": [{"min": 1536, "max": 1663, "count": 5}, {"min": 1664, "max": 1791, "count": 21}, {"min": 1792, "max": 1919, "count": 70}, {"min": 1920, "max": 2047, "count": 194}, {"min": 2048, "max": 2303, "count": 1804}, {"min": 2304, "max": 2559, "count": 1675}, {"min": 2560, "max": 2815, "count": 385}, {"min": 2816, "max": 3071, "count": 97}, {"min": 3072, "max": 3327, "count": 48}, {"min": 3328, "max": 3583, "count": 30}, {"min": 3584, "max": 3839, "count": 7}, {"min": 3840, "max": 4095, "count": 6}, {"min": 4096, "max": 4607, "count": 11}, {"min": 4608, "max": 5119, "count": 1996}, {"min": 5120, "max": 5631, "count": 40607}, {"min": 5632, "max": 6143, "count": 36542}, {"min": 6144, "max": 6655, "count": 10166}, {"min": 6656, "max": 7167, "count": 152102}, {"min": 7168, "max": 7679, "count": 927279}, {"min": 7680, "max": 8191, "count": 1485258}, {"min": 8192, "max": 9215, "count": 879663}, {"min": 9216, "max": 10239, "count": 33002}, {"min": 10240, "max": 11263, "count": 38728}, {"min": 11264, "max": 12287, "count": 24357}, {"min": 12288, "max": 13311, "count": 4353}, {"min": 13312, "max": 14335, "count": 2286}, {"min": 14336, "max": 15359, "count": 1217}, {"min": 15360, "max": 16383, "count": 937}, {"min": 16384, "max": 18431, "count": 1262}, {"min": 18432, "max": 20479, "count": 753}, {"min": 20480, "max": 22527, "count": 460}, {"min": 22528, "max": 24575, "count": 330}, {"min": 24576, "max": 26623, "count": 253}, {"min": 26624, "max": 28671, "count": 206}, {"min": 28672, "max": 30719, "count": 176}, {"min": 30720, "max": 32767, "count": 149}, {"min": 32768, "max": 36863, "count": 303}, {"min": 36864, "max": 40959, "count": 272}, {"min": 40960, "max": 45055, "count": 249}, {"min": 45056, "max": 49151, "count": 183}, {"min": 49152, "max": 53247, "count": 153}, {"min": 53248, "max": 57343, "count": 193}, {"min": 57344, "max": 61439, "count": 221}, {"min": 61440, "max": 65535, "count": 202}, {"min": 65536, "max": 73727, "count": 415}, {"min": 73728, "max": 81919, "count": 539}, {"min": 81920, "max": 90111, "count": 668}, {"min": 90112, "max": 98303, "count": 768}, {"min": 98304, "max": 106495, "count": 814}, {"min": 106496, "max": 114687, "count": 755}, {"min": 114688, "max": 122879, "count": 638}, {"min": 122880, "max": 131071, "count": 534}, {"min": 131072, "max": 147455, "count": 808}, {"min": 147456, "max": 163839, "count": 511}, {"min": 163840, "max": 180223, "count": 279}, {"min": 180224, "max": 196607, "count": 170}, {"min": 196608, "max": 212991, "count": 108}, {"min": 212992, "max": 229375, "count": 73}, {"min": 229376, "max": 245759, "count": 51}, {"min": 245760, "max": 262143, "count": 38}, {"min": 262144, "max": 294911, "count": 45}, {"min": 294912, "max": 327679, "count": 18}, {"min": 327680, "max": 360447, "count": 12}, {"min": 360448, "max": 393215, "count": 4}, {"min": 393216, "max": 425983, "count": 3}, {"min": 425984, "max": 458751, "count": 3}, {"min": 458752, "max": 491519, "count": 0}, {"min": 491520, "max": 524287, "count": 1}, {"min": 524288, "max": 589823, "count": 2}, {"min": 589824, "max": 655359, "count": 1}, {"min": 655360, "max": 720895, "count": 0}, {"min": 720896, "max": 786431, "count": 1}, {"min": 786432, "max": 851967, "count": 1}, {"min": 851968, "max": 917503, "count": 0}, {"min": 917504, "max": 983039, "count": 0}, {"min": 983040, "max": 1048575, "count": 1}, {"min": 1048576, "max": 1179647, "count": 1}, {"min": 1179648, "max": 1310719, "count": 0}, {"min": 1310720, "max": 1441791, "count": 0}, {"min": 1441792, "max": 1572863, "count": 0}, {"min": 1572864, "max": 1703935, "count": 0}, {"min": 1703936, "max": 1835007, "count": 0}, {"min": 1835008, "max": 1966079, "count": 0}, {"min": 1966080, "max": 2097151, "count": 0}, {"min": 2097152, "max": 2359295, "count": 0}, {"min": 2359296, "max": 2621439, "count": 1}, {"min": 2621440, "max": 2883583, "count": 0}, {"min": 2883584, "max": 3145727, "count": 0}, {"min": 3145728, "max": 3407871, "count": 0}, {"min": 3407872, "max": 3670015, "count": 0}, {"min": 3670016, "max": 3932159, "count": 0}, {"min": 3932160, "max": 4194303, "count": 0}, {"min": 4194304, "max": 4718591, "count": 1}, {"min": 4718592, "max": 5242879, "count": 0}, {"min": 5242880, "max": 5767167, "count": 1}, {"min": 5767168, "max": 6291455, "count": 0}, {"min": 6291456, "max": 6815743, "count": 1}, {"min": 6815744, "max": 7340031, "count": 0}, {"min": 7340032, "max": 7864319, "count": 0}, {"min": 7864320, "max": 8388607, "count": 1}, {"min": 8388608, "max": 9437183, "count": 0}, {"min": 9437184, "max": 10485759, "count": 0}, {"min": 10485760, "max": 11534335, "count": 0}, {"min": 11534336, "max": 12582911, "count": 0}, {"min": 12582912, "max": 13631487, "count": 0}, {"min": 13631488, "max": 14680063, "count": 0}, {"min": 14680064, "max": 15728639, "count": 0}, {"min": 15728640, "max": 16777215, "count": 0}, {"min": 16777216, "max": 18874367, "count": 0}, {"min": 18874368, "max": 20971519, "count": 0}, {"min": 20971520, "max": 23068671, "count": 0}, {"min": 23068672, "max": 25165823, "count": 0}, {"min": 25165824, "max": 27262975, "count": 0}, {"min": 27262976, "max": 29360127, "count": 1}]
+     },
+     "@decomp_time": {
+      "0,true": {"count": 3655479, "average": 8198, "total": 29969955581}
+     }
+    }
+   }
+  },
+  {
+   "threads": 4,
+   "budget": 90,
+   "limit_mib": 501.0,
+   "memory_high": 525336576,
+   "tracer": "on",
+   "repeat": 3,
+   "status": "ok",
+   "exit_code": 0,
+   "cgroup_id": 14604,
+   "seconds": 40.9698,
+   "read_time_s": 0.90136,
+   "trial_times_s": [7.36737, 7.60642, 7.56774, 7.40093, 7.45719],
+   "job_s": 38.38,
+   "trial_window": {
+    "start": {"t": 0.9244, "psi_some_us": 536424, "psi_full_us": 536424, "zswpout": 90516, "zswpin": 8231, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 278413596, "zswapped": 337039360, "pgmajfault": 8234},
+    "end": {"t": 38.3354, "psi_some_us": 24289537, "psi_full_us": 24289537, "zswpout": 4006473, "zswpin": 3925240, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 258743279, "zswapped": 316133376, "pgmajfault": 3925243}
+   },
+   "memory": {
+    "samples": 406,
+    "trial_avg_current": 525447373,
+    "at_most_zswapped": {"t": 1.3062, "zswap": 279758237, "zswapped": 338452480},
+    "most_cgroup_threads": 6
+   },
+   "output": ["Read Time:           0.90136", "Graph has 4194302 nodes and 64155725 undirected edges for degree: 15", "Trial Time:          7.36737", "Trial Time:          7.60642", "Trial Time:          7.56774", "Trial Time:          7.40093", "Trial Time:          7.45719", "Average Time:        7.47993", "          Finished with result: success", "Main processes terminated with: code=exited, status=0/SUCCESS", "               Service runtime: 40.979s", "             CPU time consumed: 2min 26.369s", "                   Memory peak: 501.9M (swap: 528.9M)"],
+   "before": {
+    "memory.events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0},
+     "full": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0}
+    },
+    "memory.peak": 3858432,
+    "memory.current": 3522560,
+    "memory.swap.current": 0,
+    "memory.zswap.current": 0,
+    "memory.high": 525336576,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1622016, "file": 339968, "kernel": 1712128, "kernel_stack": 16384, "pagetables": 1478656, "sec_pagetables": 0, "percpu": 1120, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 0, "zswapped": 0, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1499136, "active_anon": 8192, "inactive_file": 299008, "active_file": 0, "unevictable": 0, "slab_reclaimable": 38896, "slab_unreclaimable": 166096, "slab": 204992, "hugetlb": 0, "workingset_refault_anon": 0, "workingset_refault_file": 73, "workingset_activate_anon": 0, "workingset_activate_file": 0, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 0, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 0, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 0, "pgsteal": 0, "pswpin": 0, "pswpout": 0, "pgfault": 7741, "pgmajfault": 3, "pgactivate": 0, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 0, "zswpin": 0, "zswpout": 0, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "after": {
+    "memory.events": {"low": 0, "high": 50988, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 52.35, "avg60": 28.81, "avg300": 7.69, "total": 24289537},
+     "full": {"avg10": 52.35, "avg60": 28.81, "avg300": 7.69, "total": 24289537}
+    },
+    "memory.peak": 526344192,
+    "memory.current": 3158016,
+    "memory.swap.current": 274432,
+    "memory.zswap.current": 17175,
+    "memory.high": 525336576,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1351680, "file": 40960, "kernel": 1007616, "kernel_stack": 16384, "pagetables": 802816, "sec_pagetables": 0, "percpu": 960, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 900, "zswapped": 45056, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1343488, "active_anon": 8192, "inactive_file": 0, "active_file": 0, "unevictable": 0, "slab_reclaimable": 27528, "slab_unreclaimable": 155800, "slab": 183328, "hugetlb": 0, "workingset_refault_anon": 3925333, "workingset_refault_file": 73, "workingset_activate_anon": 1136, "workingset_activate_file": 0, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 4006547, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 8125324, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 69, "pgpromote_success": 0, "pgscan": 8125324, "pgsteal": 4006547, "pswpin": 0, "pswpout": 0, "pgfault": 4267306, "pgmajfault": 3925336, "pgactivate": 33354, "pgdeactivate": 69, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 2, "zswpin": 3925333, "zswpout": 4006473, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "trace": {
+    "attached_probes": 9,
+    "alive_until_stop": true,
+    "lost_events": 0,
+    "stderr": "",
+    "maps": {
+     "@comp_by": {"pr": 4006473},
+     "@comp_bytes": 13225277063,
+     "@comp_ns": {
+      "true": [{"min": 2304, "max": 2559, "count": 909}, {"min": 2560, "max": 2815, "count": 1701}, {"min": 2816, "max": 3071, "count": 577}, {"min": 3072, "max": 3327, "count": 1573}, {"min": 3328, "max": 3583, "count": 3740}, {"min": 3584, "max": 3839, "count": 1562}, {"min": 3840, "max": 4095, "count": 232}, {"min": 4096, "max": 4607, "count": 142}, {"min": 4608, "max": 5119, "count": 62}, {"min": 5120, "max": 5631, "count": 23}, {"min": 5632, "max": 6143, "count": 9}, {"min": 6144, "max": 6655, "count": 9}, {"min": 6656, "max": 7167, "count": 7}, {"min": 7168, "max": 7679, "count": 3}, {"min": 7680, "max": 8191, "count": 2}, {"min": 8192, "max": 9215, "count": 4}, {"min": 9216, "max": 10239, "count": 4}, {"min": 10240, "max": 11263, "count": 1498}, {"min": 11264, "max": 12287, "count": 1483}, {"min": 12288, "max": 13311, "count": 139}, {"min": 13312, "max": 14335, "count": 39}, {"min": 14336, "max": 15359, "count": 67707}, {"min": 15360, "max": 16383, "count": 1479551}, {"min": 16384, "max": 18431, "count": 492518}, {"min": 18432, "max": 20479, "count": 385129}, {"min": 20480, "max": 22527, "count": 278383}, {"min": 22528, "max": 24575, "count": 244405}, {"min": 24576, "max": 26623, "count": 242601}, {"min": 26624, "max": 28671, "count": 231900}, {"min": 28672, "max": 30719, "count": 242147}, {"min": 30720, "max": 32767, "count": 162162}, {"min": 32768, "max": 36863, "count": 126912}, {"min": 36864, "max": 40959, "count": 8972}, {"min": 40960, "max": 45055, "count": 3669}, {"min": 45056, "max": 49151, "count": 2505}, {"min": 49152, "max": 53247, "count": 1167}, {"min": 53248, "max": 57343, "count": 773}, {"min": 57344, "max": 61439, "count": 653}, {"min": 61440, "max": 65535, "count": 598}, {"min": 65536, "max": 73727, "count": 1185}, {"min": 73728, "max": 81919, "count": 1203}, {"min": 81920, "max": 90111, "count": 1319}, {"min": 90112, "max": 98303, "count": 1626}, {"min": 98304, "max": 106495, "count": 1792}, {"min": 106496, "max": 114687, "count": 2045}, {"min": 114688, "max": 122879, "count": 2070}, {"min": 122880, "max": 131071, "count": 1736}, {"min": 131072, "max": 147455, "count": 2942}, {"min": 147456, "max": 163839, "count": 2080}, {"min": 163840, "max": 180223, "count": 1211}, {"min": 180224, "max": 196607, "count": 658}, {"min": 196608, "max": 212991, "count": 385}, {"min": 212992, "max": 229375, "count": 231}, {"min": 229376, "max": 245759, "count": 152}, {"min": 245760, "max": 262143, "count": 115}, {"min": 262144, "max": 294911, "count": 132}, {"min": 294912, "max": 327679, "count": 64}, {"min": 327680, "max": 360447, "count": 32}, {"min": 360448, "max": 393215, "count": 13}, {"min": 393216, "max": 425983, "count": 7}, {"min": 425984, "max": 458751, "count": 0}, {"min": 458752, "max": 491519, "count": 1}, {"min": 491520, "max": 524287, "count": 1}, {"min": 524288, "max": 589823, "count": 2}, {"min": 589824, "max": 655359, "count": 0}, {"min": 655360, "max": 720895, "count": 0}, {"min": 720896, "max": 786431, "count": 0}, {"min": 786432, "max": 851967, "count": 0}, {"min": 851968, "max": 917503, "count": 0}, {"min": 917504, "max": 983039, "count": 0}, {"min": 983040, "max": 1048575, "count": 0}, {"min": 1048576, "max": 1179647, "count": 0}, {"min": 1179648, "max": 1310719, "count": 0}, {"min": 1310720, "max": 1441791, "count": 0}, {"min": 1441792, "max": 1572863, "count": 0}, {"min": 1572864, "max": 1703935, "count": 0}, {"min": 1703936, "max": 1835007, "count": 0}, {"min": 1835008, "max": 1966079, "count": 1}]
+     },
+     "@comp_pages": 4006473,
+     "@comp_time": {
+      "true": {"count": 4006473, "average": 21213, "total": 84990052874}
+     },
+     "@decomp_by": {"time": 17, "bash": 52, "pr": 3925264},
+     "@decomp_bytes": {"0": 12956574744},
+     "@decomp_n": {"0": 3925333},
+     "@decomp_ns": {
+      "0,true": [{"min": 1408, "max": 1535, "count": 3}, {"min": 1536, "max": 1663, "count": 8}, {"min": 1664, "max": 1791, "count": 59}, {"min": 1792, "max": 1919, "count": 177}, {"min": 1920, "max": 2047, "count": 573}, {"min": 2048, "max": 2303, "count": 4520}, {"min": 2304, "max": 2559, "count": 3917}, {"min": 2560, "max": 2815, "count": 928}, {"min": 2816, "max": 3071, "count": 207}, {"min": 3072, "max": 3327, "count": 78}, {"min": 3328, "max": 3583, "count": 24}, {"min": 3584, "max": 3839, "count": 12}, {"min": 3840, "max": 4095, "count": 3}, {"min": 4096, "max": 4607, "count": 34}, {"min": 4608, "max": 5119, "count": 5956}, {"min": 5120, "max": 5631, "count": 39944}, {"min": 5632, "max": 6143, "count": 33120}, {"min": 6144, "max": 6655, "count": 9643}, {"min": 6656, "max": 7167, "count": 186171}, {"min": 7168, "max": 7679, "count": 990626}, {"min": 7680, "max": 8191, "count": 1545090}, {"min": 8192, "max": 9215, "count": 975175}, {"min": 9216, "max": 10239, "count": 32177}, {"min": 10240, "max": 11263, "count": 46325}, {"min": 11264, "max": 12287, "count": 30671}, {"min": 12288, "max": 13311, "count": 4097}, {"min": 13312, "max": 14335, "count": 1923}, {"min": 14336, "max": 15359, "count": 1059}, {"min": 15360, "max": 16383, "count": 770}, {"min": 16384, "max": 18431, "count": 995}, {"min": 18432, "max": 20479, "count": 664}, {"min": 20480, "max": 22527, "count": 386}, {"min": 22528, "max": 24575, "count": 275}, {"min": 24576, "max": 26623, "count": 196}, {"min": 26624, "max": 28671, "count": 167}, {"min": 28672, "max": 30719, "count": 167}, {"min": 30720, "max": 32767, "count": 117}, {"min": 32768, "max": 36863, "count": 275}, {"min": 36864, "max": 40959, "count": 298}, {"min": 40960, "max": 45055, "count": 236}, {"min": 45056, "max": 49151, "count": 167}, {"min": 49152, "max": 53247, "count": 146}, {"min": 53248, "max": 57343, "count": 163}, {"min": 57344, "max": 61439, "count": 276}, {"min": 61440, "max": 65535, "count": 230}, {"min": 65536, "max": 73727, "count": 444}, {"min": 73728, "max": 81919, "count": 551}, {"min": 81920, "max": 90111, "count": 764}, {"min": 90112, "max": 98303, "count": 765}, {"min": 98304, "max": 106495, "count": 820}, {"min": 106496, "max": 114687, "count": 775}, {"min": 114688, "max": 122879, "count": 647}, {"min": 122880, "max": 131071, "count": 517}, {"min": 131072, "max": 147455, "count": 839}, {"min": 147456, "max": 163839, "count": 511}, {"min": 163840, "max": 180223, "count": 246}, {"min": 180224, "max": 196607, "count": 126}, {"min": 196608, "max": 212991, "count": 83}, {"min": 212992, "max": 229375, "count": 58}, {"min": 229376, "max": 245759, "count": 48}, {"min": 245760, "max": 262143, "count": 29}, {"min": 262144, "max": 294911, "count": 25}, {"min": 294912, "max": 327679, "count": 15}, {"min": 327680, "max": 360447, "count": 9}, {"min": 360448, "max": 393215, "count": 10}, {"min": 393216, "max": 425983, "count": 2}, {"min": 425984, "max": 458751, "count": 0}, {"min": 458752, "max": 491519, "count": 0}, {"min": 491520, "max": 524287, "count": 0}, {"min": 524288, "max": 589823, "count": 0}, {"min": 589824, "max": 655359, "count": 0}, {"min": 655360, "max": 720895, "count": 0}, {"min": 720896, "max": 786431, "count": 1}]
+     },
+     "@decomp_time": {
+      "0,true": {"count": 3925333, "average": 8157, "total": 32021881879}
+     }
+    }
+   }
+  },
+  {
+   "threads": 4,
+   "budget": "max",
+   "limit_mib": null,
+   "memory_high": "max",
+   "tracer": "on",
+   "repeat": 3,
+   "status": "ok",
+   "exit_code": 0,
+   "cgroup_id": 14694,
+   "seconds": 5.1525,
+   "read_time_s": 0.18883,
+   "trial_times_s": [0.46565, 0.44586, 0.43248, 0.48483, 0.48198],
+   "job_s": 2.52,
+   "trial_window": {
+    "start": {"t": 0.2128, "psi_some_us": 0, "psi_full_us": 0, "zswpout": 0, "zswpin": 0, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 0, "zswapped": 0, "pgmajfault": 3},
+    "end": {"t": 2.5287, "psi_some_us": 0, "psi_full_us": 0, "zswpout": 0, "zswpin": 0, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 0, "zswapped": 0, "pgmajfault": 3}
+   },
+   "memory": {
+    "samples": 51,
+    "trial_avg_current": 582295093,
+    "at_most_zswapped": {"t": 0.0, "zswap": 0, "zswapped": 0},
+    "most_cgroup_threads": 6
+   },
+   "output": ["Read Time:           0.18883", "Graph has 4194302 nodes and 64155725 undirected edges for degree: 15", "Trial Time:          0.46565", "Trial Time:          0.44586", "Trial Time:          0.43248", "Trial Time:          0.48483", "Trial Time:          0.48198", "Average Time:        0.46216", "          Finished with result: success", "Main processes terminated with: code=exited, status=0/SUCCESS", "               Service runtime: 5.113s", "             CPU time consumed: 9.298s", "                   Memory peak: 557.1M (swap: 0B)"],
+   "before": {
+    "memory.events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0},
+     "full": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0}
+    },
+    "memory.peak": 4608000,
+    "memory.current": 4464640,
+    "memory.swap.current": 0,
+    "memory.zswap.current": 0,
+    "memory.high": "max",
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1622016, "file": 339968, "kernel": 1216512, "kernel_stack": 16384, "pagetables": 1007616, "sec_pagetables": 0, "percpu": 640, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 0, "zswapped": 0, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1466368, "active_anon": 4096, "inactive_file": 299008, "active_file": 0, "unevictable": 0, "slab_reclaimable": 29440, "slab_unreclaimable": 146064, "slab": 175504, "hugetlb": 0, "workingset_refault_anon": 0, "workingset_refault_file": 73, "workingset_activate_anon": 0, "workingset_activate_file": 0, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 0, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 0, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 0, "pgsteal": 0, "pswpin": 0, "pswpout": 0, "pgfault": 7250, "pgmajfault": 3, "pgactivate": 0, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 0, "zswpin": 0, "zswpout": 0, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "after": {
+    "memory.events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0},
+     "full": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0}
+    },
+    "memory.peak": 584220672,
+    "memory.current": 5582848,
+    "memory.swap.current": 0,
+    "memory.zswap.current": 0,
+    "memory.high": "max",
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1347584, "file": 2260992, "kernel": 1404928, "kernel_stack": 16384, "pagetables": 1183744, "sec_pagetables": 0, "percpu": 960, "sock": 0, "vmalloc": 0, "shmem": 86016, "zswap": 0, "zswapped": 0, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1392640, "active_anon": 12288, "inactive_file": 929792, "active_file": 1245184, "unevictable": 0, "slab_reclaimable": 37704, "slab_unreclaimable": 156280, "slab": 193984, "hugetlb": 0, "workingset_refault_anon": 0, "workingset_refault_file": 534, "workingset_activate_anon": 0, "workingset_activate_file": 304, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 3, "pgsteal_direct": 0, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 3, "pgscan_direct": 0, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 3, "pgsteal": 3, "pswpin": 0, "pswpout": 0, "pgfault": 196765, "pgmajfault": 4, "pgactivate": 2, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 0, "zswpin": 0, "zswpout": 0, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "trace": {
+    "attached_probes": 9,
+    "alive_until_stop": true,
+    "lost_events": 0,
+    "stderr": "",
+    "maps": {}
+   }
+  },
+  {
+   "threads": 4,
+   "budget": 80,
+   "limit_mib": 446.0,
+   "memory_high": 467664896,
+   "tracer": "on",
+   "repeat": 3,
+   "status": "ok",
+   "exit_code": 0,
+   "cgroup_id": 14784,
+   "seconds": 41.7365,
+   "read_time_s": 2.42143,
+   "trial_times_s": [7.53711, 7.69178, 6.45789, 6.95678, 7.96037],
+   "job_s": 39.13,
+   "trial_window": {
+    "start": {"t": 2.4531, "psi_some_us": 2085913, "psi_full_us": 2085913, "zswpout": 141341, "zswpin": 8271, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 426865871, "zswapped": 529448960, "pgmajfault": 8277},
+    "end": {"t": 39.0728, "psi_some_us": 25410464, "psi_full_us": 25410464, "zswpout": 4041234, "zswpin": 3895223, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 408745693, "zswapped": 523968512, "pgmajfault": 3895230}
+   },
+   "memory": {
+    "samples": 415,
+    "trial_avg_current": 467673645,
+    "at_most_zswapped": {"t": 2.4432, "zswap": 428457523, "zswapped": 543318016},
+    "most_cgroup_threads": 6
+   },
+   "output": ["Read Time:           2.42143", "Graph has 4194302 nodes and 64155725 undirected edges for degree: 15", "Trial Time:          7.53711", "Trial Time:          7.69178", "Trial Time:          6.45789", "Trial Time:          6.95678", "Trial Time:          7.96037", "Average Time:        7.32078", "          Finished with result: success", "Main processes terminated with: code=exited, status=0/SUCCESS", "               Service runtime: 41.720s", "             CPU time consumed: 2min 26.416s", "                   Memory peak: 447M (swap: 543.1M)"],
+   "before": {
+    "memory.events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0},
+     "full": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0}
+    },
+    "memory.peak": 3616768,
+    "memory.current": 3964928,
+    "memory.swap.current": 0,
+    "memory.zswap.current": 0,
+    "memory.high": 467664896,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1622016, "file": 81920, "kernel": 1826816, "kernel_stack": 16384, "pagetables": 1581056, "sec_pagetables": 0, "percpu": 1280, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 0, "zswapped": 0, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1454080, "active_anon": 4096, "inactive_file": 0, "active_file": 40960, "unevictable": 0, "slab_reclaimable": 41616, "slab_unreclaimable": 172320, "slab": 213936, "hugetlb": 0, "workingset_refault_anon": 0, "workingset_refault_file": 10, "workingset_activate_anon": 0, "workingset_activate_file": 10, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 0, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 0, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 0, "pgsteal": 0, "pswpin": 0, "pswpout": 0, "pgfault": 7745, "pgmajfault": 2, "pgactivate": 0, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 0, "zswpin": 0, "zswpout": 0, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "after": {
+    "memory.events": {"low": 0, "high": 42940, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 55.92, "avg60": 30.01, "avg300": 8.02, "total": 25410464},
+     "full": {"avg10": 55.92, "avg60": 30.01, "avg300": 8.02, "total": 25410464}
+    },
+    "memory.peak": 468733952,
+    "memory.current": 5959680,
+    "memory.swap.current": 274432,
+    "memory.zswap.current": 17132,
+    "memory.high": 467664896,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1351680, "file": 2650112, "kernel": 1585152, "kernel_stack": 16384, "pagetables": 1380352, "sec_pagetables": 0, "percpu": 640, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 894, "zswapped": 45056, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1269760, "active_anon": 8192, "inactive_file": 2609152, "active_file": 0, "unevictable": 0, "slab_reclaimable": 23704, "slab_unreclaimable": 147312, "slab": 171016, "hugetlb": 0, "workingset_refault_anon": 3895314, "workingset_refault_file": 701, "workingset_activate_anon": 694, "workingset_activate_file": 64, "workingset_restore_anon": 4, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 55, "pgsteal_direct": 4041242, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 120, "pgscan_direct": 8135213, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 469, "pgpromote_success": 0, "pgscan": 8135333, "pgsteal": 4041297, "pswpin": 0, "pswpout": 0, "pgfault": 4253797, "pgmajfault": 3895326, "pgactivate": 21276, "pgdeactivate": 469, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 2, "zswpin": 3895314, "zswpout": 4041234, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "trace": {
+    "attached_probes": 9,
+    "alive_until_stop": true,
+    "lost_events": 0,
+    "stderr": "",
+    "maps": {
+     "@comp_by": {"claude": 1, "kswapd0": 55, "pr": 4041178},
+     "@comp_bytes": 12705778886,
+     "@comp_ns": {
+      "false": [{"min": 15360, "max": 16383, "count": 24}, {"min": 16384, "max": 18431, "count": 20}, {"min": 18432, "max": 20479, "count": 0}, {"min": 20480, "max": 22527, "count": 0}, {"min": 22528, "max": 24575, "count": 0}, {"min": 24576, "max": 26623, "count": 1}, {"min": 26624, "max": 28671, "count": 1}, {"min": 28672, "max": 30719, "count": 3}, {"min": 30720, "max": 32767, "count": 0}, {"min": 32768, "max": 36863, "count": 0}, {"min": 36864, "max": 40959, "count": 1}, {"min": 40960, "max": 45055, "count": 1}, {"min": 45056, "max": 49151, "count": 1}, {"min": 49152, "max": 53247, "count": 0}, {"min": 53248, "max": 57343, "count": 1}, {"min": 57344, "max": 61439, "count": 0}, {"min": 61440, "max": 65535, "count": 0}, {"min": 65536, "max": 73727, "count": 0}, {"min": 73728, "max": 81919, "count": 1}, {"min": 81920, "max": 90111, "count": 0}, {"min": 90112, "max": 98303, "count": 0}, {"min": 98304, "max": 106495, "count": 0}, {"min": 106496, "max": 114687, "count": 0}, {"min": 114688, "max": 122879, "count": 0}, {"min": 122880, "max": 131071, "count": 0}, {"min": 131072, "max": 147455, "count": 0}, {"min": 147456, "max": 163839, "count": 0}, {"min": 163840, "max": 180223, "count": 0}, {"min": 180224, "max": 196607, "count": 0}, {"min": 196608, "max": 212991, "count": 1}, {"min": 212992, "max": 229375, "count": 0}, {"min": 229376, "max": 245759, "count": 0}, {"min": 245760, "max": 262143, "count": 0}, {"min": 262144, "max": 294911, "count": 0}, {"min": 294912, "max": 327679, "count": 0}, {"min": 327680, "max": 360447, "count": 0}, {"min": 360448, "max": 393215, "count": 0}, {"min": 393216, "max": 425983, "count": 0}, {"min": 425984, "max": 458751, "count": 0}, {"min": 458752, "max": 491519, "count": 0}, {"min": 491520, "max": 524287, "count": 0}, {"min": 524288, "max": 589823, "count": 0}, {"min": 589824, "max": 655359, "count": 0}, {"min": 655360, "max": 720895, "count": 0}, {"min": 720896, "max": 786431, "count": 0}, {"min": 786432, "max": 851967, "count": 0}, {"min": 851968, "max": 917503, "count": 1}],
+      "true": [{"min": 2048, "max": 2303, "count": 56}, {"min": 2304, "max": 2559, "count": 6564}, {"min": 2560, "max": 2815, "count": 9860}, {"min": 2816, "max": 3071, "count": 1748}, {"min": 3072, "max": 3327, "count": 730}, {"min": 3328, "max": 3583, "count": 781}, {"min": 3584, "max": 3839, "count": 458}, {"min": 3840, "max": 4095, "count": 112}, {"min": 4096, "max": 4607, "count": 87}, {"min": 4608, "max": 5119, "count": 44}, {"min": 5120, "max": 5631, "count": 39}, {"min": 5632, "max": 6143, "count": 16}, {"min": 6144, "max": 6655, "count": 21}, {"min": 6656, "max": 7167, "count": 8}, {"min": 7168, "max": 7679, "count": 6}, {"min": 7680, "max": 8191, "count": 3}, {"min": 8192, "max": 9215, "count": 11}, {"min": 9216, "max": 10239, "count": 16}, {"min": 10240, "max": 11263, "count": 2166}, {"min": 11264, "max": 12287, "count": 2289}, {"min": 12288, "max": 13311, "count": 160}, {"min": 13312, "max": 14335, "count": 62}, {"min": 14336, "max": 15359, "count": 62800}, {"min": 15360, "max": 16383, "count": 1513045}, {"min": 16384, "max": 18431, "count": 529711}, {"min": 18432, "max": 20479, "count": 371065}, {"min": 20480, "max": 22527, "count": 264661}, {"min": 22528, "max": 24575, "count": 235125}, {"min": 24576, "max": 26623, "count": 230695}, {"min": 26624, "max": 28671, "count": 217345}, {"min": 28672, "max": 30719, "count": 259690}, {"min": 30720, "max": 32767, "count": 161549}, {"min": 32768, "max": 36863, "count": 122671}, {"min": 36864, "max": 40959, "count": 12034}, {"min": 40960, "max": 45055, "count": 5314}, {"min": 45056, "max": 49151, "count": 3639}, {"min": 49152, "max": 53247, "count": 1750}, {"min": 53248, "max": 57343, "count": 1006}, {"min": 57344, "max": 61439, "count": 838}, {"min": 61440, "max": 65535, "count": 822}, {"min": 65536, "max": 73727, "count": 1361}, {"min": 73728, "max": 81919, "count": 1262}, {"min": 81920, "max": 90111, "count": 1388}, {"min": 90112, "max": 98303, "count": 1561}, {"min": 98304, "max": 106495, "count": 1687}, {"min": 106496, "max": 114687, "count": 1978}, {"min": 114688, "max": 122879, "count": 1851}, {"min": 122880, "max": 131071, "count": 1638}, {"min": 131072, "max": 147455, "count": 2847}, {"min": 147456, "max": 163839, "count": 2036}, {"min": 163840, "max": 180223, "count": 1198}, {"min": 180224, "max": 196607, "count": 801}, {"min": 196608, "max": 212991, "count": 531}, {"min": 212992, "max": 229375, "count": 376}, {"min": 229376, "max": 245759, "count": 329}, {"min": 245760, "max": 262143, "count": 256}, {"min": 262144, "max": 294911, "count": 444}, {"min": 294912, "max": 327679, "count": 251}, {"min": 327680, "max": 360447, "count": 164}, {"min": 360448, "max": 393215, "count": 69}, {"min": 393216, "max": 425983, "count": 42}, {"min": 425984, "max": 458751, "count": 35}, {"min": 458752, "max": 491519, "count": 15}, {"min": 491520, "max": 524287, "count": 7}, {"min": 524288, "max": 589823, "count": 12}, {"min": 589824, "max": 655359, "count": 12}, {"min": 655360, "max": 720895, "count": 8}, {"min": 720896, "max": 786431, "count": 7}, {"min": 786432, "max": 851967, "count": 2}, {"min": 851968, "max": 917503, "count": 3}, {"min": 917504, "max": 983039, "count": 2}, {"min": 983040, "max": 1048575, "count": 2}, {"min": 1048576, "max": 1179647, "count": 2}, {"min": 1179648, "max": 1310719, "count": 0}, {"min": 1310720, "max": 1441791, "count": 0}, {"min": 1441792, "max": 1572863, "count": 0}, {"min": 1572864, "max": 1703935, "count": 1}, {"min": 1703936, "max": 1835007, "count": 0}, {"min": 1835008, "max": 1966079, "count": 0}, {"min": 1966080, "max": 2097151, "count": 1}, {"min": 2097152, "max": 2359295, "count": 0}, {"min": 2359296, "max": 2621439, "count": 0}, {"min": 2621440, "max": 2883583, "count": 1}, {"min": 2883584, "max": 3145727, "count": 0}, {"min": 3145728, "max": 3407871, "count": 0}, {"min": 3407872, "max": 3670015, "count": 0}, {"min": 3670016, "max": 3932159, "count": 0}, {"min": 3932160, "max": 4194303, "count": 0}, {"min": 4194304, "max": 4718591, "count": 0}, {"min": 4718592, "max": 5242879, "count": 0}, {"min": 5242880, "max": 5767167, "count": 1}]
+     },
+     "@comp_pages": 4041234,
+     "@comp_time": {
+      "true": {"count": 4041178, "average": 21207, "total": 85703263329},
+      "false": {"count": 56, "average": 39480, "total": 2210883}
+     },
+     "@decomp_by": {"time": 17, "bash": 52, "pr": 3895245},
+     "@decomp_bytes": {"0": 12259971250},
+     "@decomp_n": {"0": 3895314},
+     "@decomp_ns": {
+      "0,true": [{"min": 1408, "max": 1535, "count": 1}, {"min": 1536, "max": 1663, "count": 2}, {"min": 1664, "max": 1791, "count": 46}, {"min": 1792, "max": 1919, "count": 264}, {"min": 1920, "max": 2047, "count": 951}, {"min": 2048, "max": 2303, "count": 7398}, {"min": 2304, "max": 2559, "count": 8174}, {"min": 2560, "max": 2815, "count": 2489}, {"min": 2816, "max": 3071, "count": 669}, {"min": 3072, "max": 3327, "count": 221}, {"min": 3328, "max": 3583, "count": 112}, {"min": 3584, "max": 3839, "count": 54}, {"min": 3840, "max": 4095, "count": 33}, {"min": 4096, "max": 4607, "count": 99}, {"min": 4608, "max": 5119, "count": 16525}, {"min": 5120, "max": 5631, "count": 91056}, {"min": 5632, "max": 6143, "count": 126636}, {"min": 6144, "max": 6655, "count": 32119}, {"min": 6656, "max": 7167, "count": 202439}, {"min": 7168, "max": 7679, "count": 948372}, {"min": 7680, "max": 8191, "count": 1414998}, {"min": 8192, "max": 9215, "count": 859608}, {"min": 9216, "max": 10239, "count": 43636}, {"min": 10240, "max": 11263, "count": 64937}, {"min": 11264, "max": 12287, "count": 45042}, {"min": 12288, "max": 13311, "count": 6509}, {"min": 13312, "max": 14335, "count": 3561}, {"min": 14336, "max": 15359, "count": 2157}, {"min": 15360, "max": 16383, "count": 1587}, {"min": 16384, "max": 18431, "count": 1880}, {"min": 18432, "max": 20479, "count": 1211}, {"min": 20480, "max": 22527, "count": 719}, {"min": 22528, "max": 24575, "count": 552}, {"min": 24576, "max": 26623, "count": 463}, {"min": 26624, "max": 28671, "count": 351}, {"min": 28672, "max": 30719, "count": 296}, {"min": 30720, "max": 32767, "count": 228}, {"min": 32768, "max": 36863, "count": 419}, {"min": 36864, "max": 40959, "count": 397}, {"min": 40960, "max": 45055, "count": 241}, {"min": 45056, "max": 49151, "count": 208}, {"min": 49152, "max": 53247, "count": 170}, {"min": 53248, "max": 57343, "count": 207}, {"min": 57344, "max": 61439, "count": 253}, {"min": 61440, "max": 65535, "count": 270}, {"min": 65536, "max": 73727, "count": 459}, {"min": 73728, "max": 81919, "count": 586}, {"min": 81920, "max": 90111, "count": 674}, {"min": 90112, "max": 98303, "count": 789}, {"min": 98304, "max": 106495, "count": 776}, {"min": 106496, "max": 114687, "count": 639}, {"min": 114688, "max": 122879, "count": 612}, {"min": 122880, "max": 131071, "count": 504}, {"min": 131072, "max": 147455, "count": 796}, {"min": 147456, "max": 163839, "count": 563}, {"min": 163840, "max": 180223, "count": 275}, {"min": 180224, "max": 196607, "count": 214}, {"min": 196608, "max": 212991, "count": 174}, {"min": 212992, "max": 229375, "count": 130}, {"min": 229376, "max": 245759, "count": 98}, {"min": 245760, "max": 262143, "count": 95}, {"min": 262144, "max": 294911, "count": 155}, {"min": 294912, "max": 327679, "count": 91}, {"min": 327680, "max": 360447, "count": 40}, {"min": 360448, "max": 393215, "count": 18}, {"min": 393216, "max": 425983, "count": 21}, {"min": 425984, "max": 458751, "count": 11}, {"min": 458752, "max": 491519, "count": 6}, {"min": 491520, "max": 524287, "count": 6}, {"min": 524288, "max": 589823, "count": 7}, {"min": 589824, "max": 655359, "count": 1}, {"min": 655360, "max": 720895, "count": 2}, {"min": 720896, "max": 786431, "count": 1}, {"min": 786432, "max": 851967, "count": 2}, {"min": 851968, "max": 917503, "count": 1}, {"min": 917504, "max": 983039, "count": 1}, {"min": 983040, "max": 1048575, "count": 0}, {"min": 1048576, "max": 1179647, "count": 2}, {"min": 1179648, "max": 1310719, "count": 1}, {"min": 1310720, "max": 1441791, "count": 1}, {"min": 1441792, "max": 1572863, "count": 0}, {"min": 1572864, "max": 1703935, "count": 0}, {"min": 1703936, "max": 1835007, "count": 1}, {"min": 1835008, "max": 1966079, "count": 0}, {"min": 1966080, "max": 2097151, "count": 0}, {"min": 2097152, "max": 2359295, "count": 0}, {"min": 2359296, "max": 2621439, "count": 0}, {"min": 2621440, "max": 2883583, "count": 0}, {"min": 2883584, "max": 3145727, "count": 2}]
+     },
+     "@decomp_time": {
+      "0,true": {"count": 3895314, "average": 8129, "total": 31668745718}
+     }
+    }
+   }
+  }
+ ],
+ "plan": {
+  "threads": [4],
+  "budgets": ["max", 95, 90, 85, 80],
+  "repeats": 3,
+  "tracer": "on",
+  "seed": 42,
+  "limits_mib": {"max": null, "95": 529.0, "90": 501.0, "85": 474.0, "80": 446.0}
+ }
+}

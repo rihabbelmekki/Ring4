@@ -1,96 +1,403 @@
 #!/usr/bin/env python3
-"""Print one line per PageRank run, then a summary per memory limit.
+"""Summarize PageRank sweeps made by sweep.py.
 
-Usage: summary.py SWEEP_DIR...
-Each SWEEP_DIR is a folder made by sweep.py (runs.csv and metadata.json). Runs
-of all the folders are grouped by PageRank binary and graph, then by limit.
-The baseline of a group is its largest limit. "trial s" is the average time of
-the 10 PageRank trials of one run, and the summary shows the median of the
-runs (lowest-highest run). Slowdown is median trial time / baseline - 1.
-Savings is 1 - median memory.peak / baseline. PSI full % and zswpin/s divide
-by the run's wall time as the sweep measured it (graph loading included).
+Usage: summary.py SWEEP.json... > results/pagerank/results.txt
+
+Runs of all the files are grouped by graph, binary, trials, THP and footprint,
+then by thread count and memory.high. The baseline of a setting is the run
+without a limit (max) with the same thread count and tracer mode.
+
+Definitions (medians over the runs that finished, "ok"):
+- Trial window: from PageRank's "Graph has ..." line (graph loaded) to its
+  last "Trial Time" line. PSI, zswpin/s, zswpout/s and the average memory are
+  over this window, so graph loading is left out (like memcached's fill).
+- Trial s: the average of a run's PageRank trial times. Slowdown is per trial:
+  median trial s / baseline - 1. (STREAM: whole job; memcached: requests/s.)
+  Job s is PageRank's whole run (/usr/bin/time), graph loading included.
+- Avg MiB: time-weighted average of memory.current over the trial window.
+  DRAM savings: 1 - avg MiB / avg MiB of the baseline (like memcached).
+- PSI some / full: share of the trial window with memory stalls.
+- Pool ratio: zswapped / zswap at the sample where zswapped was highest.
+- Tracer (whole run): calls/s = tracer calls / job s. Store ratio = 4096 x
+  pages compressed / compressed bytes. Read ratio = 4096 x pages read back
+  (zswpin) / their compressed bytes. P50/P95/P99: the histogram bucket (ns)
+  where the cumulative count reaches the percentile, over the merged
+  histograms of the valid traces. Own %: calls made by a task of PageRank's
+  cgroup (the rest is background work, e.g. kswapd, on its pages).
+- A trace is valid if the tracer ran the whole run, lost no events, and its
+  page counts equal the kernel's (zswpout, zswpin, zswpwb in memory.stat).
+- Zswap share: (compress + decompress time) / (threads x extra job time
+  compared with the traced baseline).
+- Tracer overhead: tracer on / off - 1 of the trial time, from the medians,
+  and the median of the pairs (same file, thread count, budget, repeat).
 """
-import csv
 import json
+from pathlib import Path
 import statistics
 import sys
-from collections import defaultdict
-from pathlib import Path
+from collections import Counter, defaultdict
 
-MiB = 2 ** 20
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sweep import shorten  # noqa: E402
 
-
-def number(value):
-    return float(value) if value not in ('', None) else None
-
-
-def load(folder):
-    folder = Path(folder)
-    meta = json.loads((folder / 'metadata.json').read_text())
-    args = meta['arguments']
-    key = (Path(args['binary']).name, Path(args['graph']).name, args['trials'])
-    with (folder / 'runs.csv').open() as f:
-        for row in csv.DictReader(f):
-            row = {k: (v if k == 'status' else number(v)) for k, v in row.items()}
-            row['sweep'] = folder.name
-            seconds = row['coordinator_elapsed_s']
-            ok = row['status'] == 'ok'
-            row['psi_full_pct'] = row['psi_full_ms'] / (seconds * 10) if ok else None
-            row['zswpin_s'] = row['zswpin'] / seconds if ok else None
-            row['peak_mib'] = row['memory_peak_bytes'] / MiB if ok else None
-            yield key, row
+MIB = 2 ** 20
+PAGE = 4096
 
 
-def fmt(value, spec, missing='-'):
-    if value is None:
-        return missing
-    if spec.endswith('%'):
-        return format(value, spec[:-1]) + '%'
-    return format(value, spec)
-
+# ---------------------------------------------------------------- helpers
 
 def median(values):
     values = [v for v in values if v is not None]
     return statistics.median(values) if values else None
 
 
-def main(folders):
-    groups = defaultdict(list)
-    for folder in folders:
-        for key, row in load(folder):
-            groups[key].append(row)
+def fmt(value, spec='.1f', missing='-'):
+    return missing if value is None else format(value, spec)
 
-    print(f'{"sweep":22} {"limit":>6} {"rep":>3} {"status":>7} {"trial s":>8} '
-          f'{"peak MiB":>9} {"PSI full %":>10} {"zswpin/s":>9}')
-    for rows in groups.values():
-        for r in rows:
-            print(f'{r["sweep"]:22} {int(r["limit_mib"]):>5}M {int(r["repeat"]):>3} '
-                  f'{r["status"]:>7} {fmt(r["mean_trial_s"], ".3f"):>8} '
-                  f'{fmt(r["peak_mib"], ".1f"):>9} {fmt(r["psi_full_pct"], ".1f"):>10} '
-                  f'{fmt(r["zswpin_s"], ".0f"):>9}')
 
-    for (binary, graph, trials), rows in groups.items():
-        limits = sorted({r['limit_mib'] for r in rows}, reverse=True)
-        ok = lambda limit: [r for r in rows if r['limit_mib'] == limit and r['status'] == 'ok']
-        base_time = median(r['mean_trial_s'] for r in ok(limits[0]))
-        base_peak = median(r['peak_mib'] for r in ok(limits[0]))
-        print(f'\n{binary}, {graph}, {trials} trials per run, baseline {int(limits[0])}M')
-        print(f'{"limit":>6} {"ok/runs":>7} {"oom":>4}  {"trial s (min-max)":<24}'
-              f'{"slowdown":>9} {"peak MiB":>9} {"savings":>8} {"PSI full %":>10} {"zswpin/s":>9}')
-        for limit in limits:
-            subset = [r for r in rows if r['limit_mib'] == limit]
-            good = ok(limit)
-            times = [r['mean_trial_s'] for r in good]
-            t = median(times)
-            peak = median(r['peak_mib'] for r in good)
-            spread = f'{t:.3f} ({min(times):.3f}-{max(times):.3f})' if times else '-'
-            slowdown = (t / base_time - 1) * 100 if t and base_time else None
-            savings = (1 - peak / base_peak) * 100 if peak and base_peak else None
-            print(f'{int(limit):>5}M {len(good):>3}/{len(subset):<3} '
-                  f'{sum(r["status"] == "oom" for r in subset):>4}  {spread:<24}'
-                  f'{fmt(slowdown, ".0f%"):>9} {fmt(peak, ".1f"):>9} {fmt(savings, ".1f%"):>8} '
-                  f'{fmt(median(r["psi_full_pct"] for r in good), ".1f"):>10} '
-                  f'{fmt(median(r["zswpin_s"] for r in good), ".0f"):>9}')
+def table(header, rows):
+    """A plain text table, right-aligned, with a separator line."""
+    cells = [header] + [[str(c) for c in row] for row in rows]
+    widths = [max(len(row[i]) for row in cells) for i in range(len(header))]
+    lines = ['  '.join(c.rjust(w) for c, w in zip(row, widths)) for row in cells]
+    lines.insert(1, '  '.join('-' * w for w in widths))
+    return '\n'.join(lines)
+
+
+def limit_label(run):
+    return 'max' if run['budget'] == 'max' else f"{run['limit_mib']:.0f}M"
+
+
+def budget_label(run):
+    return 'max' if run['budget'] == 'max' else f"{run['budget']}%"
+
+
+def budget_order(budget):
+    return 101 if budget == 'max' else budget
+
+
+# ---------------------------------------------------------------- one run
+
+def window(run):
+    """(start, end) of the trial window: t and the counters at both ends, or None."""
+    w = run.get('trial_window')
+    return (w['start'], w['end']) if w else None
+
+
+def delta(run, name, key):
+    before, after = run['before'].get(name, {}), run['after'].get(name, {})
+    return after[key] - before[key] if key in before and key in after else None
+
+
+def histogram(maps, name, rest=None):
+    """Merged buckets {(min, max): count} of a histogram map, optionally only
+    the keys whose first part is rest (wb=0 or 1 for decompression)."""
+    buckets = Counter()
+    for key, values in maps.get(name, {}).items():
+        if rest is not None and key.split(',')[0] != rest:
+            continue
+        for b in values:
+            buckets[(b.get('min', 0), b.get('max', b.get('min', 0)))] += b['count']
+    return buckets
+
+
+def stats(maps, name):
+    """Sum of the count and total of a stats() map over its keys."""
+    entries = maps.get(name, {}).values()
+    return sum(e['count'] for e in entries), sum(e['total'] for e in entries)
+
+
+def own_share(maps, name):
+    """Share of calls made by a task of the owner's cgroup (last key part = self)."""
+    entries = maps.get(name, {})
+    total = sum(e['count'] for e in entries.values())
+    # bpftrace -f json writes the self flag as true/false (older output: 1/0).
+    own = sum(e['count'] for k, e in entries.items() if k.split(',')[-1] in ('1', 'true'))
+    return 100 * own / total if total else None
+
+
+def job_seconds(run):
+    """PageRank's wall time from /usr/bin/time -v (graph loading included).
+    The service runs longer: the worker waits 2.5 s after PageRank for the
+    kernel's counters. Without time -v, the service's time."""
+    return run.get('job_s') or run['seconds']
+
+
+def trace_values(run):
+    trace = run.get('trace')
+    if not trace:
+        return None
+    maps = trace['maps']
+    decomp_n = maps.get('@decomp_n', {})
+    traced = {'zswpout': maps.get('@comp_pages', 0) or 0,
+              'zswpin': decomp_n.get('0', 0), 'zswpwb': decomp_n.get('1', 0)}
+    kernel = {k: delta(run, 'memory.stat', k) for k in traced}
+    comp_calls, comp_ns = stats(maps, '@comp_time')
+    decomp_calls, decomp_ns = stats(maps, '@decomp_time')
+    comp_hist, decomp_hist = histogram(maps, '@comp_ns'), histogram(maps, '@decomp_ns')
+    if not trace['attached_probes'] or not trace['alive_until_stop']:
+        status = 'tracer stopped'
+    elif trace['lost_events']:
+        status = 'lost events'
+    elif any(kernel[k] is None or kernel[k] != traced[k] for k in traced):
+        status = 'counts differ'
+    elif sum(comp_hist.values()) != comp_calls or sum(decomp_hist.values()) != decomp_calls:
+        status = 'histogram mismatch'
+    else:
+        status = 'valid'
+    comp_bytes = maps.get('@comp_bytes', 0) or 0
+    read_bytes = maps.get('@decomp_bytes', {}).get('0', 0)
+    seconds = job_seconds(run)
+    return {
+        'status': status, 'traced': traced, 'kernel': kernel,
+        'comp_calls': comp_calls, 'decomp_calls': decomp_calls,
+        'comp_s': comp_ns / 1e9, 'decomp_s': decomp_ns / 1e9,
+        'comp_per_s': comp_calls / seconds, 'decomp_per_s': decomp_calls / seconds,
+        'comp_mean_us': comp_ns / comp_calls / 1e3 if comp_calls else None,
+        'decomp_mean_us': decomp_ns / decomp_calls / 1e3 if decomp_calls else None,
+        'store_ratio': PAGE * traced['zswpout'] / comp_bytes if comp_bytes else None,
+        'read_ratio': PAGE * traced['zswpin'] / read_bytes if read_bytes else None,
+        'comp_hist': comp_hist, 'decomp_hist': histogram(maps, '@decomp_ns', '0'),
+        'comp_own': own_share(maps, '@comp_time'), 'decomp_own': own_share(maps, '@decomp_time'),
+        'comp_fail': maps.get('@comp_fail', 0) or 0,
+        'comp_by': maps.get('@comp_by', {}), 'decomp_by': maps.get('@decomp_by', {}),
+    }
+
+
+def run_values(run, system):
+    v = {'trial_s': statistics.mean(run['trial_times_s']) if run['status'] == 'ok' else None,
+         'job_s': job_seconds(run) if run['status'] == 'ok' else None,
+         'peak_mib': run['after'].get('memory.peak', 0) / MIB or None}
+    w = window(run) if run['status'] == 'ok' else None
+    if w:
+        start, end = w
+        seconds = end['t'] - start['t']
+        d = lambda k: end[k] - start[k]
+        v.update(avg_mib=(run['memory']['trial_avg_current'] or 0) / MIB or None,
+                 psi_some=d('psi_some_us') / (seconds * 1e4),
+                 psi_full=d('psi_full_us') / (seconds * 1e4),
+                 zswpin_s=d('zswpin') / seconds, zswpout_s=d('zswpout') / seconds,
+                 majflt_per_zswpin=d('pgmajfault') / d('zswpin') if d('zswpin') else None)
+    else:
+        v.update(avg_mib=None, psi_some=None, psi_full=None, zswpin_s=None, zswpout_s=None,
+                 majflt_per_zswpin=None)
+    peak = run['memory']['at_most_zswapped']
+    v['pool_ratio'] = peak['zswapped'] / peak['zswap'] if peak and peak['zswap'] else None
+    v['pool_saved_mib'] = (peak['zswapped'] - peak['zswap']) / MIB if peak and peak['zswap'] else None
+    # bash (the worker) and /usr/bin/time are also in the cgroup
+    v['pr_threads'] = (run['memory']['most_cgroup_threads'] or 2) - 2
+    v['trace'] = trace_values(run)
+
+    problems = []
+    if run['status'] != 'ok':
+        problems.append(run['status'])
+    if (delta(run, 'memory.stat', 'pswpout') or 0) or (delta(run, 'memory.stat', 'zswpwb') or 0):
+        problems.append('disk swap')
+    if (delta(run, 'memory.stat', 'thp_fault_alloc') or 0) or run['after'].get('memory.stat', {}).get('anon_thp'):
+        problems.append('huge pages')
+    if run['status'] == 'ok' and v['pr_threads'] != run['threads']:
+        problems.append(f"{v['pr_threads']} threads")
+    if run['after'].get('memory.stat', {}).get('file', 0) > 16 * MIB:
+        problems.append('page cache in cgroup')
+    if system['vm.page-cluster'] != 0:
+        problems.append('page-cluster is not 0')
+    if system['git_uncommitted_changes'] is not False:
+        problems.append('uncommitted changes')
+    if v['trace'] and v['trace']['status'] != 'valid':
+        problems.append('trace: ' + v['trace']['status'])
+    v['checks'] = ', '.join(problems) or 'ok'
+    return v
+
+
+def percentile(buckets, percent):
+    total = sum(buckets.values())
+    if not total:
+        return None
+    rank = (total * percent + 99) // 100
+    for (lo, hi), count in sorted(buckets.items()):
+        rank -= count
+        if rank <= 0:
+            return lo, hi
+    return None
+
+
+def us_bucket(bucket):
+    return '-' if bucket is None else f'{bucket[0] / 1e3:.2f}-{bucket[1] / 1e3:.2f}'
+
+
+# ---------------------------------------------------------------- report
+
+def main(paths):
+    files = [json.load(open(p)) for p in paths]
+    for data in files:    # files written before sweep.py kept short records
+        data['runs'] = [shorten(r) for r in data['runs']]
+    groups = defaultdict(list)    # group key -> runs (with their values)
+    headers = {}
+    for path, data in zip(paths, files):
+        s = data['settings']
+        key = (s['graph'].rsplit('/', 1)[-1], s['binary'].rsplit('/', 1)[-1], s['trials'],
+               s['no_thp'], data['footprint_mib'])
+        headers.setdefault(key, (data, []))[1].append(path)
+        for i, run in enumerate(data['runs']):
+            run = dict(run, file=path.rsplit('/', 1)[-1], values=run_values(run, data['system']))
+            groups[key].append(run)
+
+    for key, runs in groups.items():
+        graph, binary, trials, no_thp, footprint = key
+        data, paths_of = headers[key]
+        sysinfo, s = data['system'], data['settings']
+        print(f'PageRank: {binary} on {graph} ({s["graph_bytes"] / MIB:.0f} MiB file), '
+              f'{trials} trials per run, THP {"off (pr_no_thp)" if no_thp else "allowed"}')
+        print(f'Footprint: {footprint} MiB ({data["footprint_source"]}); '
+              f'memory.high = budget x footprint, rounded to MiB; memory.zswap.writeback = 0')
+        print(f'Kernel {sysinfo["kernel"]}, {sysinfo["cpus"]} CPUs, '
+              f'{sysinfo["mem_total_kib"] / 2**20:.1f} GiB, vm.page-cluster {sysinfo["vm.page-cluster"]}, '
+              f'THP {sysinfo["thp_enabled"]}, zswap {sysinfo["zswap"].get("compressor")} '
+              f'pool {sysinfo["zswap"].get("max_pool_percent")}%, '
+              f'shrinker {sysinfo["zswap"].get("shrinker_enabled")}')
+        print('Files: ' + ', '.join(paths_of))
+
+        # ---- every run
+        print('\n== Runs\n')
+        rows = []
+        for r in sorted(runs, key=lambda r: (r['threads'], -budget_order(r['budget']), r['tracer'], r['repeat'])):
+            v, t = r['values'], r['values']['trace']
+            rows.append([r['file'], r['threads'], budget_label(r), limit_label(r), r['tracer'], r['repeat'],
+                         fmt(v['trial_s'], '.3f'), fmt(v['job_s'], '.1f'), fmt(v['avg_mib']),
+                         fmt(v['psi_full']), fmt(v['zswpin_s'], '.0f'), fmt(v['pool_ratio'], '.2f'),
+                         fmt(t and t['read_ratio'], '.2f'), v['checks']])
+        print(table(['file', 'thr', 'budget', 'limit', 'tracer', 'rep', 'trial s', 'job s', 'avg MiB',
+                     'PSI full %', 'zswpin/s', 'pool ratio', 'read ratio', 'checks'], rows))
+
+        by_setting = defaultdict(list)
+        for r in runs:
+            by_setting[(r['threads'], r['budget'], r['tracer'])].append(r)
+        settings = sorted(by_setting, key=lambda k: (k[0], -budget_order(k[1]), k[2]))
+
+        def ok(k):
+            return [r for r in by_setting.get(k, []) if r['status'] == 'ok']
+
+        def med(k, name):
+            return median(r['values'][name] for r in ok(k))
+
+        def baseline(threads, tracer, name):
+            value = med((threads, 'max', tracer), name)
+            if value is None:    # fall back to the other tracer mode
+                value = med((threads, 'max', 'off' if tracer == 'on' else 'on'), name)
+            return value
+
+        # ---- performance, memory, PSI
+        for mode in ('on', 'off'):
+            keys = [k for k in settings if k[2] == mode]
+            if not keys:
+                continue
+            print(f'\n== Performance and memory, tracer {mode}\n')
+            rows = []
+            for k in keys:
+                threads, budget, _ = k
+                runs_k, good = by_setting[k], ok(k)
+                times = [r['values']['trial_s'] for r in good]
+                t, base_t = med(k, 'trial_s'), baseline(threads, mode, 'trial_s')
+                job, base_job = med(k, 'job_s'), baseline(threads, mode, 'job_s')
+                mem, base_mem = med(k, 'avg_mib'), baseline(threads, mode, 'avg_mib')
+                failed = Counter(r['status'] for r in runs_k if r['status'] != 'ok')
+                rows.append([
+                    threads, budget_label(runs_k[0]), limit_label(runs_k[0]),
+                    f'{len(good)}/{len(runs_k)}' + ''.join(f' {n} {s}' for s, n in failed.items()),
+                    f'{t:.3f} ({min(times):.3f}-{max(times):.3f})' if times else '-',
+                    fmt(t and base_t and 100 * (t / base_t - 1), '.0f'),
+                    fmt(job), fmt(job and base_job and 100 * (job / base_job - 1), '.0f'),
+                    fmt(mem), fmt(med(k, 'peak_mib')),
+                    fmt(mem and base_mem and 100 * (1 - mem / base_mem)),
+                    f"{fmt(med(k, 'psi_some'))} / {fmt(med(k, 'psi_full'))}",
+                    fmt(med(k, 'zswpin_s'), '.0f'), fmt(med(k, 'zswpout_s'), '.0f'),
+                    fmt(med(k, 'pool_ratio'), '.2f'), fmt(med(k, 'pool_saved_mib')),
+                    fmt(med(k, 'majflt_per_zswpin'), '.2f')])
+            print(table(['thr', 'budget', 'limit', 'ok', 'trial s (min-max)', 'slowdown %', 'job s',
+                         'job slowdown %', 'avg MiB', 'peak MiB', 'DRAM savings %', 'PSI some / full %',
+                         'zswpin/s', 'zswpout/s', 'pool ratio', 'pool saved MiB', 'majflt/zswpin'], rows))
+
+        # ---- tracer: rates, ratios, latency distributions
+        keys = [k for k in settings if k[2] == 'on']
+        if keys:
+            print('\n== Zswap tracer (valid traces only; latencies in us)\n')
+            rows, rows2 = [], []
+            for k in keys:
+                threads, budget, _ = k
+                traced = [r for r in ok(k) if r['values']['trace']]
+                valid = [r['values']['trace'] for r in traced if r['values']['trace']['status'] == 'valid']
+                m = lambda name: median(t[name] for t in valid)
+                comp = sum((t['comp_hist'] for t in valid), Counter())
+                decomp = sum((t['decomp_hist'] for t in valid), Counter())
+                label = [threads, budget_label(by_setting[k][0]), limit_label(by_setting[k][0])]
+                rows.append(label + [
+                    f'{len(valid)}/{len(traced)}',
+                    f"{fmt(m('comp_per_s'), '.0f')} / {fmt(m('decomp_per_s'), '.0f')}",
+                    f"{fmt(m('store_ratio'), '.2f')} / {fmt(m('read_ratio'), '.2f')}",
+                    f"{fmt(m('comp_mean_us'), '.2f')} / {fmt(m('decomp_mean_us'), '.2f')}",
+                    f'{us_bucket(percentile(comp, 50))} / {us_bucket(percentile(decomp, 50))}',
+                    f'{us_bucket(percentile(comp, 95))} / {us_bucket(percentile(decomp, 95))}',
+                    f'{us_bucket(percentile(comp, 99))} / {us_bucket(percentile(decomp, 99))}',
+                    f"{fmt(m('comp_own'), '.0f')} / {fmt(m('decomp_own'), '.0f')}",
+                    fmt(m('comp_fail'), '.0f')])
+                # zswap time against the extra time of the run
+                job, base = med(k, 'job_s'), baseline(threads, 'on', 'job_s')
+                extra = job - base if job is not None and base is not None else None
+                busy = m('comp_s') + m('decomp_s') if valid else None
+                if budget != 'max':
+                    rows2.append(label + [fmt(extra), f"{fmt(m('comp_s'))} / {fmt(m('decomp_s'))}",
+                                          fmt(busy and extra and extra > 0 and 100 * busy / (threads * extra))])
+            print(table(['thr', 'budget', 'limit', 'valid', 'comp / decomp calls/s', 'store / read ratio',
+                         'comp / decomp mean', 'P50 comp / decomp', 'P95 comp / decomp',
+                         'P99 comp / decomp', 'own % comp / decomp', 'rejected'], rows))
+            print('\n== Zswap time and slowdown (traced runs)\n')
+            print(table(['thr', 'budget', 'limit', 'extra job s', 'comp / decomp s', 'zswap share %'], rows2))
+
+            # tasks that did the work, summed over the valid traces
+            print('\nTasks that compressed / decompressed (share of calls, all valid traces):')
+            for name in ('comp_by', 'decomp_by'):
+                tasks = Counter()
+                for r in runs:
+                    t = r['values']['trace']
+                    if t and t['status'] == 'valid':
+                        tasks.update(t[name])
+                total = sum(tasks.values())
+                shares = ', '.join(f'{task} {100 * n / total:.1f}%' for task, n in tasks.most_common(6))
+                print(f'  {name[:-3]}: {shares or "-"}')
+
+            print('\nLatency histograms (merged valid traces, us: count):')
+            for k in keys:
+                if k[1] == 'max':
+                    continue
+                valid = [r['values']['trace'] for r in ok(k)
+                         if r['values']['trace'] and r['values']['trace']['status'] == 'valid']
+                for name in ('comp_hist', 'decomp_hist'):
+                    buckets = sum((t[name] for t in valid), Counter())
+                    if buckets:
+                        cells = ', '.join(f'{lo / 1e3:g}-{hi / 1e3:g}: {n}'
+                                          for (lo, hi), n in sorted(buckets.items()) if n)
+                        print(f'  {k[0]} thr {budget_label(by_setting[k][0])} {name[:-5]}: {cells}')
+
+        # ---- tracer overhead
+        pairs = [k for k in settings if k[2] == 'on' and (k[0], k[1], 'off') in by_setting]
+        if pairs:
+            print('\n== Tracer overhead (trial time)\n')
+            rows = []
+            for k in pairs:
+                off_k = (k[0], k[1], 'off')
+                on_t, off_t = med(k, 'trial_s'), med(off_k, 'trial_s')
+                off_by = {(r['file'], r['repeat']): r['values']['trial_s'] for r in ok(off_k)}
+                paired = [100 * (r['values']['trial_s'] / off_by[(r['file'], r['repeat'])] - 1)
+                          for r in ok(k) if (r['file'], r['repeat']) in off_by]
+                times_on = [r['values']['trial_s'] for r in ok(k)]
+                times_off = [r['values']['trial_s'] for r in ok(off_k)]
+                rows.append([k[0], budget_label(by_setting[k][0]), limit_label(by_setting[k][0]),
+                             f'{fmt(off_t, ".3f")} ({len(times_off)})', f'{fmt(on_t, ".3f")} ({len(times_on)})',
+                             fmt(on_t and off_t and 100 * (on_t / off_t - 1), '+.1f'),
+                             len(paired), fmt(median(paired), '+.1f')])
+            print(table(['thr', 'budget', 'limit', 'off s (runs)', 'on s (runs)', 'on/off - 1 %',
+                         'pairs', 'paired median %'], rows))
+        print()
 
 
 if __name__ == '__main__':
