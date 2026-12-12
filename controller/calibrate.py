@@ -30,8 +30,8 @@ def run_psi(json_path):
             seconds = d["run"]["seconds"]
             out = []
             for kind in ("some", "full"):
-                before = d["before_run"]["memory"]["pressure"][kind]["total"]
-                after = d["after_run"]["memory"]["pressure"][kind]["total"]
+                before = d["before_run"]["memory.pressure"][kind]["total"]
+                after = d["after_run"]["memory.pressure"][kind]["total"]
                 out.append((after - before) / (seconds * 1e6) * 100)
             return tuple(out)
     return None, None
