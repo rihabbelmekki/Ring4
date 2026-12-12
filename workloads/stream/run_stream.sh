@@ -12,6 +12,9 @@ trial_timeout=3600
 # P3 controller runs: STREAM needs many more rounds than the default 10 so
 # that a run lasts long enough for the controller (it decides every 2 s).
 ctrl_iterations=${CTRL_ITER:-300}
+# Runs with the controller: longer, so that a decision every 6 s still leaves it
+# enough decisions (1000 STREAM rounds take about 70 s without a limit).
+ctrl_run_iterations=${CTRL_RUN_ITER:-1000}
 ctrl_repeats=${CTRL_REPEATS:-2}
 ctrl_timeout=${CTRL_TIMEOUT:-900}
 # Close to the 513 MiB footprint: at 489 MiB (95%) STREAM is already ~57x slower.
@@ -32,7 +35,8 @@ Usage: ./workloads/stream/run_stream.sh COMMAND
   disk [LIMIT...]          Run the disk-swap sweep.
   summary                  Update results/stream/summary.txt.
 
-P3 controller (CTRL_ITER, CTRL_REPEATS, CTRL_TIMEOUT in the environment):
+P3 controller (CTRL_ITER for calibration runs, CTRL_RUN_ITER for controlled runs,
+CTRL_INTERVAL, CTRL_REPEATS, CTRL_TIMEOUT in the environment):
   ctrl-calib THREADS [LIMIT...]      Fixed limits close to 100% with longer runs.
   ctrl-table THREADS                 Make the controller's calibration table.
   ctrl THREADS POLICY START TARGET...  The controller (swap, psi or combined)
@@ -226,11 +230,13 @@ case "$stage" in
         (( $# )) || { echo 'Give one or more slowdown targets in percent.' >&2; exit 2; }
         table="$results_dir/ctrl-calib-${thread_count}t.csv"
         [[ -f $table ]] || { echo "Run ctrl-table $thread_count first." >&2; exit 2; }
-        # STREAM is very sensitive: move memory.high by 1-2 MiB, not the default 16-32.
+        # STREAM is very sensitive: take memory in steps of at most 0.5% (2-3 MiB),
+        # give back 3% at once. One decision every 6 s, like memcached and PageRank.
+        export CTRL_INTERVAL=${CTRL_INTERVAL:-6}
         export CTRL_EXTRA=${CTRL_EXTRA:---step-mode proportional --ratio-down 0.005 --ratio-up 0.03 --low-fraction 0.8 --start-limit calib --cooldown 0}
         for target in "$@"; do
             "${runner[@]}" --threads "$thread_count" --limits "$start" \
-                --repeats "$ctrl_repeats" --iterations "$ctrl_iterations" --tracer off \
+                --repeats "$ctrl_repeats" --iterations "$ctrl_run_iterations" --tracer off \
                 --timeout "$ctrl_timeout" --controller "$policy" --target "$target" \
                 --calibration "$table" --ctrl-min "${CTRL_MIN:-64}" \
                 --output "$raw_dir/ctrl/ctrl-${policy}-t${target}-${thread_count}t.json" --resume
