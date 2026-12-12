@@ -25,6 +25,9 @@
 #   WARMUP          1: before run, send the same kind of requests without
 #                   counting them, until the LRU crawler has scanned the data
 #                   once (default 0). Use 1 for the results of the report
+#   COPY_DIR        if set, a folder that also gets the start and end time of
+#                   the measurement (window.txt) and the tracer's full output
+#                   for it (trace_run.json), for run_together.sh
 #   TRACE           1: also run the zswap tracer, with sudo (default 0). It makes
 #                   one recording for fill and settling, and one for run
 
@@ -238,11 +241,17 @@ start_tracer run || exit 1
 memcstat --servers="127.0.0.1:$PORT" > "$WORK/memcstat_before.txt"
 save_memory before_run
 start_sampler
+run_start=$EPOCHREALTIME
 taskset -c "$CLIENT_CPUS" "$CLIENT" run "${DATA[@]}" "${REQUESTS[@]}" \
     -d "$DURATION" > "$WORK/run.txt" || exit 1
+run_end=$EPOCHREALTIME
 stop_sampler
 save_memory after_run
 stop_tracer
+if [ -n "${COPY_DIR:-}" ]; then
+    echo "$run_start $run_end" > "$COPY_DIR/window.txt"
+    [ "$TRACE" = 1 ] && cp "$WORK/trace_run.json" "$COPY_DIR/"
+fi
 memcstat --servers="127.0.0.1:$PORT" > "$WORK/memcstat.txt"
 
 show_memory before_run

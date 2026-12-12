@@ -7,3 +7,4 @@ workloads/pagerank/gapbs/pr
 workloads/pagerank/gapbs/converter
 /graphs/
 __pycache__/
+/workloads/together/stream_loop
