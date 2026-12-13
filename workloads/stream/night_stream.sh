@@ -42,10 +42,13 @@ KEEPER=$!
 trap 'kill $KEEPER 2> /dev/null' EXIT
 run ./workloads/stream/run_stream.sh prepare
 
-# The DRAM limits of the report (run_limits.sh: 99 97 95 90 80 70 50 30% of the
+# The DRAM limits of the report (run_limits.sh: 99 97 95 90 80 70% of the
 # 513 MiB footprint), plus three just under the footprint, where STREAM's
 # slowdown starts: without them the table has no point below ~10x slower.
-CALIB_LIMITS=${CALIB_LIMITS:-512 511 510 508 498 489 463 411 360 257 154}
+# Not 257 and 154 MiB (50 and 30%): there, 300 rounds took more than 75 min
+# and timed out on Rania's VM, so they give no data, and the controller's
+# targets (up to 200%) are far below that slowdown anyway.
+CALIB_LIMITS=${CALIB_LIMITS:-512 511 510 508 498 489 463 411 360}
 
 step "1. calibration: no limit and $CALIB_LIMITS MiB, ${CTRL_REPEATS:-3} repeats"
 CTRL_REPEATS=${CTRL_REPEATS:-3} run ./workloads/stream/run_stream.sh ctrl-calib 1 $CALIB_LIMITS
