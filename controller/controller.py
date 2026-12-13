@@ -194,6 +194,36 @@ def limit_for_slowdown(path, target):
     return l1 + (l1 - l0) * (target - s1) / (s1 - s0) if s1 > s0 else l1
 
 
+def safe_limit_for_slowdown(path, target):
+    """Smallest MEASURED limit whose slowdown stayed at or under target (MiB).
+
+    On a cliff (PageRank, STREAM) the interpolated limit lies between two points
+    that were never measured and can already be inside the cliff; this one was
+    measured and stayed under the target. None when no limit did (STREAM: 1 MiB
+    less is already 40x slower), so that the controller keeps its start limit.
+    """
+    with open(path) as file:
+        rows = [(float(r["limit_mib"]), float(r["slowdown_pct"])) for r in csv.DictReader(file)]
+    ok = [limit for limit, slow in rows if slow <= target]
+    return min(ok) if ok else None
+
+
+def cliff_steepness(path):
+    """Largest slowdown gained per 1% of memory taken, between neighbouring limits.
+
+    In percentage points of slowdown per percent of the largest limit (about the
+    footprint). On 12-13 Dec: memcached ~4, PageRank ~670, STREAM ~20,000.
+    """
+    with open(path) as file:
+        rows = sorted({(float(r["limit_mib"]), float(r["slowdown_pct"])) for r in csv.DictReader(file)},
+                      reverse=True)
+    if len(rows) < 2:
+        return 0.0
+    size = rows[0][0]
+    return max((s1 - s0) / ((l0 - l1) / size * 100)
+               for (l0, s0), (l1, s1) in zip(rows, rows[1:]) if l0 > l1)
+
+
 def rate_for_slowdown(table, target):
     """Swap-in rate at which the calibrated slowdown reaches target (percent).
 
@@ -256,6 +286,21 @@ def parse_args():
     p.add_argument("--start-hold", type=int, default=2,
                    help="with --start-limit: decisions to skip after the first jump, while "
                         "the kernel compresses the difference (default 2)")
+    p.add_argument("--mode", choices=("auto", "gentle", "cliff"), default="auto",
+                   help="cliff: careful mode for applications whose slowdown jumps within a "
+                        "few MiB (start from a measured safe limit, give memory back at once "
+                        "during the start hold if the signal is far above the high threshold, "
+                        "and do not take memory below the start limit, or below a limit that "
+                        "just made the signal jump, for --floor-ttl decisions). "
+                        "auto (default): cliff when the calibration table is steeper than "
+                        "--cliff-steepness, gentle otherwise; gentle = the controller as before")
+    p.add_argument("--cliff-steepness", type=float, default=100,
+                   help="auto mode: points of slowdown per 1%% of memory that make a cliff")
+    p.add_argument("--emergency", type=float, default=2,
+                   help="cliff mode: during the start hold, go up if the signal is this many "
+                        "times the high threshold")
+    p.add_argument("--floor-ttl", type=int, default=50,
+                   help="cliff mode: decisions a learned floor lasts (50 x 6 s = 5 min)")
     p.add_argument("--phase-file",
                    help="file whose content (e.g. settle, measure) is logged in every row")
     p.add_argument("--min-high", type=int, default=64, help="MiB")
@@ -277,10 +322,21 @@ def parse_args():
         p.error("--ratio-down and --ratio-up must be in (0, 1)")
     if args.target is not None and not args.calibration:
         p.error("--target needs --calibration")
+    args.steepness = cliff_steepness(args.calibration) if args.calibration else 0.0
+    if args.mode == "auto":
+        args.cliff = args.steepness > args.cliff_steepness
+    else:
+        args.cliff = args.mode == "cliff"
     if args.start_limit == "calib":
         if args.target is None:
             p.error("--start-limit calib needs --target and --calibration")
-        args.start_mib = limit_for_slowdown(args.calibration, args.target)
+        if args.cliff:
+            args.start_mib = safe_limit_for_slowdown(args.calibration, args.target)
+            if args.start_mib is None:
+                print("No calibrated limit stayed under the target: keeping the start limit.",
+                      flush=True)
+        else:
+            args.start_mib = limit_for_slowdown(args.calibration, args.target)
     elif args.start_limit is not None:
         args.start_mib = float(args.start_limit)
     else:
@@ -314,6 +370,13 @@ def parse_args():
         elif args.policy in ("psi", "combined"):
             p.error("--calibration has no PSI column for this policy")
     return p, args
+
+
+def severe(sample, args):
+    """Cliff mode: is the signal far above its high threshold (the app stalls)?"""
+    swap = sample["swap_rate"] is not None and sample["swap_rate"] > args.emergency * args.swap_high
+    psi = sample["psi_some"] is not None and sample["psi_some"] > args.emergency * args.psi_high
+    return {"swap": swap, "psi": psi, "combined": swap or psi}.get(args.policy, False)
 
 
 def stop_on_sigterm(signum, frame):
@@ -351,6 +414,8 @@ def main():
           + (" (from the calibration table)" if args.start_limit == "calib" else ""), flush=True)
     print(f"Steps: {args.step_mode}, interval {args.interval:g} s, PSI from {args.psi_source}",
           flush=True)
+    print(f"Mode: {'cliff' if args.cliff else 'gentle'} (--mode {args.mode}; calibration "
+          f"steepness {args.steepness:.0f} points of slowdown per 1% of memory)", flush=True)
     if args.target is not None:
         print(f"Target slowdown {args.target:g}%: swap-low {args.swap_low:.0f}, "
               f"swap-high {args.swap_high:.0f} pages/s; psi-low {args.psi_low:.2f}, "
@@ -369,6 +434,14 @@ def main():
         # difference at once: the swap-ins and stalls of that burst say nothing
         # about the new limit, so the first decisions wait.
         cooldown = args.start_hold if args.start_mib is not None else 0
+        # Cliff mode: when the signal jumps right after a "down", the limit before
+        # that "down" becomes a floor for --floor-ttl decisions.
+        # On a cliff, one step below the measured safe start already costs more than
+        # it can save, so the start limit is the first floor.
+        floor = limit if args.cliff and args.start_limit == "calib" else None
+        floor_until = args.floor_ttl
+        last_down_from = None
+        since_down = 99
         i = 0
         try:
             while args.iterations == 0 or i < args.iterations:
@@ -381,9 +454,25 @@ def main():
                     if cooldown > 0:
                         decision, room = "hold", 0.0
                         cooldown -= 1
+                        if args.cliff and severe(sample, args):
+                            decision = "up"          # do not wait while the app stalls
                     else:
                         decision, room = policy(sample, args)
                     new = next_limit(decision, room, limit, sample, args)
+                    if args.cliff:
+                        if floor is not None and i >= floor_until:
+                            floor = None
+                        if decision == "up" and last_down_from is not None and since_down <= 2:
+                            floor = last_down_from
+                            floor_until = i + args.floor_ttl
+                            print(f"Floor: no less than {floor / MIB:.1f} MiB for "
+                                  f"{args.floor_ttl} decisions", flush=True)
+                        if decision == "down" and floor is not None:
+                            new = max(new, floor)
+                        if new < limit:
+                            last_down_from, since_down = limit, 0
+                        else:
+                            since_down += 1
                     if new != limit:
                         cooldown = args.cooldown
                         if args.apply:
