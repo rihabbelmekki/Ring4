@@ -558,8 +558,12 @@ def main():
     for name in ('systemd-run', 'systemctl', 'bash', 'stdbuf'):
         if not shutil.which(name):
             p.error('missing command: ' + name)
-    if a.controller and ('max' in a.budgets or a.tracer != 'off'):
-        p.error('with --controller, give finite budgets (the starting point) and --tracer off')
+    # A max start works only when the controller writes its own start limit
+    # (--target with "--start-limit calib" in --ctrl-extra, the default of run_pagerank.sh).
+    if a.controller and (a.tracer != 'off' or ('max' in a.budgets
+                                                and '--start-limit' not in (a.ctrl_extra or ''))):
+        p.error('with --controller, use --tracer off, and a finite budget unless --ctrl-extra '
+                'has --start-limit')
     if (a.target is None) != (a.calibration is None):
         p.error('--target and --calibration go together')
     if a.tracer != 'off' and not shutil.which('bpftrace'):

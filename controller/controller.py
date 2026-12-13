@@ -199,12 +199,13 @@ def safe_limit_for_slowdown(path, target):
 
     On a cliff (PageRank, STREAM) the interpolated limit lies between two points
     that were never measured and can already be inside the cliff; this one was
-    measured and stayed under the target. If no limit did, the largest one.
+    measured and stayed under the target. None when no limit did (STREAM: 1 MiB
+    less is already 40x slower), so that the controller keeps its start limit.
     """
     with open(path) as file:
         rows = [(float(r["limit_mib"]), float(r["slowdown_pct"])) for r in csv.DictReader(file)]
     ok = [limit for limit, slow in rows if slow <= target]
-    return min(ok) if ok else max(limit for limit, _ in rows)
+    return min(ok) if ok else None
 
 
 def cliff_steepness(path):
@@ -331,6 +332,9 @@ def parse_args():
             p.error("--start-limit calib needs --target and --calibration")
         if args.cliff:
             args.start_mib = safe_limit_for_slowdown(args.calibration, args.target)
+            if args.start_mib is None:
+                print("No calibrated limit stayed under the target: keeping the start limit.",
+                      flush=True)
         else:
             args.start_mib = limit_for_slowdown(args.calibration, args.target)
     elif args.start_limit is not None:
@@ -434,7 +438,7 @@ def main():
         # that "down" becomes a floor for --floor-ttl decisions.
         # On a cliff, one step below the measured safe start already costs more than
         # it can save, so the start limit is the first floor.
-        floor = int(args.start_mib * MIB) // 4096 * 4096 if args.cliff and args.start_mib else None
+        floor = limit if args.cliff and args.start_limit == "calib" else None
         floor_until = args.floor_ttl
         last_down_from = None
         since_down = 99
