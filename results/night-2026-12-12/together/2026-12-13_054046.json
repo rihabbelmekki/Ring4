@@ -1,0 +1,39 @@
+{
+  "id": "2026-12-13_054046",
+  "applications": [
+    "pagerank"
+  ],
+  "system": {
+    "kernel": "7.1.0-ring4",
+    "cpus": 12,
+    "vm.page-cluster": 0,
+    "git_commit": "b2f8cfddb989e51c5e373cd45ce4f65986f886ab",
+    "git_uncommitted_changes": false
+  },
+  "settings": {
+    "duration": 60,
+    "trace": false,
+    "server_cpus": "2,3",
+    "client_cpus": "4-9",
+    "stream_cpus": "10",
+    "pagerank_cpus": "11",
+    "graph": "/home/youssef/Ring4/graphs/kron22.sg"
+  },
+  "measurement": {
+    "start": 1797136859.804245,
+    "end": 1797136919.808687,
+    "seconds": 60.004
+  },
+  "pagerank": {
+    "cgroup_id": 73009,
+    "trials": 25,
+    "trials_per_second": 0.4166,
+    "memory.high": "max",
+    "psi_some_percent": 0.0,
+    "psi_full_percent": 0.0,
+    "zswpin_per_second": 0.0,
+    "zswpout_per_second": 0.0,
+    "memory_average": 582030541,
+    "memory.peak": 582144000
+  }
+}

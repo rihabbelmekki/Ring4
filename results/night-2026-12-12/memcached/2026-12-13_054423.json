@@ -1,0 +1,2045 @@
+{
+  "id": "2026-12-13_054423",
+  "application": "memcached",
+  "system": {
+    "kernel": "7.1.0-ring4",
+    "cpus": 12,
+    "vm.page-cluster": 0,
+    "zswap": {
+      "accept_threshold_percent": 90,
+      "compressor": "zstd",
+      "enabled": "Y",
+      "max_pool_percent": 20,
+      "shrinker_enabled": "N"
+    },
+    "git_commit": "b2f8cfddb989e51c5e373cd45ce4f65986f886ab",
+    "git_uncommitted_changes": false
+  },
+  "settings": {
+    "memory.high": "max",
+    "memory.zswap.writeback": 0,
+    "item_mb": 2048,
+    "server_threads": 1,
+    "hashpower": 22,
+    "server_cpus": "2,3",
+    "client_cpus": "4-9",
+    "keys": 3282498,
+    "key_size": 30,
+    "value_size": 200,
+    "data_bytes": 754974540,
+    "value_mode": "medium",
+    "client_threads": 16,
+    "set_percent": 0,
+    "skew": 0.99,
+    "duration": 60,
+    "warmup": true,
+    "trace": true
+  },
+  "fill": {
+    "seconds": 14.7,
+    "keys_per_second": 223328
+  },
+  "run": {
+    "hits": 3733992,
+    "misses": 0,
+    "sets": 0,
+    "seconds": 60.0,
+    "requests_per_second": 62233,
+    "get_us": {
+      "p50": 158,
+      "p95": 349,
+      "p99": 3708,
+      "max": 8571
+    }
+  },
+  "after_fill": {
+    "memory.current": 823279616,
+    "memory.peak": 878878720,
+    "memory.stat": {
+      "anon": 680476672,
+      "file": 0,
+      "kernel": 142110720,
+      "kernel_stack": 98304,
+      "pagetables": 2138112,
+      "sec_pagetables": 0,
+      "percpu": 224,
+      "sock": 0,
+      "vmalloc": 0,
+      "shmem": 0,
+      "zswap": 139790082,
+      "zswapped": 352739328,
+      "zswap_incomp": 0,
+      "file_mapped": 0,
+      "file_dirty": 0,
+      "file_writeback": 0,
+      "swapcached": 189841408,
+      "inactive_anon": 352980992,
+      "active_anon": 327495680,
+      "inactive_file": 0,
+      "active_file": 0,
+      "unevictable": 0,
+      "slab_reclaimable": 5280,
+      "slab_unreclaimable": 78352,
+      "slab": 83632,
+      "hugetlb": 0,
+      "workingset_refault_anon": 72375,
+      "workingset_refault_file": 0,
+      "workingset_activate_anon": 36532,
+      "workingset_activate_file": 0,
+      "workingset_restore_anon": 12353,
+      "workingset_restore_file": 0,
+      "workingset_nodereclaim": 0,
+      "pgdemote_kswapd": 0,
+      "pgdemote_direct": 0,
+      "pgdemote_khugepaged": 0,
+      "pgdemote_proactive": 0,
+      "pgsteal_kswapd": 0,
+      "pgsteal_direct": 159403,
+      "pgsteal_khugepaged": 0,
+      "pgsteal_proactive": 0,
+      "pgscan_kswapd": 0,
+      "pgscan_direct": 648260,
+      "pgscan_khugepaged": 0,
+      "pgscan_proactive": 0,
+      "pgrefill": 156580,
+      "pgscan": 648260,
+      "pgsteal": 159403,
+      "pswpin": 0,
+      "pswpout": 0,
+      "pgfault": 334543,
+      "pgmajfault": 72375,
+      "pgactivate": 200002,
+      "pgdeactivate": 156580,
+      "pglazyfree": 0,
+      "pglazyfreed": 0,
+      "swpin_zero": 0,
+      "swpout_zero": 910,
+      "zswpin": 72375,
+      "zswpout": 158493,
+      "zswpwb": 0
+    },
+    "memory.pressure": {
+      "some": {
+        "avg10": 20.07,
+        "avg60": 7.31,
+        "avg300": 1.71,
+        "total": 5237621
+      },
+      "full": {
+        "avg10": 20.07,
+        "avg60": 7.31,
+        "avg300": 1.71,
+        "total": 5237621
+      }
+    }
+  },
+  "before_run": {
+    "memory.current": 823738368,
+    "memory.peak": 878878720,
+    "memory.stat": {
+      "anon": 677101568,
+      "file": 0,
+      "kernel": 145428480,
+      "kernel_stack": 98304,
+      "pagetables": 2138112,
+      "sec_pagetables": 0,
+      "percpu": 224,
+      "sock": 0,
+      "vmalloc": 0,
+      "shmem": 0,
+      "zswap": 143106606,
+      "zswapped": 355999744,
+      "zswap_incomp": 0,
+      "file_mapped": 0,
+      "file_dirty": 0,
+      "file_writeback": 0,
+      "swapcached": 623673344,
+      "inactive_anon": 307429376,
+      "active_anon": 369672192,
+      "inactive_file": 0,
+      "active_file": 0,
+      "unevictable": 0,
+      "slab_reclaimable": 5280,
+      "slab_unreclaimable": 77808,
+      "slab": 83088,
+      "hugetlb": 0,
+      "workingset_refault_anon": 834222,
+      "workingset_refault_file": 0,
+      "workingset_activate_anon": 335270,
+      "workingset_activate_file": 0,
+      "workingset_restore_anon": 216367,
+      "workingset_restore_file": 0,
+      "workingset_nodereclaim": 0,
+      "pgdemote_kswapd": 0,
+      "pgdemote_direct": 0,
+      "pgdemote_khugepaged": 0,
+      "pgdemote_proactive": 0,
+      "pgsteal_kswapd": 0,
+      "pgsteal_direct": 922089,
+      "pgsteal_khugepaged": 0,
+      "pgsteal_proactive": 0,
+      "pgscan_kswapd": 0,
+      "pgscan_direct": 2468260,
+      "pgscan_khugepaged": 0,
+      "pgscan_proactive": 0,
+      "pgrefill": 947513,
+      "pgscan": 2468260,
+      "pgsteal": 922089,
+      "pswpin": 0,
+      "pswpout": 0,
+      "pgfault": 1096408,
+      "pgmajfault": 834222,
+      "pgactivate": 702494,
+      "pgdeactivate": 947513,
+      "pglazyfree": 0,
+      "pglazyfreed": 0,
+      "swpin_zero": 17,
+      "swpout_zero": 962,
+      "zswpin": 834205,
+      "zswpout": 921119,
+      "zswpwb": 0
+    },
+    "memory.pressure": {
+      "some": {
+        "avg10": 40.09,
+        "avg60": 25.57,
+        "avg300": 8.0,
+        "total": 26814427
+      },
+      "full": {
+        "avg10": 40.09,
+        "avg60": 25.57,
+        "avg300": 8.0,
+        "total": 26812839
+      }
+    }
+  },
+  "after_run": {
+    "memory.current": 824246272,
+    "memory.peak": 878878720,
+    "memory.stat": {
+      "anon": 675483648,
+      "file": 0,
+      "kernel": 147730432,
+      "kernel_stack": 98304,
+      "pagetables": 2138112,
+      "sec_pagetables": 0,
+      "percpu": 224,
+      "sock": 0,
+      "vmalloc": 0,
+      "shmem": 0,
+      "zswap": 145400622,
+      "zswapped": 357601280,
+      "zswap_incomp": 0,
+      "file_mapped": 0,
+      "file_dirty": 0,
+      "file_writeback": 0,
+      "swapcached": 627511296,
+      "inactive_anon": 316203008,
+      "active_anon": 359202816,
+      "inactive_file": 0,
+      "active_file": 0,
+      "unevictable": 0,
+      "slab_reclaimable": 5280,
+      "slab_unreclaimable": 78352,
+      "slab": 83632,
+      "hugetlb": 0,
+      "workingset_refault_anon": 1383009,
+      "workingset_refault_file": 0,
+      "workingset_activate_anon": 560776,
+      "workingset_activate_file": 0,
+      "workingset_restore_anon": 364594,
+      "workingset_restore_file": 0,
+      "workingset_nodereclaim": 0,
+      "pgdemote_kswapd": 0,
+      "pgdemote_direct": 0,
+      "pgdemote_khugepaged": 0,
+      "pgdemote_proactive": 0,
+      "pgsteal_kswapd": 0,
+      "pgsteal_direct": 1471271,
+      "pgsteal_khugepaged": 0,
+      "pgsteal_proactive": 0,
+      "pgscan_kswapd": 0,
+      "pgscan_direct": 3854592,
+      "pgscan_khugepaged": 0,
+      "pgscan_proactive": 0,
+      "pgrefill": 1585399,
+      "pgscan": 3854592,
+      "pgsteal": 1471271,
+      "pswpin": 0,
+      "pswpout": 0,
+      "pgfault": 1645197,
+      "pgmajfault": 1383009,
+      "pgactivate": 1112325,
+      "pgdeactivate": 1585399,
+      "pglazyfree": 0,
+      "pglazyfreed": 0,
+      "swpin_zero": 17,
+      "swpout_zero": 962,
+      "zswpin": 1382992,
+      "zswpout": 1470297,
+      "zswpwb": 0
+    },
+    "memory.pressure": {
+      "some": {
+        "avg10": 33.12,
+        "avg60": 29.66,
+        "avg300": 12.4,
+        "total": 46360980
+      },
+      "full": {
+        "avg10": 33.12,
+        "avg60": 29.66,
+        "avg300": 12.4,
+        "total": 46356421
+      }
+    }
+  },
+  "memcached_stats_before_run": {
+    "pid": 123872,
+    "uptime": 85,
+    "time": 1797137147,
+    "version": "1.6.40",
+    "libevent": "2.1.12-stable",
+    "pointer_size": 64,
+    "rusage_user": 13.092582,
+    "rusage_system": 70.675758,
+    "max_connections": 1024,
+    "curr_connections": 1,
+    "total_connections": 221,
+    "rejected_connections": 0,
+    "connection_structures": 17,
+    "response_obj_oom": 0,
+    "response_obj_count": 1,
+    "response_obj_bytes": 16384,
+    "read_buf_count": 3,
+    "read_buf_bytes": 49152,
+    "read_buf_bytes_free": 16384,
+    "read_buf_oom": 0,
+    "reserved_fds": 5,
+    "cmd_get": 3793269,
+    "cmd_set": 3282498,
+    "cmd_flush": 0,
+    "cmd_touch": 0,
+    "cmd_meta": 0,
+    "get_hits": 3793269,
+    "get_misses": 0,
+    "get_expired": 0,
+    "get_flushed": 0,
+    "delete_misses": 0,
+    "delete_hits": 0,
+    "incr_misses": 0,
+    "incr_hits": 0,
+    "decr_misses": 0,
+    "decr_hits": 0,
+    "cas_misses": 0,
+    "cas_hits": 0,
+    "cas_badval": 0,
+    "touch_hits": 0,
+    "touch_misses": 0,
+    "store_too_large": 0,
+    "store_no_memory": 0,
+    "auth_cmds": 0,
+    "auth_errors": 0,
+    "bytes_read": 944052761,
+    "bytes_written": 978426849,
+    "limit_maxbytes": 2147483648,
+    "accepting_conns": 1,
+    "listen_disabled_num": 0,
+    "time_in_listen_disabled_us": 0,
+    "threads": 1,
+    "conn_yields": 131300,
+    "hash_power_level": 22,
+    "hash_bytes": 33554432,
+    "hash_is_expanding": 0,
+    "slab_reassign_rescues": 0,
+    "slab_reassign_chunk_rescues": 0,
+    "slab_reassign_inline_reclaim": 0,
+    "slab_reassign_busy_items": 0,
+    "slab_reassign_busy_deletes": 0,
+    "slab_reassign_busy_nomem": 0,
+    "slab_reassign_last_busy_status": "(null)",
+    "slab_reassign_running": 0,
+    "slabs_moved": 0,
+    "lru_crawler_running": 0,
+    "lru_crawler_starts": 2,
+    "lru_maintainer_juggles": 11367,
+    "malloc_fails": 0,
+    "log_worker_dropped": 0,
+    "log_worker_written": 0,
+    "log_watcher_skipped": 0,
+    "log_watcher_sent": 0,
+    "log_watchers": 0,
+    "unexpected_napi_ids": 0,
+    "round_robin_fallback": 0,
+    "bytes": 948641922,
+    "curr_items": 3282498,
+    "total_items": 3282498,
+    "slab_global_page_pool": 0,
+    "expired_unfetched": 0,
+    "evicted_unfetched": 0,
+    "evicted_active": 0,
+    "evictions": 0,
+    "reclaimed": 0,
+    "crawler_reclaimed": 0,
+    "crawler_items_checked": 3272084,
+    "lrutail_reflocked": 0,
+    "moves_to_cold": 3282498,
+    "moves_to_warm": 243851,
+    "moves_within_lru": 820,
+    "direct_reclaims": 0,
+    "lru_bumps_dropped": 0
+  },
+  "memcached_stats": {
+    "pid": 123872,
+    "uptime": 145,
+    "time": 1797137207,
+    "version": "1.6.40",
+    "libevent": "2.1.12-stable",
+    "pointer_size": 64,
+    "rusage_user": 21.037098,
+    "rusage_system": 123.243497,
+    "max_connections": 1024,
+    "curr_connections": 1,
+    "total_connections": 238,
+    "rejected_connections": 0,
+    "connection_structures": 17,
+    "response_obj_oom": 0,
+    "response_obj_count": 1,
+    "response_obj_bytes": 16384,
+    "read_buf_count": 3,
+    "read_buf_bytes": 49152,
+    "read_buf_bytes_free": 16384,
+    "read_buf_oom": 0,
+    "reserved_fds": 5,
+    "cmd_get": 7527261,
+    "cmd_set": 3282498,
+    "cmd_flush": 0,
+    "cmd_touch": 0,
+    "cmd_meta": 0,
+    "get_hits": 7527261,
+    "get_misses": 0,
+    "get_expired": 0,
+    "get_flushed": 0,
+    "delete_misses": 0,
+    "delete_hits": 0,
+    "incr_misses": 0,
+    "incr_hits": 0,
+    "decr_misses": 0,
+    "decr_hits": 0,
+    "cas_misses": 0,
+    "cas_hits": 0,
+    "cas_badval": 0,
+    "touch_hits": 0,
+    "touch_misses": 0,
+    "store_too_large": 0,
+    "store_no_memory": 0,
+    "auth_cmds": 0,
+    "auth_errors": 0,
+    "bytes_read": 1078476496,
+    "bytes_written": 1915661195,
+    "limit_maxbytes": 2147483648,
+    "accepting_conns": 1,
+    "listen_disabled_num": 0,
+    "time_in_listen_disabled_us": 0,
+    "threads": 1,
+    "conn_yields": 131300,
+    "hash_power_level": 22,
+    "hash_bytes": 33554432,
+    "hash_is_expanding": 0,
+    "slab_reassign_rescues": 0,
+    "slab_reassign_chunk_rescues": 0,
+    "slab_reassign_inline_reclaim": 0,
+    "slab_reassign_busy_items": 0,
+    "slab_reassign_busy_deletes": 0,
+    "slab_reassign_busy_nomem": 0,
+    "slab_reassign_last_busy_status": "(null)",
+    "slab_reassign_running": 0,
+    "slabs_moved": 0,
+    "lru_crawler_running": 0,
+    "lru_crawler_starts": 2,
+    "lru_maintainer_juggles": 12301,
+    "malloc_fails": 0,
+    "log_worker_dropped": 0,
+    "log_worker_written": 0,
+    "log_watcher_skipped": 0,
+    "log_watcher_sent": 0,
+    "log_watchers": 0,
+    "unexpected_napi_ids": 0,
+    "round_robin_fallback": 0,
+    "bytes": 948641922,
+    "curr_items": 3282498,
+    "total_items": 3282498,
+    "slab_global_page_pool": 0,
+    "expired_unfetched": 0,
+    "evicted_unfetched": 0,
+    "evicted_active": 0,
+    "evictions": 0,
+    "reclaimed": 0,
+    "crawler_reclaimed": 0,
+    "crawler_items_checked": 3272084,
+    "lrutail_reflocked": 0,
+    "moves_to_cold": 3282498,
+    "moves_to_warm": 467854,
+    "moves_within_lru": 834,
+    "direct_reclaims": 0,
+    "lru_bumps_dropped": 0
+  },
+  "memory_during_run": {
+    "average": 824425199,
+    "samples": [
+      823738368,
+      824225792,
+      823865344,
+      824184832,
+      824176640,
+      824328192,
+      824176640,
+      824303616,
+      824049664,
+      824147968,
+      824242176,
+      824848384,
+      824410112,
+      824553472,
+      824340480,
+      824315904,
+      824479744,
+      824807424,
+      824549376,
+      824324096,
+      824860672,
+      824446976,
+      824537088,
+      824430592,
+      824303616,
+      824397824,
+      824676352,
+      824655872,
+      824623104,
+      824389632,
+      824369152,
+      824487936,
+      824414208,
+      824537088,
+      824274944,
+      824283136,
+      824377344,
+      824553472,
+      824266752,
+      824537088,
+      824401920,
+      824803328,
+      824791040,
+      824647680,
+      824426496,
+      824393728,
+      824315904,
+      824348672,
+      824471552,
+      824569856,
+      824631296,
+      824487936,
+      824631296,
+      824315904,
+      824451072,
+      824475648,
+      824471552,
+      824401920,
+      824614912,
+      824369152
+    ]
+  },
+  "warmup_seconds": 61,
+  "trace_fill": {
+    "@comp_by": {
+      "stream_loop": 252,
+      "kworker/4:1": 22111,
+      "mc-worker": 64724,
+      "pr": 71406
+    },
+    "@comp_bytes": 257091940,
+    "@comp_ns": {
+      "true": [
+        {
+          "min": 7168,
+          "max": 7679,
+          "count": 1
+        },
+        {
+          "min": 7680,
+          "max": 8191,
+          "count": 2
+        },
+        {
+          "min": 8192,
+          "max": 9215,
+          "count": 0
+        },
+        {
+          "min": 9216,
+          "max": 10239,
+          "count": 2
+        },
+        {
+          "min": 10240,
+          "max": 11263,
+          "count": 1
+        },
+        {
+          "min": 11264,
+          "max": 12287,
+          "count": 0
+        },
+        {
+          "min": 12288,
+          "max": 13311,
+          "count": 6
+        },
+        {
+          "min": 13312,
+          "max": 14335,
+          "count": 40
+        },
+        {
+          "min": 14336,
+          "max": 15359,
+          "count": 1990
+        },
+        {
+          "min": 15360,
+          "max": 16383,
+          "count": 13870
+        },
+        {
+          "min": 16384,
+          "max": 18431,
+          "count": 30263
+        },
+        {
+          "min": 18432,
+          "max": 20479,
+          "count": 10178
+        },
+        {
+          "min": 20480,
+          "max": 22527,
+          "count": 2985
+        },
+        {
+          "min": 22528,
+          "max": 24575,
+          "count": 992
+        },
+        {
+          "min": 24576,
+          "max": 26623,
+          "count": 506
+        },
+        {
+          "min": 26624,
+          "max": 28671,
+          "count": 292
+        },
+        {
+          "min": 28672,
+          "max": 30719,
+          "count": 202
+        },
+        {
+          "min": 30720,
+          "max": 32767,
+          "count": 198
+        },
+        {
+          "min": 32768,
+          "max": 36863,
+          "count": 496
+        },
+        {
+          "min": 36864,
+          "max": 40959,
+          "count": 911
+        },
+        {
+          "min": 40960,
+          "max": 45055,
+          "count": 875
+        },
+        {
+          "min": 45056,
+          "max": 49151,
+          "count": 362
+        },
+        {
+          "min": 49152,
+          "max": 53247,
+          "count": 172
+        },
+        {
+          "min": 53248,
+          "max": 57343,
+          "count": 84
+        },
+        {
+          "min": 57344,
+          "max": 61439,
+          "count": 67
+        },
+        {
+          "min": 61440,
+          "max": 65535,
+          "count": 45
+        },
+        {
+          "min": 65536,
+          "max": 73727,
+          "count": 71
+        },
+        {
+          "min": 73728,
+          "max": 81919,
+          "count": 37
+        },
+        {
+          "min": 81920,
+          "max": 90111,
+          "count": 20
+        },
+        {
+          "min": 90112,
+          "max": 98303,
+          "count": 17
+        },
+        {
+          "min": 98304,
+          "max": 106495,
+          "count": 9
+        },
+        {
+          "min": 106496,
+          "max": 114687,
+          "count": 5
+        },
+        {
+          "min": 114688,
+          "max": 122879,
+          "count": 10
+        },
+        {
+          "min": 122880,
+          "max": 131071,
+          "count": 1
+        },
+        {
+          "min": 131072,
+          "max": 147455,
+          "count": 7
+        },
+        {
+          "min": 147456,
+          "max": 163839,
+          "count": 2
+        },
+        {
+          "min": 163840,
+          "max": 180223,
+          "count": 1
+        },
+        {
+          "min": 180224,
+          "max": 196607,
+          "count": 1
+        },
+        {
+          "min": 196608,
+          "max": 212991,
+          "count": 0
+        },
+        {
+          "min": 212992,
+          "max": 229375,
+          "count": 0
+        },
+        {
+          "min": 229376,
+          "max": 245759,
+          "count": 2
+        },
+        {
+          "min": 245760,
+          "max": 262143,
+          "count": 1
+        }
+      ],
+      "false": [
+        {
+          "min": 8192,
+          "max": 9215,
+          "count": 4
+        },
+        {
+          "min": 9216,
+          "max": 10239,
+          "count": 2
+        },
+        {
+          "min": 10240,
+          "max": 11263,
+          "count": 2
+        },
+        {
+          "min": 11264,
+          "max": 12287,
+          "count": 7
+        },
+        {
+          "min": 12288,
+          "max": 13311,
+          "count": 15
+        },
+        {
+          "min": 13312,
+          "max": 14335,
+          "count": 62
+        },
+        {
+          "min": 14336,
+          "max": 15359,
+          "count": 4122
+        },
+        {
+          "min": 15360,
+          "max": 16383,
+          "count": 23541
+        },
+        {
+          "min": 16384,
+          "max": 18431,
+          "count": 41165
+        },
+        {
+          "min": 18432,
+          "max": 20479,
+          "count": 12559
+        },
+        {
+          "min": 20480,
+          "max": 22527,
+          "count": 4137
+        },
+        {
+          "min": 22528,
+          "max": 24575,
+          "count": 1906
+        },
+        {
+          "min": 24576,
+          "max": 26623,
+          "count": 979
+        },
+        {
+          "min": 26624,
+          "max": 28671,
+          "count": 608
+        },
+        {
+          "min": 28672,
+          "max": 30719,
+          "count": 491
+        },
+        {
+          "min": 30720,
+          "max": 32767,
+          "count": 367
+        },
+        {
+          "min": 32768,
+          "max": 36863,
+          "count": 692
+        },
+        {
+          "min": 36864,
+          "max": 40959,
+          "count": 1055
+        },
+        {
+          "min": 40960,
+          "max": 45055,
+          "count": 868
+        },
+        {
+          "min": 45056,
+          "max": 49151,
+          "count": 371
+        },
+        {
+          "min": 49152,
+          "max": 53247,
+          "count": 147
+        },
+        {
+          "min": 53248,
+          "max": 57343,
+          "count": 111
+        },
+        {
+          "min": 57344,
+          "max": 61439,
+          "count": 75
+        },
+        {
+          "min": 61440,
+          "max": 65535,
+          "count": 50
+        },
+        {
+          "min": 65536,
+          "max": 73727,
+          "count": 48
+        },
+        {
+          "min": 73728,
+          "max": 81919,
+          "count": 36
+        },
+        {
+          "min": 81920,
+          "max": 90111,
+          "count": 45
+        },
+        {
+          "min": 90112,
+          "max": 98303,
+          "count": 61
+        },
+        {
+          "min": 98304,
+          "max": 106495,
+          "count": 62
+        },
+        {
+          "min": 106496,
+          "max": 114687,
+          "count": 53
+        },
+        {
+          "min": 114688,
+          "max": 122879,
+          "count": 62
+        },
+        {
+          "min": 122880,
+          "max": 131071,
+          "count": 24
+        },
+        {
+          "min": 131072,
+          "max": 147455,
+          "count": 28
+        },
+        {
+          "min": 147456,
+          "max": 163839,
+          "count": 6
+        },
+        {
+          "min": 163840,
+          "max": 180223,
+          "count": 1
+        },
+        {
+          "min": 180224,
+          "max": 196607,
+          "count": 2
+        },
+        {
+          "min": 196608,
+          "max": 212991,
+          "count": 3
+        },
+        {
+          "min": 212992,
+          "max": 229375,
+          "count": 2
+        }
+      ]
+    },
+    "@comp_pages": 158493,
+    "@comp_time": {
+      "false": {
+        "count": 93769,
+        "average": 18950,
+        "total": 1776967832
+      },
+      "true": {
+        "count": 64724,
+        "average": 19072,
+        "total": 1234448345
+      }
+    },
+    "@decomp_by": {
+      "mc-worker": 72375
+    },
+    "@decomp_bytes": {
+      "0": 117301858
+    },
+    "@decomp_n": {
+      "0": 72375
+    },
+    "@decomp_ns": {
+      "0,true": [
+        {
+          "min": 3584,
+          "max": 3839,
+          "count": 1
+        },
+        {
+          "min": 3840,
+          "max": 4095,
+          "count": 0
+        },
+        {
+          "min": 4096,
+          "max": 4607,
+          "count": 2
+        },
+        {
+          "min": 4608,
+          "max": 5119,
+          "count": 10
+        },
+        {
+          "min": 5120,
+          "max": 5631,
+          "count": 51
+        },
+        {
+          "min": 5632,
+          "max": 6143,
+          "count": 458
+        },
+        {
+          "min": 6144,
+          "max": 6655,
+          "count": 1837
+        },
+        {
+          "min": 6656,
+          "max": 7167,
+          "count": 3096
+        },
+        {
+          "min": 7168,
+          "max": 7679,
+          "count": 4525
+        },
+        {
+          "min": 7680,
+          "max": 8191,
+          "count": 7227
+        },
+        {
+          "min": 8192,
+          "max": 9215,
+          "count": 18516
+        },
+        {
+          "min": 9216,
+          "max": 10239,
+          "count": 12734
+        },
+        {
+          "min": 10240,
+          "max": 11263,
+          "count": 8083
+        },
+        {
+          "min": 11264,
+          "max": 12287,
+          "count": 5946
+        },
+        {
+          "min": 12288,
+          "max": 13311,
+          "count": 3215
+        },
+        {
+          "min": 13312,
+          "max": 14335,
+          "count": 1587
+        },
+        {
+          "min": 14336,
+          "max": 15359,
+          "count": 1062
+        },
+        {
+          "min": 15360,
+          "max": 16383,
+          "count": 808
+        },
+        {
+          "min": 16384,
+          "max": 18431,
+          "count": 1044
+        },
+        {
+          "min": 18432,
+          "max": 20479,
+          "count": 623
+        },
+        {
+          "min": 20480,
+          "max": 22527,
+          "count": 446
+        },
+        {
+          "min": 22528,
+          "max": 24575,
+          "count": 328
+        },
+        {
+          "min": 24576,
+          "max": 26623,
+          "count": 239
+        },
+        {
+          "min": 26624,
+          "max": 28671,
+          "count": 125
+        },
+        {
+          "min": 28672,
+          "max": 30719,
+          "count": 103
+        },
+        {
+          "min": 30720,
+          "max": 32767,
+          "count": 81
+        },
+        {
+          "min": 32768,
+          "max": 36863,
+          "count": 107
+        },
+        {
+          "min": 36864,
+          "max": 40959,
+          "count": 51
+        },
+        {
+          "min": 40960,
+          "max": 45055,
+          "count": 26
+        },
+        {
+          "min": 45056,
+          "max": 49151,
+          "count": 11
+        },
+        {
+          "min": 49152,
+          "max": 53247,
+          "count": 5
+        },
+        {
+          "min": 53248,
+          "max": 57343,
+          "count": 2
+        },
+        {
+          "min": 57344,
+          "max": 61439,
+          "count": 3
+        },
+        {
+          "min": 61440,
+          "max": 65535,
+          "count": 2
+        },
+        {
+          "min": 65536,
+          "max": 73727,
+          "count": 4
+        },
+        {
+          "min": 73728,
+          "max": 81919,
+          "count": 2
+        },
+        {
+          "min": 81920,
+          "max": 90111,
+          "count": 3
+        },
+        {
+          "min": 90112,
+          "max": 98303,
+          "count": 5
+        },
+        {
+          "min": 98304,
+          "max": 106495,
+          "count": 3
+        },
+        {
+          "min": 106496,
+          "max": 114687,
+          "count": 1
+        },
+        {
+          "min": 114688,
+          "max": 122879,
+          "count": 2
+        },
+        {
+          "min": 122880,
+          "max": 131071,
+          "count": 0
+        },
+        {
+          "min": 131072,
+          "max": 147455,
+          "count": 1
+        }
+      ]
+    },
+    "@decomp_time": {
+      "0,true": {
+        "count": 72375,
+        "average": 10116,
+        "total": 732179261
+      }
+    }
+  },
+  "trace_run": {
+    "@comp_by": {
+      "pr": 3439,
+      "mc-lrumaint": 9436,
+      "mc-worker": 536303
+    },
+    "@comp_bytes": 917002841,
+    "@comp_ns": {
+      "false": [
+        {
+          "min": 14336,
+          "max": 15359,
+          "count": 9
+        },
+        {
+          "min": 15360,
+          "max": 16383,
+          "count": 108
+        },
+        {
+          "min": 16384,
+          "max": 18431,
+          "count": 1648
+        },
+        {
+          "min": 18432,
+          "max": 20479,
+          "count": 935
+        },
+        {
+          "min": 20480,
+          "max": 22527,
+          "count": 249
+        },
+        {
+          "min": 22528,
+          "max": 24575,
+          "count": 127
+        },
+        {
+          "min": 24576,
+          "max": 26623,
+          "count": 120
+        },
+        {
+          "min": 26624,
+          "max": 28671,
+          "count": 70
+        },
+        {
+          "min": 28672,
+          "max": 30719,
+          "count": 45
+        },
+        {
+          "min": 30720,
+          "max": 32767,
+          "count": 35
+        },
+        {
+          "min": 32768,
+          "max": 36863,
+          "count": 31
+        },
+        {
+          "min": 36864,
+          "max": 40959,
+          "count": 20
+        },
+        {
+          "min": 40960,
+          "max": 45055,
+          "count": 13
+        },
+        {
+          "min": 45056,
+          "max": 49151,
+          "count": 14
+        },
+        {
+          "min": 49152,
+          "max": 53247,
+          "count": 4
+        },
+        {
+          "min": 53248,
+          "max": 57343,
+          "count": 2
+        },
+        {
+          "min": 57344,
+          "max": 61439,
+          "count": 3
+        },
+        {
+          "min": 61440,
+          "max": 65535,
+          "count": 2
+        },
+        {
+          "min": 65536,
+          "max": 73727,
+          "count": 1
+        },
+        {
+          "min": 73728,
+          "max": 81919,
+          "count": 0
+        },
+        {
+          "min": 81920,
+          "max": 90111,
+          "count": 2
+        },
+        {
+          "min": 90112,
+          "max": 98303,
+          "count": 0
+        },
+        {
+          "min": 98304,
+          "max": 106495,
+          "count": 1
+        }
+      ],
+      "true": [
+        {
+          "min": 9216,
+          "max": 10239,
+          "count": 3
+        },
+        {
+          "min": 10240,
+          "max": 11263,
+          "count": 1
+        },
+        {
+          "min": 11264,
+          "max": 12287,
+          "count": 1
+        },
+        {
+          "min": 12288,
+          "max": 13311,
+          "count": 3
+        },
+        {
+          "min": 13312,
+          "max": 14335,
+          "count": 5
+        },
+        {
+          "min": 14336,
+          "max": 15359,
+          "count": 84
+        },
+        {
+          "min": 15360,
+          "max": 16383,
+          "count": 5452
+        },
+        {
+          "min": 16384,
+          "max": 18431,
+          "count": 242313
+        },
+        {
+          "min": 18432,
+          "max": 20479,
+          "count": 176305
+        },
+        {
+          "min": 20480,
+          "max": 22527,
+          "count": 55422
+        },
+        {
+          "min": 22528,
+          "max": 24575,
+          "count": 18292
+        },
+        {
+          "min": 24576,
+          "max": 26623,
+          "count": 9007
+        },
+        {
+          "min": 26624,
+          "max": 28671,
+          "count": 5203
+        },
+        {
+          "min": 28672,
+          "max": 30719,
+          "count": 3112
+        },
+        {
+          "min": 30720,
+          "max": 32767,
+          "count": 2029
+        },
+        {
+          "min": 32768,
+          "max": 36863,
+          "count": 3271
+        },
+        {
+          "min": 36864,
+          "max": 40959,
+          "count": 5358
+        },
+        {
+          "min": 40960,
+          "max": 45055,
+          "count": 6380
+        },
+        {
+          "min": 45056,
+          "max": 49151,
+          "count": 4179
+        },
+        {
+          "min": 49152,
+          "max": 53247,
+          "count": 2854
+        },
+        {
+          "min": 53248,
+          "max": 57343,
+          "count": 1786
+        },
+        {
+          "min": 57344,
+          "max": 61439,
+          "count": 1648
+        },
+        {
+          "min": 61440,
+          "max": 65535,
+          "count": 931
+        },
+        {
+          "min": 65536,
+          "max": 73727,
+          "count": 984
+        },
+        {
+          "min": 73728,
+          "max": 81919,
+          "count": 498
+        },
+        {
+          "min": 81920,
+          "max": 90111,
+          "count": 331
+        },
+        {
+          "min": 90112,
+          "max": 98303,
+          "count": 147
+        },
+        {
+          "min": 98304,
+          "max": 106495,
+          "count": 57
+        },
+        {
+          "min": 106496,
+          "max": 114687,
+          "count": 29
+        },
+        {
+          "min": 114688,
+          "max": 122879,
+          "count": 14
+        },
+        {
+          "min": 122880,
+          "max": 131071,
+          "count": 11
+        },
+        {
+          "min": 131072,
+          "max": 147455,
+          "count": 9
+        },
+        {
+          "min": 147456,
+          "max": 163839,
+          "count": 5
+        },
+        {
+          "min": 163840,
+          "max": 180223,
+          "count": 3
+        },
+        {
+          "min": 180224,
+          "max": 196607,
+          "count": 1
+        },
+        {
+          "min": 196608,
+          "max": 212991,
+          "count": 1
+        },
+        {
+          "min": 212992,
+          "max": 229375,
+          "count": 2
+        },
+        {
+          "min": 229376,
+          "max": 245759,
+          "count": 1
+        },
+        {
+          "min": 245760,
+          "max": 262143,
+          "count": 0
+        },
+        {
+          "min": 262144,
+          "max": 294911,
+          "count": 3
+        },
+        {
+          "min": 294912,
+          "max": 327679,
+          "count": 2
+        },
+        {
+          "min": 327680,
+          "max": 360447,
+          "count": 1
+        },
+        {
+          "min": 360448,
+          "max": 393215,
+          "count": 0
+        },
+        {
+          "min": 393216,
+          "max": 425983,
+          "count": 0
+        },
+        {
+          "min": 425984,
+          "max": 458751,
+          "count": 0
+        },
+        {
+          "min": 458752,
+          "max": 491519,
+          "count": 0
+        },
+        {
+          "min": 491520,
+          "max": 524287,
+          "count": 0
+        },
+        {
+          "min": 524288,
+          "max": 589823,
+          "count": 0
+        },
+        {
+          "min": 589824,
+          "max": 655359,
+          "count": 0
+        },
+        {
+          "min": 655360,
+          "max": 720895,
+          "count": 0
+        },
+        {
+          "min": 720896,
+          "max": 786431,
+          "count": 0
+        },
+        {
+          "min": 786432,
+          "max": 851967,
+          "count": 0
+        },
+        {
+          "min": 851968,
+          "max": 917503,
+          "count": 0
+        },
+        {
+          "min": 917504,
+          "max": 983039,
+          "count": 0
+        },
+        {
+          "min": 983040,
+          "max": 1048575,
+          "count": 0
+        },
+        {
+          "min": 1048576,
+          "max": 1179647,
+          "count": 0
+        },
+        {
+          "min": 1179648,
+          "max": 1310719,
+          "count": 0
+        },
+        {
+          "min": 1310720,
+          "max": 1441791,
+          "count": 0
+        },
+        {
+          "min": 1441792,
+          "max": 1572863,
+          "count": 0
+        },
+        {
+          "min": 1572864,
+          "max": 1703935,
+          "count": 0
+        },
+        {
+          "min": 1703936,
+          "max": 1835007,
+          "count": 0
+        },
+        {
+          "min": 1835008,
+          "max": 1966079,
+          "count": 0
+        },
+        {
+          "min": 1966080,
+          "max": 2097151,
+          "count": 0
+        },
+        {
+          "min": 2097152,
+          "max": 2359295,
+          "count": 0
+        },
+        {
+          "min": 2359296,
+          "max": 2621439,
+          "count": 0
+        },
+        {
+          "min": 2621440,
+          "max": 2883583,
+          "count": 0
+        },
+        {
+          "min": 2883584,
+          "max": 3145727,
+          "count": 1
+        }
+      ]
+    },
+    "@comp_pages": 549178,
+    "@comp_time": {
+      "false": {
+        "count": 3439,
+        "average": 19922,
+        "total": 68514249
+      },
+      "true": {
+        "count": 545739,
+        "average": 20618,
+        "total": 11252293107
+      }
+    },
+    "@decomp_by": {
+      "mc-lrumaint": 7793,
+      "mc-worker": 540994
+    },
+    "@decomp_bytes": {
+      "0": 914708825
+    },
+    "@decomp_n": {
+      "0": 548787
+    },
+    "@decomp_ns": {
+      "0,true": [
+        {
+          "min": 3584,
+          "max": 3839,
+          "count": 1
+        },
+        {
+          "min": 3840,
+          "max": 4095,
+          "count": 1
+        },
+        {
+          "min": 4096,
+          "max": 4607,
+          "count": 10
+        },
+        {
+          "min": 4608,
+          "max": 5119,
+          "count": 23
+        },
+        {
+          "min": 5120,
+          "max": 5631,
+          "count": 90
+        },
+        {
+          "min": 5632,
+          "max": 6143,
+          "count": 350
+        },
+        {
+          "min": 6144,
+          "max": 6655,
+          "count": 1903
+        },
+        {
+          "min": 6656,
+          "max": 7167,
+          "count": 7266
+        },
+        {
+          "min": 7168,
+          "max": 7679,
+          "count": 15262
+        },
+        {
+          "min": 7680,
+          "max": 8191,
+          "count": 25024
+        },
+        {
+          "min": 8192,
+          "max": 9215,
+          "count": 96130
+        },
+        {
+          "min": 9216,
+          "max": 10239,
+          "count": 122236
+        },
+        {
+          "min": 10240,
+          "max": 11263,
+          "count": 88356
+        },
+        {
+          "min": 11264,
+          "max": 12287,
+          "count": 60451
+        },
+        {
+          "min": 12288,
+          "max": 13311,
+          "count": 46577
+        },
+        {
+          "min": 13312,
+          "max": 14335,
+          "count": 29397
+        },
+        {
+          "min": 14336,
+          "max": 15359,
+          "count": 16062
+        },
+        {
+          "min": 15360,
+          "max": 16383,
+          "count": 9400
+        },
+        {
+          "min": 16384,
+          "max": 18431,
+          "count": 10044
+        },
+        {
+          "min": 18432,
+          "max": 20479,
+          "count": 6265
+        },
+        {
+          "min": 20480,
+          "max": 22527,
+          "count": 4872
+        },
+        {
+          "min": 22528,
+          "max": 24575,
+          "count": 3674
+        },
+        {
+          "min": 24576,
+          "max": 26623,
+          "count": 2260
+        },
+        {
+          "min": 26624,
+          "max": 28671,
+          "count": 1248
+        },
+        {
+          "min": 28672,
+          "max": 30719,
+          "count": 685
+        },
+        {
+          "min": 30720,
+          "max": 32767,
+          "count": 415
+        },
+        {
+          "min": 32768,
+          "max": 36863,
+          "count": 405
+        },
+        {
+          "min": 36864,
+          "max": 40959,
+          "count": 158
+        },
+        {
+          "min": 40960,
+          "max": 45055,
+          "count": 77
+        },
+        {
+          "min": 45056,
+          "max": 49151,
+          "count": 43
+        },
+        {
+          "min": 49152,
+          "max": 53247,
+          "count": 25
+        },
+        {
+          "min": 53248,
+          "max": 57343,
+          "count": 16
+        },
+        {
+          "min": 57344,
+          "max": 61439,
+          "count": 11
+        },
+        {
+          "min": 61440,
+          "max": 65535,
+          "count": 6
+        },
+        {
+          "min": 65536,
+          "max": 73727,
+          "count": 16
+        },
+        {
+          "min": 73728,
+          "max": 81919,
+          "count": 12
+        },
+        {
+          "min": 81920,
+          "max": 90111,
+          "count": 4
+        },
+        {
+          "min": 90112,
+          "max": 98303,
+          "count": 3
+        },
+        {
+          "min": 98304,
+          "max": 106495,
+          "count": 1
+        },
+        {
+          "min": 106496,
+          "max": 114687,
+          "count": 1
+        },
+        {
+          "min": 114688,
+          "max": 122879,
+          "count": 0
+        },
+        {
+          "min": 122880,
+          "max": 131071,
+          "count": 1
+        },
+        {
+          "min": 131072,
+          "max": 147455,
+          "count": 0
+        },
+        {
+          "min": 147456,
+          "max": 163839,
+          "count": 1
+        },
+        {
+          "min": 163840,
+          "max": 180223,
+          "count": 1
+        },
+        {
+          "min": 180224,
+          "max": 196607,
+          "count": 0
+        },
+        {
+          "min": 196608,
+          "max": 212991,
+          "count": 1
+        },
+        {
+          "min": 212992,
+          "max": 229375,
+          "count": 0
+        },
+        {
+          "min": 229376,
+          "max": 245759,
+          "count": 1
+        },
+        {
+          "min": 245760,
+          "max": 262143,
+          "count": 0
+        },
+        {
+          "min": 262144,
+          "max": 294911,
+          "count": 0
+        },
+        {
+          "min": 294912,
+          "max": 327679,
+          "count": 0
+        },
+        {
+          "min": 327680,
+          "max": 360447,
+          "count": 0
+        },
+        {
+          "min": 360448,
+          "max": 393215,
+          "count": 0
+        },
+        {
+          "min": 393216,
+          "max": 425983,
+          "count": 0
+        },
+        {
+          "min": 425984,
+          "max": 458751,
+          "count": 0
+        },
+        {
+          "min": 458752,
+          "max": 491519,
+          "count": 0
+        },
+        {
+          "min": 491520,
+          "max": 524287,
+          "count": 0
+        },
+        {
+          "min": 524288,
+          "max": 589823,
+          "count": 0
+        },
+        {
+          "min": 589824,
+          "max": 655359,
+          "count": 0
+        },
+        {
+          "min": 655360,
+          "max": 720895,
+          "count": 0
+        },
+        {
+          "min": 720896,
+          "max": 786431,
+          "count": 0
+        },
+        {
+          "min": 786432,
+          "max": 851967,
+          "count": 0
+        },
+        {
+          "min": 851968,
+          "max": 917503,
+          "count": 1
+        },
+        {
+          "min": 917504,
+          "max": 983039,
+          "count": 0
+        },
+        {
+          "min": 983040,
+          "max": 1048575,
+          "count": 1
+        }
+      ]
+    },
+    "@decomp_time": {
+      "0,true": {
+        "count": 548787,
+        "average": 11110,
+        "total": 6097259806
+      }
+    }
+  }
+}

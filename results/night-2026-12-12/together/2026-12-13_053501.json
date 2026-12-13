@@ -1,0 +1,72 @@
+{
+  "id": "2026-12-13_053501",
+  "applications": [
+    "memcached",
+    "stream",
+    "pagerank"
+  ],
+  "system": {
+    "kernel": "7.1.0-ring4",
+    "cpus": 12,
+    "vm.page-cluster": 0,
+    "git_commit": "b2f8cfddb989e51c5e373cd45ce4f65986f886ab",
+    "git_uncommitted_changes": false
+  },
+  "settings": {
+    "duration": 60,
+    "trace": true,
+    "server_cpus": "2,3",
+    "client_cpus": "4-9",
+    "stream_cpus": "10",
+    "pagerank_cpus": "11",
+    "graph": "/home/youssef/Ring4/graphs/kron22.sg"
+  },
+  "measurement": {
+    "start": 1797136579.091677,
+    "end": 1797136639.173328,
+    "seconds": 60.082
+  },
+  "memcached": {
+    "file": "runs/memcached/2026-12-13_053506.json",
+    "memory.high": "max",
+    "requests_per_second": 136216,
+    "get_us": {
+      "p50": 104,
+      "p95": 210,
+      "p99": 231,
+      "max": 2222
+    },
+    "psi_some_percent": 0.0,
+    "psi_full_percent": 0.0,
+    "zswpin_per_second": 0.0,
+    "zswpout_per_second": 0.0,
+    "memory_average": 1040962355,
+    "memory.peak": 1041367040
+  },
+  "stream": {
+    "cgroup_id": 72569,
+    "rounds": 854,
+    "rounds_per_second": 14.214,
+    "memory.high": "max",
+    "psi_some_percent": 0.0,
+    "psi_full_percent": 0.0,
+    "zswpin_per_second": 0.0,
+    "zswpout_per_second": 0.0,
+    "memory_average": 539869184,
+    "memory.peak": 539873280,
+    "trace_run": {}
+  },
+  "pagerank": {
+    "cgroup_id": 72613,
+    "trials": 14,
+    "trials_per_second": 0.233,
+    "memory.high": "max",
+    "psi_some_percent": 0.0,
+    "psi_full_percent": 0.0,
+    "zswpin_per_second": 0.0,
+    "zswpout_per_second": 0.0,
+    "memory_average": 581958724,
+    "memory.peak": 582418432,
+    "trace_run": {}
+  }
+}
