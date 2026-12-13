@@ -40,6 +40,7 @@ CTRL_INTERVAL, CTRL_REPEATS, CTRL_TIMEOUT in the environment):
   ctrl-calib THREADS [LIMIT...]      Fixed limits close to 100% with longer runs.
   ctrl-table THREADS                 Make the controller's calibration table.
   ctrl THREADS POLICY START TARGET...  The controller (swap, psi or combined)
+                     CTRL_TAG=-v2 adds -v2 to the output names, to keep earlier runs.
                                      from START MiB, once per slowdown target.
   restore                  Restore the VM settings saved by prepare.
 
@@ -239,7 +240,7 @@ case "$stage" in
                 --repeats "$ctrl_repeats" --iterations "$ctrl_run_iterations" --tracer off \
                 --timeout "$ctrl_timeout" --controller "$policy" --target "$target" \
                 --calibration "$table" --ctrl-min "${CTRL_MIN:-64}" \
-                --output "$raw_dir/ctrl/ctrl-${policy}-t${target}-${thread_count}t.json" --resume
+                --output "$raw_dir/ctrl/ctrl-${policy}-t${target}-${thread_count}t${CTRL_TAG:-}.json" --resume
         done
         ;;
     main)

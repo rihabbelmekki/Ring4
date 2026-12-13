@@ -45,6 +45,7 @@ P3 controller (CTRL_TRIALS, CTRL_REPEATS, CTRL_TIMEOUT in the environment):
   ctrl-calib THREADS [BUDGET...]       Fixed budgets close to 100%, longer runs.
   ctrl-table THREADS                   Make the controller's calibration table.
   ctrl THREADS POLICY START TARGET...  The controller (swap, psi or combined) from
+                     CTRL_TAG=-v2 adds -v2 to the output names, to keep earlier runs.
                                        START % of the footprint, once per target.
 
 Settings: GRAPH, SCALE, GAPBS_DIR, REPEATS, TRIALS, TIMEOUT (environment).
@@ -166,7 +167,7 @@ case "$stage" in
                 --controller "$policy" --target "$target" --calibration "$table" \
                 "--ctrl-extra=$ctrl_extra" \
                 --footprint "$(footprint)" --resume \
-                --output "$raw_dir/ctrl/ctrl-${policy}-t${target}-${t}t.json"
+                --output "$raw_dir/ctrl/ctrl-${policy}-t${target}-${t}t${CTRL_TAG:-}.json"
         done
         ;;
     summary)
