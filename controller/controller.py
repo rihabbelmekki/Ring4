@@ -41,6 +41,21 @@ def write_memory_high(cgroup, limit):
     (cgroup / "memory.high").write_text(str(limit))
 
 
+def read_memory_min(cgroup):
+    """memory.min of the cgroup in bytes (0 when unset or unreadable).
+
+    memory.min protects a cgroup from reclaim caused by others (a parent's
+    limit, the whole machine), not from its own memory.high: a memory.high
+    below memory.min would undo the protection, so the controller never
+    writes one.
+    """
+    try:
+        value = (cgroup / "memory.min").read_text().strip()
+    except OSError:
+        return 0
+    return 0 if value in ("", "max") else int(value)
+
+
 # ---- Policies ----------------------------------------------------------
 # A policy receives one sample (a dict, see Sampler.read) and the parsed
 # arguments, and returns "up", "down" or "hold". To add a strategy, write
@@ -65,7 +80,14 @@ def policy_psi(sample, args):
 
 
 def policy_swap(sample, args):
-    return threshold_decision(sample["swap_rate"], args.swap_low, args.swap_high)
+    decision, room = threshold_decision(sample["swap_rate"], args.swap_low, args.swap_high)
+    raw = sample.get("raw_swap_rate")
+    if decision == "up" and raw is not None and raw < args.raise_min_raw:
+        # The smoothed rate only halves at each step: after one burst it stays
+        # above the threshold for several decisions although nothing is being
+        # read back any more. Raising then only grants memory nobody uses.
+        return "hold", 0.0
+    return decision, room
 
 
 def policy_slowdown(sample, args):
@@ -208,6 +230,17 @@ def safe_limit_for_slowdown(path, target):
     return min(ok) if ok else None
 
 
+def calibrated_footprint(path):
+    """Memory (MiB) the application used at its peak without a limit, or None.
+
+    controller/calibrate.py writes it in the footprint_mib column (the mean of
+    the unlimited runs' memory.peak); older tables have no such column.
+    """
+    with open(path) as file:
+        values = {r.get("footprint_mib") or "" for r in csv.DictReader(file)} - {""}
+    return float(values.pop()) if values else None
+
+
 def cliff_steepness(path):
     """Largest slowdown gained per 1% of memory taken, between neighbouring limits.
 
@@ -283,6 +316,14 @@ def parse_args():
     p.add_argument("--start-limit",
                    help="memory.high to set first: a number of MiB, or 'calib' for the "
                         "limit that gave --target in the calibration table")
+    p.add_argument("--ignore-memory-min", action="store_true",
+                   help="do not read the cgroup's memory.min (by default memory.high never goes "
+                        "below it; with memory.min 0, the default of every cgroup, nothing changes)")
+    p.add_argument("--raise-min-raw", type=float, default=1.0,
+                   help="swap and combined: do not raise the limit on the swap signal when "
+                        "the latest unsmoothed swap-in rate is below this (pages/s), i.e. "
+                        "when the smoothed rate is only fading from an earlier burst "
+                        "(default 1; 0 = off, the behaviour before)")
     p.add_argument("--start-hold", type=int, default=2,
                    help="with --start-limit: decisions to skip after the first jump, while "
                         "the kernel compresses the difference (default 2)")
@@ -299,6 +340,10 @@ def parse_args():
     p.add_argument("--emergency", type=float, default=2,
                    help="cliff mode: during the start hold, go up if the signal is this many "
                         "times the high threshold")
+    p.add_argument("--footprint-margin", type=float, default=1.0,
+                   help="cliff mode, when no calibrated limit stayed under the target: start "
+                        "this many percent above the footprint of the table (the unlimited "
+                        "runs' peak), and never go below (default 1)")
     p.add_argument("--floor-ttl", type=int, default=50,
                    help="cliff mode: decisions a learned floor lasts (50 x 6 s = 5 min)")
     p.add_argument("--phase-file",
@@ -327,14 +372,25 @@ def parse_args():
         args.cliff = args.steepness > args.cliff_steepness
     else:
         args.cliff = args.mode == "cliff"
+    args.no_safe_limit = False
     if args.start_limit == "calib":
         if args.target is None:
             p.error("--start-limit calib needs --target and --calibration")
         if args.cliff:
             args.start_mib = safe_limit_for_slowdown(args.calibration, args.target)
             if args.start_mib is None:
-                print("No calibrated limit stayed under the target: keeping the start limit.",
-                      flush=True)
+                args.no_safe_limit = True
+                footprint = calibrated_footprint(args.calibration)
+                if footprint is not None:
+                    # Every measured limit is below what the application needs:
+                    # give it what it used without a limit, plus a margin.
+                    args.start_mib = footprint * (1 + args.footprint_margin / 100)
+                    print(f"No calibrated limit stayed under the target: starting just above "
+                          f"the footprint ({footprint:.1f} MiB + {args.footprint_margin:g}%), "
+                          "for the whole run (there is nothing to find below it).", flush=True)
+                else:
+                    print("No calibrated limit stayed under the target: keeping the start limit, "
+                          "for the whole run (there is nothing to find below it).", flush=True)
         else:
             args.start_mib = limit_for_slowdown(args.calibration, args.target)
     elif args.start_limit is not None:
@@ -390,8 +446,12 @@ def main():
     if not cgroup.is_dir():
         parser.error(f"cgroup does not exist: {cgroup}")
 
+    protected = 0 if args.ignore_memory_min else read_memory_min(cgroup)
+    if protected > args.max_high * MIB:
+        parser.error(f"memory.min ({protected / MIB:.0f} MiB) is above --max-high")
     if args.start_mib is not None and args.apply:
         start = int(max(args.min_high, min(args.start_mib, args.max_high)) * MIB) // 4096 * 4096
+        start = max(start, -(-protected // 4096) * 4096)
         write_memory_high(cgroup, start)
     limit = read_memory_high(cgroup)
     if limit is None:
@@ -412,6 +472,9 @@ def main():
     print(f"Cgroup: {cgroup}")
     print(f"Initial limit: {limit / MIB:.1f} MiB"
           + (" (from the calibration table)" if args.start_limit == "calib" else ""), flush=True)
+    if protected:
+        print(f"Protected: memory.min {protected / MIB:.1f} MiB, memory.high never goes below it",
+              flush=True)
     print(f"Steps: {args.step_mode}, interval {args.interval:g} s, PSI from {args.psi_source}",
           flush=True)
     print(f"Mode: {'cliff' if args.cliff else 'gentle'} (--mode {args.mode}; calibration "
@@ -439,7 +502,9 @@ def main():
         # On a cliff, one step below the measured safe start already costs more than
         # it can save, so the start limit is the first floor.
         floor = limit if args.cliff and args.start_limit == "calib" else None
-        floor_until = args.floor_ttl
+        # When no calibrated limit stayed under the target, the start floor stays:
+        # probing below it can only fall into the cliff.
+        floor_until = float("inf") if args.cliff and args.no_safe_limit else args.floor_ttl
         last_down_from = None
         since_down = 99
         i = 0
@@ -459,6 +524,9 @@ def main():
                     else:
                         decision, room = policy(sample, args)
                     new = next_limit(decision, room, limit, sample, args)
+                    protected = 0 if args.ignore_memory_min else read_memory_min(cgroup)
+                    if new < protected:
+                        new = -(-protected // 4096) * 4096     # rounded up to a page
                     if args.cliff:
                         if floor is not None and i >= floor_until:
                             floor = None
