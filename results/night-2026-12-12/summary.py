@@ -1,13 +1,26 @@
 #!/usr/bin/env python3
-# summary.py - write memcached-summary.txt, pagerank-summary.txt and
-# stream-summary.txt with the same columns: one line per thread count and limit,
-# medians of the runs of that setting.
+# summary.py - write memcached-summary.txt, pagerank-summary.txt,
+# stream-summary.txt and together-summary.txt with the same columns: one line
+# per setting (thread count and limit, or application and way of running it),
+# medians of the runs of that setting. The two p99 columns come from the
+# tracer's histograms of the time of one zswap compression or decompression.
 import glob, json, os
 from collections import defaultdict
 from statistics import mean, median
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 MIB = 2**20
-COLUMNS = ("speed", "psi_some", "psi_full", "zswpin", "zswpout", "memory")
+COLUMNS = ("speed", "psi_some", "psi_full", "zswpin", "zswpout", "memory", "comp_p99", "decomp_p99")
+
+def p99(maps, name):
+    # The histogram has buckets {min, max, count} in ns. Return the middle, in us,
+    # of the bucket that holds the operation at 99% of the sorted times.
+    buckets = sorted((b for group in (maps or {}).get(name, {}).values() for b in group), key=lambda b: b["min"])
+    left = 0.99 * sum(b["count"] for b in buckets)
+    for b in buckets:
+        left -= b["count"]
+        if left <= 0 and b["count"]:
+            return (b["min"] + b["max"] + 1) / 2 / 1000
+    return None
 
 def memcached():
     rows = defaultdict(list)    # (threads, limit in MiB or None) -> one dict per run
@@ -21,7 +34,8 @@ def memcached():
         limit = None if s["memory.high"] == "max" else s["memory.high"] // MIB
         rows[(s["server_threads"], limit)].append(dict(speed=d["run"]["requests_per_second"],
             psi_some=psi("some"), psi_full=psi("full"), zswpin=diff("zswpin") / sec,
-            zswpout=diff("zswpout") / sec, memory=d["memory_during_run"]["average"] / MIB))
+            zswpout=diff("zswpout") / sec, memory=d["memory_during_run"]["average"] / MIB,
+            comp_p99=p99(d.get("trace_run"), "@comp_ns"), decomp_p99=p99(d.get("trace_run"), "@decomp_ns")))
     return rows
 
 def pagerank():
@@ -34,7 +48,8 @@ def pagerank():
             limit = None if r["budget"] == "max" else r["limit_mib"]
             rows[(t, limit)].append(dict(speed=1 / mean(r["trial_times_s"]),
                 psi_some=rate("psi_some_us", 1e4), psi_full=rate("psi_full_us", 1e4), zswpin=rate("zswpin"),
-                zswpout=rate("zswpout"), memory=r["memory"]["trial_avg_current"] / MIB))
+                zswpout=rate("zswpout"), memory=r["memory"]["trial_avg_current"] / MIB,
+                comp_p99=p99(r["trace"]["maps"], "@comp_ns"), decomp_p99=p99(r["trace"]["maps"], "@decomp_ns")))
     return rows
 
 def stream():
@@ -47,26 +62,70 @@ def stream():
                     speed=1 / sum(k["average_seconds"] for k in r["kernels"].values()),
                     psi_some=r["memory_psi_percent"]["some"], psi_full=r["memory_psi_percent"]["full"],
                     zswpin=r["swap_pages"]["zswpin"] / sec, zswpout=r["swap_pages"]["zswpout"] / sec,
-                    memory=r["cgroup_memory_bytes"]["average"] / MIB))
+                    memory=r["cgroup_memory_bytes"]["average"] / MIB,
+                    comp_p99=p99(r["zswap_trace"]["raw_maps"], "@comp_ns"),
+                    decomp_p99=p99(r["zswap_trace"]["raw_maps"], "@decomp_ns")))
     return rows
 
-def write(name, unit, digits, note, rows):
+def together():
+    # Rows are (application, setting): each alone, the three together without a
+    # limit, and the three together under each limit on the parent cgroup.
+    speed = {"memcached": "requests_per_second", "stream": "rounds_per_second", "pagerank": "trials_per_second"}
+    rows = defaultdict(list)
+    for f in sorted(glob.glob("together/*.json")):
+        d = json.load(open(f))
+        if len(d["applications"]) == 1:
+            setting = None
+        elif "total" in d:
+            setting = "parent %dM" % (d["total"]["memory.high"] // MIB)
+        else:
+            setting = "no limit"
+        for app in d["applications"]:
+            r = d[app]
+            if app == "memcached":    # its trace is in its own run file
+                trace = json.load(open(r["file"].replace("runs/", ""))).get("trace_run")
+            else:
+                trace = r.get("trace_run")
+            rows[(app, setting)].append(dict(speed=r[speed[app]], psi_some=r["psi_some_percent"],
+                psi_full=r["psi_full_percent"], zswpin=r["zswpin_per_second"], zswpout=r["zswpout_per_second"],
+                memory=r["memory_average"] / MIB, comp_p99=p99(trace, "@comp_ns"), decomp_p99=p99(trace, "@decomp_ns")))
+    return rows
+
+def write(name, note, rows, groups=(1, 2, 4, 8), titles=("threads", "limit MiB")):
+    # rows[(group, setting)] is the list of runs. The setting None is the baseline
+    # of its group (no limit, or the application alone) and is printed first.
     with open(name + "-summary.txt", "w") as out:
-        out.write(f"{name}: medians of the runs of each setting. Speed in {unit}. {note}\n")
-        out.write(f"{'threads':>7} {'limit MiB':>9} {'runs':>4} {'speed':>10} {'min':>10} {'max':>10} {'slowdown %':>10} "
-                  f"{'PSI some %':>10} {'PSI full %':>10} {'zswpin/s':>9} {'zswpout/s':>9} {'memory MiB':>10}\n")
-        for t in (1, 2, 4, 8):
-            base = median(r["speed"] for r in rows[(t, None)])
-            limits = [None] + sorted((l for th, l in rows if th == t and l is not None), reverse=True)
-            for limit in limits:
-                runs = rows[(t, limit)]
-                m = {c: median(r[c] for r in runs) for c in COLUMNS}
+        out.write(f"{name}: medians of the runs of each setting. {note}\n")
+        out.write(f"{titles[0]:>9} {titles[1]:>12} {'runs':>4} {'speed':>10} {'min':>10} {'max':>10} {'slowdown %':>10} "
+                  f"{'PSI some %':>10} {'PSI full %':>10} {'zswpin/s':>9} {'zswpout/s':>9} {'memory MiB':>10} "
+                  f"{'comp p99 us':>11} {'decomp p99 us':>13}\n")
+        for g in groups:
+            base = median(r["speed"] for r in rows[(g, None)])
+            settings = [s for group, s in rows if group == g and s is not None]
+            if not isinstance(settings[0], str):    # limits in MiB: largest first
+                settings.sort(reverse=True)
+            for setting in [None] + settings:
+                runs = rows[(g, setting)]
+                m = {}
+                for c in COLUMNS:    # a run with too few operations has no p99
+                    values = [r[c] for r in runs if r[c] is not None]
+                    m[c] = median(values) if values else None
+                us = lambda v: "-" if v is None else format(v, ".1f")
                 speeds = [r["speed"] for r in runs]
-                out.write(f"{t:>7} {'none' if limit is None else format(limit, '.0f'):>9} {len(runs):>4} "
+                digits = 0 if base > 1000 else 3
+                if setting is None:
+                    label = "none" if titles[1].startswith("limit") else "alone"
+                else:
+                    label = setting if isinstance(setting, str) else format(setting, ".0f")
+                out.write(f"{g:>9} {label:>12} {len(runs):>4} "
                           f"{m['speed']:>10.{digits}f} {min(speeds):>10.{digits}f} {max(speeds):>10.{digits}f} "
                           f"{100 * (base / m['speed'] - 1):>10.0f} {m['psi_some']:>10.1f} {m['psi_full']:>10.1f} "
-                          f"{m['zswpin']:>9.0f} {m['zswpout']:>9.0f} {m['memory']:>10.1f}\n")
+                          f"{m['zswpin']:>9.0f} {m['zswpout']:>9.0f} {m['memory']:>10.1f} "
+                          f"{us(m['comp_p99']):>11} {us(m['decomp_p99']):>13}\n")
 
-write("memcached", "requests per second", 0, "PSI, swap rates and memory are over the 60 s of measurement.", memcached())
-write("pagerank", "trials per second", 3, "PSI, swap rates and memory are over the trials only.", pagerank())
-write("stream", "rounds per second", 3, "PSI, swap rates and memory are over the whole process.", stream())
+write("memcached", "Speed in requests per second. PSI, swap rates and memory are over the 60 s of measurement.", memcached())
+write("pagerank", "Speed in trials per second. PSI, swap rates and memory are over the trials only.", pagerank())
+write("stream", "Speed in rounds per second. PSI, swap rates and memory are over the whole process.", stream())
+write("together", "Speed in requests (memcached), rounds (stream) or trials (pagerank) per second. Slowdown against "
+      "the application alone. PSI, swap rates and memory are over the 60 s of measurement.", together(),
+      groups=("memcached", "stream", "pagerank"), titles=("app", "setting"))

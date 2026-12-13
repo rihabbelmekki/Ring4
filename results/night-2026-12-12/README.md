@@ -13,11 +13,11 @@ and nothing was killed for lack of memory.
 | `pagerank/` | `calibration.json` and one file per thread count (27 runs each) |
 | `stream/` | One file per thread count (27 runs each) |
 | `together/` | One file per run of the applications side by side (18 runs) |
-| `summary.py` and the three `*-summary.txt` | One line per thread count and limit, with the same columns for the three applications |
+| `summary.py` and the four `*-summary.txt` | One line per setting, with the same columns: one file per application alone, and `together-summary.txt` for each application in the runs together |
 | `signals.py`, `signals.txt` | For each application alone: slowdown next to PSI, swap rate and tracer time |
 | `together.py`, `together.txt` | One line per run in `together/` |
 
-`python3 summary.py` writes the three summary files again from the raw files.
+`python3 summary.py` writes the four summary files again from the raw files.
 `python3 signals.py` and `python3 together.py` print the two other `.txt` files.
 
 ## Setup
@@ -126,6 +126,11 @@ the three applications in the last run together without a limit.
   per second for PageRank and rounds per second for STREAM. PSI, the swap rates
   and the memory cover the 60 s of measurement for memcached, the trials for
   PageRank, and the whole process for STREAM.
+- The two last columns of the summary files are the p99 of the time of one zswap
+  compression and one decompression, in microseconds, from the tracer. The
+  tracer keeps a histogram, so the value is the middle of the bucket that holds
+  the p99. With very little swapping (PageRank at 557 MiB) it comes from a few
+  hundred operations only.
 - In the runs alone, the memcached server has 4 CPUs (2 to 5). So the 8 server
   threads share 4 CPUs, and the 8-thread runs are slower than the 4-thread runs.
 - Not explained yet: why PSI full falls at the smallest limits for PageRank and
