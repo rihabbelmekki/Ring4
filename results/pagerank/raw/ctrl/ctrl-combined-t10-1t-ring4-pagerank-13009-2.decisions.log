@@ -1,0 +1,20 @@
+P3 controller started (ACTIVE, policy=combined)
+Cgroup: /sys/fs/cgroup/system.slice/ring4-pagerank-13009-2.service
+Initial limit: 555.9 MiB (from the calibration table)
+Steps: proportional, interval 6 s, PSI from total
+Target slowdown 10%: swap-low 3127, swap-high 3291 pages/s; psi-low 8.83, psi-high 9.44 %
+[1] PSI=n/a% | RAM=19.2 MiB | rate=n/a pages/s | hold: 555.9 -> 555.9 MiB
+[2] PSI=51.63% | RAM=555.9 MiB | rate=22420 pages/s | hold: 555.9 -> 555.9 MiB
+[3] PSI=3.83% | RAM=555.8 MiB | rate=11511 pages/s | up: 555.9 -> 572.6 MiB
+[4] PSI=0.00% | RAM=555.7 MiB | rate=5755 pages/s | up: 572.6 -> 589.3 MiB
+[5] PSI=0.00% | RAM=555.3 MiB | rate=2878 pages/s | hold: 589.3 -> 589.3 MiB
+[6] PSI=0.00% | RAM=555.3 MiB | rate=1439 pages/s | down: 589.3 -> 587.8 MiB
+[7] PSI=0.00% | RAM=555.4 MiB | rate=719 pages/s | down: 587.8 -> 585.6 MiB
+[8] PSI=0.00% | RAM=555.4 MiB | rate=360 pages/s | down: 585.6 -> 583.2 MiB
+[9] PSI=0.00% | RAM=555.3 MiB | rate=180 pages/s | down: 583.2 -> 580.5 MiB
+[10] PSI=0.00% | RAM=555.3 MiB | rate=90 pages/s | down: 580.5 -> 577.8 MiB
+[11] PSI=0.00% | RAM=555.4 MiB | rate=45 pages/s | down: 577.8 -> 575.1 MiB
+[12] PSI=0.00% | RAM=555.3 MiB | rate=22 pages/s | down: 575.1 -> 572.3 MiB
+[13] PSI=0.00% | RAM=555.3 MiB | rate=11 pages/s | down: 572.3 -> 569.6 MiB
+Stopped.
+Decisions saved to /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-combined-t10-1t-ring4-pagerank-13009-2.decisions.csv

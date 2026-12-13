@@ -5,7 +5,7 @@ config. Slowdown is paired: each run is compared with the baseline of the
 same repeat, so VM drift between repeats cancels out. Fixed limits use their
 limit as DRAM (memory.current stays at memory.high); controller runs use the
 mean memory.current over the controller's samples.
-Usage: python3 controller/plot_tradeoff.py results/controller/sweep_X.csv out.png
+Usage: python3 controller/plot_tradeoff.py SWEEP.csv [--name pagerank] [--log-y] --out out.png
 """
 import csv
 import statistics as st
@@ -20,6 +20,9 @@ import argparse
 BASELINE_MIB = 145   # default; set with --baseline-mib
 TARGET = None        # draw a target line only with --target-line
 FIXED, CTRL = "#257de0", "#f47230"   # categorical slots 1 and 2
+# one color and marker per controller policy (the first one keeps CTRL)
+POLICY_STYLE = [(CTRL, "D"), ("#2ca26a", "s"), ("#8a5cd1", "^"), ("#d1477a", "v")]
+NAME = "memcached"   # --name: the application in the title and axis label
 TEXT, MUTED, GRID = "#1f1f1f", "#6b6b6b", "#e3e3e3"
 
 
@@ -78,27 +81,80 @@ def main(srcs, out, log_y=False):
     if log_y:
         ax.set_yscale("symlog", linthresh=10)
 
-    xs, ys, lo, hi, _ = zip(*fixed)
-    ax.plot(xs, ys, color=FIXED, linewidth=2, zorder=2)
-    ax.errorbar(xs, ys, yerr=[lo, hi], fmt="o", color=FIXED, markersize=7, capsize=3,
-                markeredgecolor="white", markeredgewidth=2, elinewidth=1.2, zorder=3,
-                label="Fixed memory.high")
-    for x, y in zip(xs, ys):
-        name = "no limit" if x == BASELINE_MIB else f"{x:.0f} MiB"
-        ax.annotate(name, (x, y), textcoords="offset points", xytext=(8, -14),
-                    fontsize=8.5, color=TEXT)
+    # Controller runs that all land within a few MiB (PageRank) cannot be told
+    # apart at full scale: draw them again in a zoomed inset, where marker size
+    # stands for the target instead of a text label.
+    cx = [c[0] for c in ctrl]
+    all_x = [f[0] for f in fixed] + cx
+    zoom = None
+    if len(ctrl) >= 4 and max(cx) - min(cx) < 0.05 * (max(all_x) - min(all_x)):
+        zoom = (min(cx) - 0.6, max(f[0] for f in fixed if f[0] >= min(cx) - 0.6) + 0.6)
 
-    for i, (x, y, l, h, name) in enumerate(ctrl):
-        ax.errorbar([x], [y], yerr=[[l], [h]], fmt="D", color=CTRL, markersize=8, capsize=3,
-                    markeredgecolor="white", markeredgewidth=2, elinewidth=1.2, zorder=4,
-                    label="P3 controller (swap policy)" if i == 0 else None)
-        tag = name.split("-t")[-1] + "% target" if "-t" in name else "controller"
-        ax.annotate(tag, (x, y), textcoords="offset points",
-                    xytext=(-8, 8), ha="right", fontsize=8.5, color=TEXT)
+    def draw_fixed(axis, points, label_all):
+        xs, ys, lo, hi, _ = zip(*points)
+        axis.plot(xs, ys, color=FIXED, linewidth=2, zorder=2)
+        axis.errorbar(xs, ys, yerr=[lo, hi], fmt="o", color=FIXED, markersize=7, capsize=3,
+                      markeredgecolor="white", markeredgewidth=2, elinewidth=1.2, zorder=3,
+                      label="Fixed memory.high")
+        for x, y in zip(xs, ys):
+            if not label_all and zoom and zoom[0] <= x <= zoom[1]:
+                continue
+            base = x == BASELINE_MIB
+            name = "no limit" if base else f"{x:.0f} MiB"
+            axis.annotate(name, (x, y), textcoords="offset points",
+                          xytext=(8, 8 if base else -14), annotation_clip=True,
+                          fontsize=8 if label_all else 8.5, color=TEXT)
 
-    ax.set_xlabel("Mean DRAM used by memcached (MiB)", color=TEXT, fontsize=9.5)
+    # "ctrl-<policy>-t<target>": one color and marker per policy
+    def policy_of(name):
+        return name[len("ctrl-"):].split("-t")[0] if name.startswith("ctrl-") else "swap"
+
+    policies = list(dict.fromkeys(policy_of(c[4]) for c in ctrl))
+    targets = sorted({float(c[4].split("-t")[-1]) for c in ctrl if "-t" in c[4]})
+
+    def draw_ctrl(axis, sized):
+        seen = set()
+        for x, y, l, h, name in ctrl:
+            policy = policy_of(name)
+            color, marker = POLICY_STYLE[policies.index(policy) % len(POLICY_STYLE)]
+            size = 8
+            if sized and "-t" in name and len(targets) > 1:
+                size = 5 + 7 * targets.index(float(name.split("-t")[-1])) / (len(targets) - 1)
+            axis.errorbar([x], [y], yerr=[[l], [h]], fmt=marker, color=color, markersize=size,
+                          capsize=3, markeredgecolor="white", markeredgewidth=1.5,
+                          elinewidth=1.2, zorder=4, alpha=0.9,
+                          label=None if policy in seen else f"P3 controller ({policy} policy)")
+            seen.add(policy)
+            if not zoom:
+                tag = name.split("-t")[-1] + "% target" if "-t" in name else "controller"
+                axis.annotate(tag, (x, y), textcoords="offset points",
+                              xytext=(-8, 8), ha="right", fontsize=8.5, color=color)
+
+    draw_fixed(ax, fixed, label_all=False)
+    draw_ctrl(ax, sized=False)
+    if zoom:
+        ins = ax.inset_axes([0.47, 0.08, 0.5, 0.5])
+        near = [f for f in fixed if zoom[0] <= f[0] <= zoom[1]]
+        draw_fixed(ins, near, label_all=True)
+        draw_ctrl(ins, sized=True)
+        ins.set_xlim(zoom[1], zoom[0])   # inverted, like the main axis
+        # y range of the controller points (and their bars); steeper fixed points leave the frame
+        ylo = min(c[1] - c[2] for c in ctrl)
+        yhi = max(c[1] + c[3] for c in ctrl)
+        pad = max(2.0, (yhi - ylo) * 0.6)
+        ins.set_ylim(ylo - pad, yhi + pad)
+        ins.grid(axis="y", color=GRID, linewidth=0.8)
+        ins.tick_params(colors=MUTED, labelsize=7.5)
+        for side in ins.spines.values():
+            side.set_color(GRID)
+        sizes = ", ".join(f"{t:g}" for t in targets)
+        ins.set_title(f"zoom (linear); marker size = target: {sizes}%",
+                      fontsize=7.5, color=MUTED, loc="left")
+        ax.indicate_inset_zoom(ins, edgecolor=MUTED)
+
+    ax.set_xlabel(f"Mean DRAM used by {NAME} (MiB)", color=TEXT, fontsize=9.5)
     ax.set_ylabel("Slowdown vs. no limit (%)", color=TEXT, fontsize=9.5)
-    ax.set_title("memcached: DRAM vs. slowdown (zswap, zstd; mean of runs, bars = min-max)",
+    ax.set_title(f"{NAME}: DRAM vs. slowdown (zswap, zstd; mean of runs, bars = min-max)",
                  color=TEXT, fontsize=10, loc="left")
     ax.invert_xaxis()   # less DRAM to the right = more savings
     ax.legend(frameon=False, fontsize=8.5, loc="upper left", labelcolor=TEXT)
@@ -106,7 +162,7 @@ def main(srcs, out, log_y=False):
     fig.savefig(out)
     print(f"saved {out}")
     for x, y, l, h, name in fixed + ctrl:
-        print(f"  {name:>14} {x:7.1f} MiB  slowdown {y:6.1f}%  (min {y - l:.1f}, max {y + h:.1f})")
+        print(f"  {name:>18} {x:7.1f} MiB  slowdown {y:6.1f}%  (min {y - l:.1f}, max {y + h:.1f})")
 
 
 if __name__ == "__main__":
@@ -116,7 +172,9 @@ if __name__ == "__main__":
     ap.add_argument("--baseline-mib", type=float, default=145)
     ap.add_argument("--target-line", type=float)
     ap.add_argument("--log-y", action="store_true")
-    ap.add_argument("--app")
+    ap.add_argument("--app", help="keep only the rows with this app column (co-located runs)")
+    ap.add_argument("--name", help="application name for the title (default: --app, else memcached)")
     a = ap.parse_args()
     BASELINE_MIB, TARGET, APP = a.baseline_mib, a.target_line, a.app
+    NAME = a.name or a.app or "memcached"
     main(a.sweeps, a.out, a.log_y)
