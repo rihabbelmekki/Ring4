@@ -9,7 +9,8 @@ Performance is turned into a rate that is higher when the run is faster
 (column req_per_s = 1 / time), so that slowdown = baseline / value - 1 is
 time / baseline time - 1:
   - STREAM: the job time of the trial (process_seconds);
-  - PageRank: the median PageRank trial time (graph loading left out).
+  - PageRank: the median PageRank trial time (graph loading left out), or with
+    --time mean the mean, which counts every slow trial (the total time).
 Swap counters and PSI cover the same window: the whole STREAM job, PageRank's
 trial window.
 
@@ -57,6 +58,9 @@ def stream_rows(path, data):
             }
 
 
+TIME = st.median   # --time: how PageRank's trial times make one number
+
+
 def pagerank_rows(path, data):
     ctrl = data.get("controller")
     for r in data["runs"]:
@@ -69,7 +73,7 @@ def pagerank_rows(path, data):
         avg = (r.get("memory") or {}).get("trial_avg_current")
         yield {
             "config": label, "repeat": r["repeat"], "threads": r["threads"],
-            "req_per_s": 1 / st.median(r["trial_times_s"]),
+            "req_per_s": 1 / TIME(r["trial_times_s"]),
             **{k: end.get(k, 0) - start.get(k, 0) for k in ("zswpin", "zswpout", "pswpin", "pswpout")},
             "seconds": seconds,
             "psi_some": (end["psi_some_us"] - start["psi_some_us"]) / (seconds * 1e4),
@@ -83,8 +87,12 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--app", choices=("stream", "pagerank"), required=True)
     p.add_argument("--out", required=True)
+    p.add_argument("--time", choices=("median", "mean"), default="median",
+                   help="PageRank: median trial time (default) or mean (total time)")
     p.add_argument("files", nargs="+")
     args = p.parse_args()
+    global TIME
+    TIME = st.mean if args.time == "mean" else st.median
     rows = []
     for path in args.files:
         data = json.load(open(path))
