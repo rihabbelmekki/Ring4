@@ -31,7 +31,7 @@ COLUMNS = ["config", "repeat", "req_per_s", "p50_us", "p95_us", "p99_us", "zswpi
 
 
 def ctrl_label(info):
-    target = info.get("target_percent")
+    target = info.get("target_percent", info.get("target"))   # PageRank's file-level key is "target"
     return f"ctrl-{info['policy']}" + (f"-t{target:g}" if target is not None else "")
 
 

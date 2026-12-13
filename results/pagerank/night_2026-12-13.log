@@ -1,0 +1,158 @@
+Results: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-calib-1t.json
+0 runs already done, 27 to do
+[1/27] 01:02:34 1 threads, 555M (99.6%), repeat 1, tracer off
+Results: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-calib-1t.json
+0 runs already done, 27 to do
+[1/27] 01:06:04 1 threads, 555M (99.6%), repeat 1, tracer off
+Results: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-calib-1t.json
+0 runs already done, 27 to do
+[1/27] 01:09:39 1 threads, 555M (99.6%), repeat 1, tracer off
+  ok, 4.303 s per trial, 175.2 s in all
+[2/27] 01:12:40 1 threads, 552M (99%), repeat 1, tracer off
+  ok, 9.513 s per trial, 383.6 s in all
+[3/27] 01:19:09 1 threads, 546M (98%), repeat 1, tracer off
+  ok, 29.716 s per trial, 1191.8 s in all
+[4/27] 01:39:06 1 threads, 554M (99.4%), repeat 1, tracer off
+  ok, 6.707 s per trial, 271.3 s in all
+[5/27] 01:43:42 1 threads, 529M (95%), repeat 1, tracer off
+  ok, 27.446 s per trial, 1101.8 s in all
+[6/27] 02:02:09 1 threads, 556M (99.8%), repeat 1, tracer off
+  ok, 2.035 s per trial, 84.5 s in all
+[7/27] 02:03:39 1 threads, 553M (99.2%), repeat 1, tracer off
+  ok, 8.515 s per trial, 343.7 s in all
+[8/27] 02:09:28 1 threads, max, repeat 1, tracer off
+  ok, 1.765 s per trial, 73.6 s in all
+[9/27] 02:10:46 1 threads, 557M (99.9%), repeat 1, tracer off
+  ok, 1.786 s per trial, 74.4 s in all
+[10/27] 02:12:06 1 threads, 546M (98%), repeat 2, tracer off
+  ok, 29.792 s per trial, 1194.8 s in all
+[11/27] 02:32:06 1 threads, 556M (99.8%), repeat 2, tracer off
+  ok, 1.894 s per trial, 78.8 s in all
+[12/27] 02:33:30 1 threads, 553M (99.2%), repeat 2, tracer off
+  ok, 8.395 s per trial, 338.9 s in all
+[13/27] 02:39:14 1 threads, 552M (99%), repeat 2, tracer off
+  ok, 9.342 s per trial, 376.7 s in all
+[14/27] 02:45:36 1 threads, max, repeat 2, tracer off
+  ok, 1.729 s per trial, 72.1 s in all
+[15/27] 02:46:53 1 threads, 555M (99.6%), repeat 2, tracer off
+  ok, 3.645 s per trial, 149.0 s in all
+[16/27] 02:49:27 1 threads, 554M (99.4%), repeat 2, tracer off
+  ok, 6.759 s per trial, 273.4 s in all
+[17/27] 02:54:06 1 threads, 557M (99.9%), repeat 2, tracer off
+  ok, 1.689 s per trial, 70.4 s in all
+[18/27] 02:55:21 1 threads, 529M (95%), repeat 2, tracer off
+  ok, 28.460 s per trial, 1142.4 s in all
+[19/27] 03:14:29 1 threads, 556M (99.8%), repeat 3, tracer off
+  ok, 1.834 s per trial, 76.3 s in all
+[20/27] 03:15:50 1 threads, 553M (99.2%), repeat 3, tracer off
+  ok, 8.460 s per trial, 341.4 s in all
+[21/27] 03:21:37 1 threads, 546M (98%), repeat 3, tracer off
+  ok, 29.508 s per trial, 1183.4 s in all
+[22/27] 03:41:25 1 threads, 529M (95%), repeat 3, tracer off
+  ok, 28.612 s per trial, 1148.5 s in all
+[23/27] 04:00:39 1 threads, 552M (99%), repeat 3, tracer off
+  ok, 9.401 s per trial, 379.1 s in all
+[24/27] 04:07:03 1 threads, 557M (99.9%), repeat 3, tracer off
+  ok, 1.720 s per trial, 71.8 s in all
+[25/27] 04:08:20 1 threads, 554M (99.4%), repeat 3, tracer off
+  ok, 7.022 s per trial, 284.0 s in all
+[26/27] 04:13:10 1 threads, max, repeat 3, tracer off
+  ok, 1.723 s per trial, 71.9 s in all
+[27/27] 04:14:27 1 threads, 555M (99.6%), repeat 3, tracer off
+  ok, 4.387 s per trial, 178.6 s in all
+Finished: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-calib-1t.json
+saved results/pagerank/ctrl-calib-1t.sweep.csv: 27 runs
+saved results/pagerank/ctrl-calib-1t.csv
+  limit  swap-in/s  slowdown       (min-max) runs  PSI some  PSI full
+   557M          0     -0.8%  (-3.7 to 2.3)  3      0.0%      0.0%
+   556M       2506      0.4%  (-2.0 to 2.0)  3      6.5%      6.5%
+   555M      12383    120.8%  (15.8 to 179.0)  3     42.9%     42.9%
+   554M      17926    279.6%  (272.5 to 293.4)  3     61.4%     61.4%
+   553M      20129    372.2%  (370.5 to 373.6)  3     67.2%     67.2%
+   552M      20751    431.2%  (427.4 to 437.4)  3     69.1%     69.1%
+   546M      26851   1615.5%  (1613.8 to 1617.7)  3     85.9%     85.9%
+   529M      26806   1522.9%  (1492.4 to 1541.9)  3     62.0%     62.0%
+Results: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-swap-t10-1t.json
+0 runs already done, 2 to do
+[1/2] 04:17:31 1 threads, 554M (99.5%), repeat 1, tracer off
+  ok, 1.848 s per trial, 76.9 s in all
+[2/2] 04:18:53 1 threads, 554M (99.5%), repeat 2, tracer off
+  ok, 1.916 s per trial, 79.6 s in all
+Finished: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-swap-t10-1t.json
+Results: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-swap-t30-1t.json
+0 runs already done, 2 to do
+[1/2] 04:20:19 1 threads, 554M (99.5%), repeat 1, tracer off
+  ok, 2.019 s per trial, 83.8 s in all
+[2/2] 04:21:47 1 threads, 554M (99.5%), repeat 2, tracer off
+  ok, 1.849 s per trial, 77.0 s in all
+Finished: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-swap-t30-1t.json
+Results: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-swap-t100-1t.json
+0 runs already done, 2 to do
+[1/2] 04:23:10 1 threads, 554M (99.5%), repeat 1, tracer off
+  ok, 2.003 s per trial, 83.1 s in all
+[2/2] 04:24:39 1 threads, 554M (99.5%), repeat 2, tracer off
+  ok, 1.973 s per trial, 81.9 s in all
+Finished: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-swap-t100-1t.json
+Results: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-swap-t200-1t.json
+0 runs already done, 2 to do
+[1/2] 04:26:06 1 threads, 554M (99.5%), repeat 1, tracer off
+  ok, 2.242 s per trial, 92.7 s in all
+[2/2] 04:27:44 1 threads, 554M (99.5%), repeat 2, tracer off
+  ok, 2.251 s per trial, 93.0 s in all
+Finished: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-swap-t200-1t.json
+Results: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-psi-t10-1t.json
+0 runs already done, 2 to do
+[1/2] 04:29:23 1 threads, 554M (99.5%), repeat 1, tracer off
+  ok, 2.006 s per trial, 83.2 s in all
+[2/2] 04:30:51 1 threads, 554M (99.5%), repeat 2, tracer off
+  ok, 2.117 s per trial, 87.7 s in all
+Finished: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-psi-t10-1t.json
+Results: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-psi-t30-1t.json
+0 runs already done, 2 to do
+[1/2] 04:32:25 1 threads, 554M (99.5%), repeat 1, tracer off
+  ok, 2.012 s per trial, 83.5 s in all
+[2/2] 04:33:53 1 threads, 554M (99.5%), repeat 2, tracer off
+  ok, 2.070 s per trial, 85.8 s in all
+Finished: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-psi-t30-1t.json
+Results: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-psi-t100-1t.json
+0 runs already done, 2 to do
+[1/2] 04:35:25 1 threads, 554M (99.5%), repeat 1, tracer off
+  ok, 2.135 s per trial, 88.4 s in all
+[2/2] 04:36:59 1 threads, 554M (99.5%), repeat 2, tracer off
+  ok, 2.111 s per trial, 87.4 s in all
+Finished: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-psi-t100-1t.json
+Results: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-psi-t200-1t.json
+0 runs already done, 2 to do
+[1/2] 04:38:32 1 threads, 554M (99.5%), repeat 1, tracer off
+  ok, 2.085 s per trial, 86.4 s in all
+[2/2] 04:40:03 1 threads, 554M (99.5%), repeat 2, tracer off
+  ok, 2.093 s per trial, 86.7 s in all
+Finished: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-psi-t200-1t.json
+Results: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-combined-t10-1t.json
+0 runs already done, 2 to do
+[1/2] 04:41:36 1 threads, 554M (99.5%), repeat 1, tracer off
+  ok, 1.877 s per trial, 78.1 s in all
+[2/2] 04:42:59 1 threads, 554M (99.5%), repeat 2, tracer off
+  ok, 1.863 s per trial, 77.5 s in all
+Finished: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-combined-t10-1t.json
+Results: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-combined-t30-1t.json
+0 runs already done, 2 to do
+[1/2] 04:44:22 1 threads, 554M (99.5%), repeat 1, tracer off
+  ok, 1.847 s per trial, 76.9 s in all
+[2/2] 04:45:44 1 threads, 554M (99.5%), repeat 2, tracer off
+  ok, 1.907 s per trial, 79.3 s in all
+Finished: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-combined-t30-1t.json
+Results: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-combined-t100-1t.json
+0 runs already done, 2 to do
+[1/2] 04:47:10 1 threads, 554M (99.5%), repeat 1, tracer off
+  ok, 1.988 s per trial, 82.5 s in all
+[2/2] 04:48:37 1 threads, 554M (99.5%), repeat 2, tracer off
+  ok, 1.978 s per trial, 82.1 s in all
+Finished: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-combined-t100-1t.json
+Results: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-combined-t200-1t.json
+0 runs already done, 2 to do
+[1/2] 04:50:05 1 threads, 554M (99.5%), repeat 1, tracer off
+  ok, 2.083 s per trial, 86.3 s in all
+[2/2] 04:51:37 1 threads, 554M (99.5%), repeat 2, tracer off
+  ok, 2.121 s per trial, 87.8 s in all
+Finished: /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-combined-t200-1t.json
