@@ -4,7 +4,10 @@
 set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
-results_dir=results/pagerank
+# New runs go to runs/ (ignored by Git). The published ones are in results/pagerank;
+# for example, to write the tables of the first runs again:
+#   RESULTS_DIR=results/pagerank/old/first-runs ./workloads/pagerank/run_pagerank.sh summary
+results_dir=${RESULTS_DIR:-runs/pagerank}
 raw_dir=$results_dir/raw
 graph=${GRAPH:-graphs/kron22.sg}
 scale=${SCALE:-22}
@@ -37,7 +40,7 @@ Usage: ./workloads/pagerank/run_pagerank.sh COMMAND
   smoke              One traced run at max and at 80% with 4 threads, in /tmp.
   main THREADS       The main sweep with the tracer: all budgets, 3 repeats.
   overhead THREADS   Tracer off and on, paired, all budgets, 3 repeats.
-  summary            Write results/pagerank/results.txt from raw/*.json.
+  summary            Write results.txt from raw/*.json.
   compact            Shorten raw/*.json to one record per run (results.txt stays the same).
   restore            Put back the vm.page-cluster value saved by prepare.
 
@@ -48,6 +51,7 @@ P3 controller (CTRL_TRIALS, CTRL_REPEATS, CTRL_TIMEOUT in the environment):
                      CTRL_TAG=-v2 adds -v2 to the output names, to keep earlier runs.
                                        START % of the footprint, once per target.
 
+Results go to runs/pagerank, or to the folder in RESULTS_DIR.
 Settings: GRAPH, SCALE, GAPBS_DIR, REPEATS, TRIALS, TIMEOUT (environment).
 HELP
 }
@@ -80,7 +84,7 @@ write_summary() {
 
 stage=${1:---help}
 if (( $# > 0 )); then shift; fi
-mkdir -p "$raw_dir"
+case "$stage" in -h|--help|help|prepare|restore|graph) ;; *) mkdir -p "$raw_dir/controller" ;; esac
 
 case "$stage" in
     prepare)
@@ -142,14 +146,14 @@ case "$stage" in
         if (( $# )); then calib_budgets=(max "$@"); else calib_budgets=("${ctrl_budgets[@]}"); fi
         "${sweep[@]}" --threads "$t" --budgets "${calib_budgets[@]}" --tracer off \
             --trials "$ctrl_trials" --repeats "$ctrl_repeats" --timeout "$ctrl_timeout" \
-            --footprint "$(footprint)" --resume --output "$raw_dir/ctrl/ctrl-calib-${t}t.json"
+            --footprint "$(footprint)" --resume --output "$raw_dir/controller/ctrl-calib-${t}t.json"
         ;;
     ctrl-table)
         threads_arg "$@"
         python3 -B controller/json_to_sweep.py --app pagerank \
-            --out "$results_dir/ctrl-calib-$1t.sweep.csv" "$raw_dir/ctrl/ctrl-calib-$1t.json"
-        python3 -B controller/calibrate.py --baseline "${CTRL_BASELINE:-mean}" --out "$results_dir/ctrl-calib-$1t.csv" \
-            "$results_dir/ctrl-calib-$1t.sweep.csv"
+            --out "$results_dir/calibration-runs-$1t.csv" "$raw_dir/controller/ctrl-calib-$1t.json"
+        python3 -B controller/calibrate.py --baseline "${CTRL_BASELINE:-mean}" --out "$results_dir/calibration-$1t.csv" \
+            "$results_dir/calibration-runs-$1t.csv"
         ;;
     ctrl)
         threads_arg "$@"
@@ -157,7 +161,7 @@ case "$stage" in
         case "$policy" in swap|psi|combined) ;; *) echo 'give a policy: swap, psi or combined' >&2; exit 2 ;; esac
         shift 3 || { usage >&2; exit 2; }
         (( $# )) || { echo 'give one or more slowdown targets in percent' >&2; exit 2; }
-        table="$results_dir/ctrl-calib-${t}t.csv"
+        table="$results_dir/calibration-${t}t.csv"
         [[ -f $table ]] || { echo "run ctrl-table $t first" >&2; exit 2; }
         # PageRank is very sensitive: move memory.high by 2-4 MiB, not the default 16-32.
         ctrl_extra=${CTRL_EXTRA:---step-mode proportional --ratio-down 0.005 --ratio-up 0.03 --low-fraction 0.8 --start-limit calib --cooldown 0}
@@ -167,7 +171,7 @@ case "$stage" in
                 --controller "$policy" --target "$target" --calibration "$table" \
                 "--ctrl-extra=$ctrl_extra" \
                 --footprint "$(footprint)" --resume \
-                --output "$raw_dir/ctrl/ctrl-${policy}-t${target}-${t}t${CTRL_TAG:-}.json"
+                --output "$raw_dir/controller/ctrl-${policy}-t${target}-${t}t${CTRL_TAG:-}.json"
         done
         ;;
     summary)

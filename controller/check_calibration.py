@@ -10,8 +10,8 @@ enough; if they fall beside it, the table does not describe what the controller
 sees, which is the case for updating the calibration with the controller's runs.
 
 Usage:
-  python3 controller/check_calibration.py --calibration controller/calib_memcached.csv \
-      --duration 60 --out calib_check.png results/controller/sweep_A.csv [sweep_B.csv ...]
+  python3 controller/check_calibration.py --calibration runs/controller/calib_memcached.csv \
+      --duration 60 --out calib_check.png runs/controller/sweep_A.csv [sweep_B.csv ...]
 """
 import argparse
 import csv

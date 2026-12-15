@@ -27,7 +27,7 @@ called "<config> (NAME)", so that two campaigns with the same targets stay apart
 
 Usage:
   python3 controller/cost.py --footprint 557.1 --name pagerank \\
-      --out results/pagerank/cost-1t sweep_v1.csv=v1 sweep_v3.csv=v3
+      --out results/pagerank/cost-1t sweep_a.csv=first sweep_b.csv=final
 Writes OUT.csv (cost of every config at every weight), OUT.png, and prints
 which fixed limit and which target win at each weight.
 """

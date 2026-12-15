@@ -8,7 +8,7 @@
 # 0. graph         builds PageRank and its graph, and measures the footprint,
 #                  if that was not done yet
 # 1. calibration   the report's DRAM budgets (run_pagerank.sh ctrl-calib 1)
-# 2. table         results/pagerank/ctrl-calib-1t.csv (mean of the unlimited
+# 2. table         calibration-1t.csv (mean of the unlimited
 #                  runs as the reference of the slowdown)
 # 3. baseline      PageRank without a limit, as long as the controlled runs
 # 4. fixed         the fixed budget that the table gives for each target
@@ -17,18 +17,19 @@
 #
 # Settings (environment): TARGETS ("10 30 100 200"), POLICIES ("swap psi combined"),
 # CTRL_REPEATS (calibration 3, other steps 2), CTRL_TRIALS (40).
-# Results: results/pagerank/raw/ctrl/ and results/pagerank/ctrl-calib-1t.csv.
-# Everything printed also goes to results/pagerank/night_<date>.log.
+# Results: raw/controller/ and calibration-1t.csv in runs/pagerank (or RESULTS_DIR).
+# Everything printed also goes to raw/controller/night_<date>.log.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+export RESULTS_DIR=${RESULTS_DIR:-runs/pagerank}
 TARGETS=${TARGETS:-10 30 100 200}
 POLICIES=${POLICIES:-swap psi combined}
 TRIALS=${CTRL_TRIALS:-40}
 REPEATS=${CTRL_REPEATS:-2}
 GRAPH=${GRAPH:-graphs/kron22.sg}
-RAW=results/pagerank/raw/ctrl
-TABLE=results/pagerank/ctrl-calib-1t.csv
-LOG=results/pagerank/night_$(date +%Y%m%d_%H%M).log
+RAW=$RESULTS_DIR/raw/controller
+TABLE=$RESULTS_DIR/calibration-1t.csv
+LOG=$RAW/night_$(date +%Y%m%d_%H%M).log
 mkdir -p "$RAW"
 exec > >(tee -a "$LOG") 2>&1
 
@@ -44,9 +45,9 @@ run ./workloads/pagerank/run_pagerank.sh prepare
 
 step "0. graph and footprint"
 [ -f "$GRAPH" ] || run ./workloads/pagerank/run_pagerank.sh graph
-[ -f results/pagerank/raw/calibration.json ] || run ./workloads/pagerank/run_pagerank.sh calibrate
+[ -f "$RESULTS_DIR/raw/calibration.json" ] || run ./workloads/pagerank/run_pagerank.sh calibrate
 FOOTPRINT=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["footprint_mib"])' \
-    results/pagerank/raw/calibration.json) || { echo "no footprint, stopping"; exit 1; }
+    "$RESULTS_DIR/raw/calibration.json") || { echo "no footprint, stopping"; exit 1; }
 echo "footprint: $FOOTPRINT MiB"
 sweep=(sudo python3 -B workloads/pagerank/sweep.py --binary workloads/pagerank/gapbs/pr --graph "$GRAPH"
        --threads 1 --tracer off --trials "$TRIALS" --timeout 1800 --footprint "$FOOTPRINT" --resume)

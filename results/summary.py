@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# summary.py - write memcached-summary.txt, pagerank-summary.txt,
-# stream-summary.txt and together-summary.txt with the same columns: one line
+# summary.py - write fixed-limits.txt in memcached/, pagerank/ and stream/, and
+# together/summary.txt, with the same columns: one line
 # per setting (thread count and limit, or application and way of running it),
 # medians of the runs of that setting. The two p99 columns come from the
 # tracer's histograms of the time of one zswap compression or decompression.
-import glob, json, os
+import glob, gzip, json, os
 from collections import defaultdict
 from statistics import mean, median
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -24,7 +24,7 @@ def p99(maps, name):
 
 def memcached():
     rows = defaultdict(list)    # (threads, limit in MiB or None) -> one dict per run
-    for f in sorted(glob.glob("memcached/*.json")):
+    for f in sorted(glob.glob("memcached/raw/fixed-limits/*.json")):
         d = json.load(open(f)); s = d["settings"]
         if s["client_cpus"] != "6-11":    # a run next to the other applications
             continue
@@ -41,7 +41,7 @@ def memcached():
 def pagerank():
     rows = defaultdict(list)
     for t in (1, 2, 4, 8):
-        for r in json.load(open(f"pagerank/pagerank-{t}t.json"))["runs"]:
+        for r in json.load(open(f"pagerank/raw/fixed-limits/pagerank-{t}t.json"))["runs"]:
             start, end = r["trial_window"]["start"], r["trial_window"]["end"]
             sec = end["t"] - start["t"]
             rate = lambda name, scale=1: (end[name] - start[name]) / sec / scale
@@ -55,7 +55,7 @@ def pagerank():
 def stream():
     rows = defaultdict(list)
     for t in (1, 2, 4, 8):
-        for c in json.load(open(f"stream/stream-{t}t.json"))["configurations"]:
+        for c in json.load(gzip.open(f"stream/raw/fixed-limits/stream-{t}t.json.gz"))["configurations"]:
             for r in c["trials"]:
                 sec = r["psi_observation_seconds"]
                 rows[(t, c["memory_high_mib"])].append(dict(
@@ -72,7 +72,7 @@ def together():
     # limit, and the three together under each limit on the parent cgroup.
     speed = {"memcached": "requests_per_second", "stream": "rounds_per_second", "pagerank": "trials_per_second"}
     rows = defaultdict(list)
-    for f in sorted(glob.glob("together/*.json")):
+    for f in sorted(glob.glob("together/raw/*.json")):
         d = json.load(open(f))
         if len(d["applications"]) == 1:
             setting = None
@@ -83,7 +83,7 @@ def together():
         for app in d["applications"]:
             r = d[app]
             if app == "memcached":    # its trace is in its own run file
-                trace = json.load(open(r["file"].replace("runs/", ""))).get("trace_run")
+                trace = json.load(open(r["file"].replace("runs/memcached/", "together/raw/memcached/"))).get("trace_run")
             else:
                 trace = r.get("trace_run")
             rows[(app, setting)].append(dict(speed=r[speed[app]], psi_some=r["psi_some_percent"],
@@ -94,7 +94,7 @@ def together():
 def write(name, note, rows, groups=(1, 2, 4, 8), titles=("threads", "limit MiB")):
     # rows[(group, setting)] is the list of runs. The setting None is the baseline
     # of its group (no limit, or the application alone) and is printed first.
-    with open(name + "-summary.txt", "w") as out:
+    with open("together/summary.txt" if name == "together" else name + "/fixed-limits.txt", "w") as out:
         out.write(f"{name}: medians of the runs of each setting. {note}\n")
         out.write(f"{titles[0]:>9} {titles[1]:>12} {'runs':>4} {'speed':>10} {'min':>10} {'max':>10} {'slowdown %':>10} "
                   f"{'PSI some %':>10} {'PSI full %':>10} {'zswpin/s':>9} {'zswpout/s':>9} {'memory MiB':>10} "

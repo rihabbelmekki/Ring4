@@ -6,12 +6,12 @@
 #   bash workloads/memcached/night_controller.sh
 #
 # 1. Calibration: fixed memory.high values, REPEATS times, shuffled
-#    (results/controller/night_calib_<date>.csv).
+#    (runs/controller/night_calib_<date>.csv).
 # 2. Calibration table: controller/calibrate.py with the mean of the unlimited
-#    runs as the reference (controller/calib_memcached_<date>.csv). The old
-#    table controller/calib_memcached.csv is not touched.
+#    runs as the reference (runs/controller/calib_memcached_<date>.csv). The old
+#    table runs/controller/calib_memcached.csv is not touched.
 # 3. The fixed limits that the new table gives for each target.
-# 4. Controller runs (results/controller/night_ctrl_<date>.csv), REPEATS
+# 4. Controller runs (runs/controller/night_ctrl_<date>.csv), REPEATS
 #    times, shuffled: the run without a limit, the calibrated fixed limits,
 #    the swap controller from the calibrated limit, the swap controller from
 #    CTRL_START ("cold"), the PSI controller and the combined controller (both
@@ -20,7 +20,7 @@
 # Settings (environment): REPEATS (3), TARGETS ("10 30 100 200"), CALIB_LIMITS,
 # POLICIES (controllers besides swap-cold, default "swap psi combined"),
 # and memcached's own settings below. Everything printed also goes to
-# results/controller/night_<date>.log.
+# runs/controller/night_<date>.log.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
@@ -35,11 +35,11 @@ POLICIES=${POLICIES:-swap psi combined}
 # memcached's 993 MiB footprint, the same on every machine.
 CALIB_LIMITS=${CALIB_LIMITS:-963M 934M 894M 844M 795M 695M 596M 497M}
 STAMP=$(date +%Y%m%d_%H%M)
-CALIB_OUT=results/controller/night_calib_$STAMP.csv
-TABLE=controller/calib_memcached_$STAMP.csv
-CTRL_OUT=results/controller/night_ctrl_$STAMP.csv
-LOG=results/controller/night_$STAMP.log
-mkdir -p results/controller
+CALIB_OUT=runs/controller/night_calib_$STAMP.csv
+TABLE=runs/controller/calib_memcached_$STAMP.csv
+CTRL_OUT=runs/controller/night_ctrl_$STAMP.csv
+LOG=runs/controller/night_$STAMP.log
+mkdir -p runs/controller
 exec > >(tee -a "$LOG") 2>&1
 
 echo "== $(date '+%F %T') night run, commit $(git log --oneline -1)"

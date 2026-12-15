@@ -21,7 +21,7 @@ writes one CSV row per application and run.
 
 ## Before
 
-On the chosen VM, on branch `feature/p3-controller`:
+On the chosen VM:
 
 ```bash
 make memcached                                   # memcached client
@@ -36,10 +36,10 @@ cat /sys/module/zswap/parameters/enabled         # Y
 ```bash
 sudo python3 workloads/corun/corun.py alone   --repeats 1 --duration 20 --settle 10
 sudo python3 workloads/corun/corun.py budgets --repeats 1 --duration 20 --budgets 98
-column -s, -t < "$(ls -t results/corun/raw/corun-budgets-*.csv | head -1)" | cut -c1-160
+column -s, -t < "$(ls -t runs/corun/raw/corun-budgets-*.csv | head -1)" | cut -c1-160
 ```
 
-Check: `results/corun/raw/footprints.json` has three footprints (about 1000,
+Check: `runs/corun/raw/footprints.json` has three footprints (about 1000,
 513 and 557 MiB); every row has `status` ok and a `req_per_s` above 0; the `98%`
 rows have a `config` like `980M` and some `zswpin`.
 
@@ -57,9 +57,9 @@ are already 17-57x slower when alone), so leave the Mac plugged in and alone.
 ## 3. Calibration tables, one per application
 
 ```bash
-B=$(ls -t results/corun/raw/corun-budgets-*.csv | head -1)
+B=$(ls -t runs/corun/raw/corun-budgets-*.csv | head -1)
 for app in memcached stream pagerank; do
-  python3 controller/calibrate.py --app $app --out results/corun/calib-$app.csv "$B"
+  python3 controller/calibrate.py --app $app --out runs/corun/calib-$app.csv "$B"
 done
 ```
 
@@ -68,17 +68,17 @@ done
 ```bash
 sudo python3 workloads/corun/corun.py controller --policy swap --repeats 2 \
     --targets 5 10 20 30 50 100 200 \
-    --calib-memcached results/corun/calib-memcached.csv \
-    --calib-stream results/corun/calib-stream.csv \
-    --calib-pagerank results/corun/calib-pagerank.csv
+    --calib-memcached runs/corun/calib-memcached.csv \
+    --calib-stream runs/corun/calib-stream.csv \
+    --calib-pagerank runs/corun/calib-pagerank.csv
 ```
 
 Each application gets its own controller, from 100% of its footprint, with its
-own table. The controller decisions are in `results/corun/raw/`.
+own table. The controller decisions are in `runs/corun/raw/`.
 
 ## Plot one application
 
 ```bash
 python3 controller/plot_tradeoff.py --app memcached --log-y --out corun_memcached.png \
-    results/corun/raw/corun-budgets-*.csv results/corun/raw/corun-controller-*.csv
+    runs/corun/raw/corun-budgets-*.csv runs/corun/raw/corun-controller-*.csv
 ```

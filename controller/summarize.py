@@ -1,6 +1,6 @@
 """Summarize controller decision CSVs: average RAM, average limit,
 number of limit changes and time spent at each limit.
-Usage: python3 controller/summarize.py results/controller/decisions_swap_*.csv
+Usage: python3 controller/summarize.py runs/controller/decisions_swap_*.csv
 """
 import csv
 import sys

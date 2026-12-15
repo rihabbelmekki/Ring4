@@ -21,7 +21,7 @@ REPEATS=${REPEATS:-3}
 CONFIGS=${CONFIGS:-${LIMITS:-"infinity 128M 112M 96M 80M"}}
 POLICY=${POLICY:-swap}
 CTRL_START=${CTRL_START:-144M}
-OUT=${OUT:-results/controller/sweep_$(date +%Y%m%d_%H%M%S).csv}
+OUT=${OUT:-runs/controller/sweep_$(date +%Y%m%d_%H%M%S).csv}
 export DURATION=${DURATION:-30}
 export DATA_MB=${DATA_MB:-100}
 

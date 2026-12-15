@@ -18,8 +18,8 @@ all the unlimited runs of the same sweep file, which is steadier when the
 unlimited runs themselves vary a lot from one repeat to the next.
 
 Usage:
-  python3 controller/calibrate.py --duration 60 --out controller/calib_memcached.csv \
-      results/controller/sweep_A.csv results/controller/sweep_B.csv
+  python3 controller/calibrate.py --duration 60 --out runs/controller/calib_memcached.csv \
+      runs/controller/sweep_A.csv runs/controller/sweep_B.csv
   (STREAM and PageRank: first controller/json_to_sweep.py, then no --duration)
 """
 import argparse

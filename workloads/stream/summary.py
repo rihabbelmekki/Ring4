@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter, defaultdict
+import gzip
 import json
 from pathlib import Path
 from statistics import median
@@ -206,7 +207,8 @@ def main():
     parser.add_argument("results", nargs="+", type=Path)
     args = parser.parse_args()
     for path in args.results:
-        summarize(json.loads(path.read_text()), path.name)
+        data = gzip.decompress(path.read_bytes()) if path.suffix == ".gz" else path.read_bytes()
+        summarize(json.loads(data), path.name.removesuffix(".gz"))
 
 
 if __name__ == "__main__":

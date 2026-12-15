@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-# signals.py - for the runs in this folder, print next to the slowdown: PSI full,
+# signals.py - for each application alone under the fixed limits, print next to the slowdown: PSI full,
 # pages read back per second, and what the tracer measured (time in zswap as a
 # share of the run, average time of one compression and one decompression).
-import glob, json, os, statistics as st
+import glob, gzip, json, os, statistics as st
 from collections import defaultdict
 ROOT = os.path.dirname(os.path.abspath(__file__)) + "/"
 med = st.median
@@ -17,7 +17,7 @@ def add(app, threads, label, order, work, psi, zin, maps, window):
     rows[(app, threads, order, label)].append(dict(work=work, psi=psi, zin=zin,
         zshare=100 * (ct + dt) / 1e9 / window, comp=ct / cn / 1e3 if cn else 0, dec=dt / dn / 1e3 if dn else 0))
 
-for f in sorted(glob.glob(ROOT + "memcached/*.json")):
+for f in sorted(glob.glob(ROOT + "memcached/raw/fixed-limits/*.json")):
     d = json.load(open(f)); s = d["settings"]
     if s["client_cpus"] != "6-11": continue
     sec = d["run"]["seconds"]; a, b = d["after_run"], d["before_run"]
@@ -27,12 +27,12 @@ for f in sorted(glob.glob(ROOT + "memcached/*.json")):
         (a["memory.pressure"]["full"]["total"] - b["memory.pressure"]["full"]["total"]) / sec / 1e4,
         (a["memory.stat"]["zswpin"] - b["memory.stat"]["zswpin"]) / sec, d.get("trace_run") or {}, sec)
 for t in (1, 2, 4, 8):
-    for r in json.load(open(ROOT + f"pagerank/pagerank-{t}t.json"))["runs"]:
+    for r in json.load(open(ROOT + f"pagerank/raw/fixed-limits/pagerank-{t}t.json"))["runs"]:
         w = r["trial_window"]; dt = w["end"]["t"] - w["start"]["t"]
         add("pagerank", t, str(r["budget"]), 0 if r["budget"] == "max" else -float(r["budget"]), st.mean(r["trial_times_s"]),
             (w["end"]["psi_full_us"] - w["start"]["psi_full_us"]) / dt / 1e4, (w["end"]["zswpin"] - w["start"]["zswpin"]) / dt,
             r["trace"]["maps"], r["seconds"])
-    for c in json.load(open(ROOT + f"stream/stream-{t}t.json"))["configurations"]:
+    for c in json.load(gzip.open(ROOT + f"stream/raw/fixed-limits/stream-{t}t.json.gz"))["configurations"]:
         for tr in c["trials"]:
             lim = c["memory_high_mib"]
             add("stream", t, "none" if lim is None else "%dM" % lim, 0 if lim is None else -lim,

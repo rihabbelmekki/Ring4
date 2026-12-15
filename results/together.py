@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# together.py - one line per run in together/: which applications ran, the limit
+# together.py - one line per run in together/raw/: which applications ran, the limit
 # on the parent cgroup, and for each application its speed, average memory,
 # PSI full and pages read back per second.
 import glob, json, os
-ROOT = os.path.dirname(os.path.abspath(__file__)) + "/together/"
+ROOT = os.path.dirname(os.path.abspath(__file__)) + "/together/raw/"
 SPEED = {"memcached": "requests_per_second", "stream": "rounds_per_second", "pagerank": "trials_per_second"}
 
 print(f"{'run':<18} {'parent limit':<12} " + " ".join(f"{a + ': speed':>17} {'MiB':>5} {'PSI %':>5} {'zswpin/s':>8}" for a in SPEED))

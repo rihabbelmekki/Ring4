@@ -1,7 +1,7 @@
 PageRank: pr on kron22.sg (521 MiB file), 5 trials per run, THP off (pr_no_thp)
 Footprint: 557.1 MiB (calibration run (memory.peak)); memory.high = budget x footprint, rounded to MiB; memory.zswap.writeback = 0
 Kernel 7.1.0-ring4+, 8 CPUs, 5.3 GiB, vm.page-cluster 0, THP [always] madvise never, zswap zstd pool 20%, shrinker N
-Files: results/pagerank/raw/calibration.json, results/pagerank/raw/pagerank-1t.json, results/pagerank/raw/pagerank-2t.json, results/pagerank/raw/pagerank-4t.json, results/pagerank/raw/pagerank-8t.json, results/pagerank/raw/pagerank-overhead-4t.json
+Files: results/pagerank/old/first-runs/raw/calibration.json, results/pagerank/old/first-runs/raw/pagerank-1t.json, results/pagerank/old/first-runs/raw/pagerank-2t.json, results/pagerank/old/first-runs/raw/pagerank-4t.json, results/pagerank/old/first-runs/raw/pagerank-8t.json, results/pagerank/old/first-runs/raw/pagerank-overhead-4t.json
 
 == Runs
 

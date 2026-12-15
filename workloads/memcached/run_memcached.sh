@@ -27,7 +27,7 @@
 #                   once (default 0). Use 1 for the results of the report
 #   POLICY          if set (psi, swap, combined, slowdown): run the P3 controller
 #                   during run, starting from LIMIT (must be finite). Its decisions
-#                   go to results/controller/. CTRL_INTERVAL (default 2 s),
+#                   go to runs/controller/. CTRL_INTERVAL (default 2 s),
 #                   CTRL_MIN/CTRL_MAX in MiB (default 64/2048), CTRL_ARGS for
 #                   any other controller option, e.g. "--swap-low 800"
 #   CTRL_EARLY      1: start the controller right after fill, so that it already
@@ -260,12 +260,13 @@ start_controller() {
     [ -n "${POLICY:-}" ] && [ -z "${CONTROLLER_PID:-}" ] || return 0
     local iterations=$(( DURATION / CTRL_INTERVAL + 1 ))
     if [ "$CTRL_EARLY" = 1 ] || [ "$CTRL_SETTLE" -gt 0 ]; then iterations=0; fi
+    mkdir -p "$ROOT/runs/controller"
     echo "== starting P3 controller (policy $POLICY, during $1)"
     python3 "$ROOT/controller/controller.py" --cgroup "$CG" --apply \
         --policy "$POLICY" --interval "$CTRL_INTERVAL" --iterations "$iterations" \
         --min-high "${CTRL_MIN:-64}" --max-high "${CTRL_MAX:-2048}" ${CTRL_ARGS:-} \
         --phase-file "$WORK/ctrl_phase" \
-        --output "$ROOT/results/controller/decisions_${POLICY}_$(date +%Y%m%d_%H%M%S).csv" &
+        --output "$ROOT/runs/controller/decisions_${POLICY}_$(date +%Y%m%d_%H%M%S).csv" &
     CONTROLLER_PID=$!
 }
 

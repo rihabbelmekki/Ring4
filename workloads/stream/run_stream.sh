@@ -2,7 +2,10 @@
 set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
-results_dir=results/stream
+# New runs go to runs/ (ignored by Git). The published ones are in results/stream;
+# for example, to write the summary of the first runs again:
+#   RESULTS_DIR=results/stream/old/first-runs ./workloads/stream/run_stream.sh summary
+results_dir=${RESULTS_DIR:-runs/stream}
 raw_dir="$results_dir/raw"
 runner=(python3 -B workloads/stream/benchmark.py)
 summarizer=(python3 -B workloads/stream/summary.py)
@@ -33,7 +36,7 @@ Usage: ./workloads/stream/run_stream.sh COMMAND
   smoke LIMIT_MIB          Check tracing at max and the given limit. Uses /tmp.
   main THREADS [LIMIT...]  Run or resume zswap with 1, 2, 4, or 8 threads.
   disk [LIMIT...]          Run the disk-swap sweep.
-  summary                  Update results/stream/summary.txt.
+  summary                  Update summary.txt from raw/*.json or raw/*.json.gz.
 
 P3 controller (CTRL_ITER for calibration runs, CTRL_RUN_ITER for controlled runs,
 CTRL_INTERVAL, CTRL_REPEATS, CTRL_TIMEOUT in the environment):
@@ -43,6 +46,8 @@ CTRL_INTERVAL, CTRL_REPEATS, CTRL_TIMEOUT in the environment):
                      CTRL_TAG=-v2 adds -v2 to the output names, to keep earlier runs.
                                      from START MiB, once per slowdown target.
   restore                  Restore the VM settings saved by prepare.
+
+Results go to runs/stream, or to the folder in RESULTS_DIR.
 
 Optional memory limits are in MiB. Some commands require sudo.
 HELP
@@ -76,6 +81,7 @@ write_summary() {
     local saved_runs=()
     for run_file in calibration.json stream-zstd.json stream-zstd-{1,2,4,8}t.json stream-disk.json; do
         run_path=$(result_path "$run_file")
+        [[ -f $run_path ]] || run_path+=.gz
         if [[ -f $run_path ]]; then
             saved_runs+=("$run_path")
         fi
@@ -181,6 +187,8 @@ if (( $# > 0 )); then
     shift
 fi
 
+case "$stage" in -h|--help|help|prepare|restore|smoke) ;; *) mkdir -p "$raw_dir/controller" ;; esac
+
 case "$stage" in
     prepare|restore)
         (( $# == 0 )) || { usage >&2; exit 2; }
@@ -213,14 +221,14 @@ case "$stage" in
         if (( $# )); then require_limits "$@"; calib_limits=("$@"); else calib_limits=("${ctrl_limits[@]}"); fi
         "${runner[@]}" --threads "$thread_count" --limits max "${calib_limits[@]}" \
             --repeats "$ctrl_repeats" --iterations "$ctrl_iterations" --tracer off \
-            --timeout "$ctrl_timeout" --output "$raw_dir/ctrl/ctrl-calib-${thread_count}t.json" --resume
+            --timeout "$ctrl_timeout" --output "$raw_dir/controller/ctrl-calib-${thread_count}t.json" --resume
         ;;
     ctrl-table)
         case "${1:-}" in 1|2|4|8) thread_count=$1 ;; *) echo 'Give one thread count: 1, 2, 4 or 8.' >&2; exit 2 ;; esac
-        python3 -B controller/json_to_sweep.py --app stream --out "$results_dir/ctrl-calib-${thread_count}t.sweep.csv" \
-            "$raw_dir/ctrl/ctrl-calib-${thread_count}t.json"
-        python3 -B controller/calibrate.py --baseline "${CTRL_BASELINE:-mean}" --out "$results_dir/ctrl-calib-${thread_count}t.csv" \
-            "$results_dir/ctrl-calib-${thread_count}t.sweep.csv"
+        python3 -B controller/json_to_sweep.py --app stream --out "$results_dir/calibration-runs-${thread_count}t.csv" \
+            "$raw_dir/controller/ctrl-calib-${thread_count}t.json"
+        python3 -B controller/calibrate.py --baseline "${CTRL_BASELINE:-mean}" --out "$results_dir/calibration-${thread_count}t.csv" \
+            "$results_dir/calibration-runs-${thread_count}t.csv"
         ;;
     ctrl)
         case "${1:-}" in 1|2|4|8) thread_count=$1 ;; *) echo 'Give one thread count: 1, 2, 4 or 8.' >&2; exit 2 ;; esac
@@ -229,7 +237,7 @@ case "$stage" in
         shift 3 || { usage >&2; exit 2; }
         require_limits "$start"
         (( $# )) || { echo 'Give one or more slowdown targets in percent.' >&2; exit 2; }
-        table="$results_dir/ctrl-calib-${thread_count}t.csv"
+        table="$results_dir/calibration-${thread_count}t.csv"
         [[ -f $table ]] || { echo "Run ctrl-table $thread_count first." >&2; exit 2; }
         # STREAM is very sensitive: take memory in steps of at most 0.5% (2-3 MiB),
         # give back 3% at once. One decision every 6 s, like memcached and PageRank.
@@ -240,7 +248,7 @@ case "$stage" in
                 --repeats "$ctrl_repeats" --iterations "$ctrl_run_iterations" --tracer off \
                 --timeout "$ctrl_timeout" --controller "$policy" --target "$target" \
                 --calibration "$table" --ctrl-min "${CTRL_MIN:-64}" \
-                --output "$raw_dir/ctrl/ctrl-${policy}-t${target}-${thread_count}t${CTRL_TAG:-}.json" --resume
+                --output "$raw_dir/controller/ctrl-${policy}-t${target}-${thread_count}t${CTRL_TAG:-}.json" --resume
         done
         ;;
     main)

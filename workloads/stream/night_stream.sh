@@ -7,7 +7,7 @@
 #
 # 1. calibration   the report's DRAM limits plus three just under 100%
 #                  (run_stream.sh ctrl-calib 1)
-# 2. table         results/stream/ctrl-calib-1t.csv (mean of the unlimited runs
+# 2. table         calibration-1t.csv (mean of the unlimited runs
 #                  as the reference of the slowdown)
 # 3. baseline      STREAM without a limit, as long as the controlled runs
 # 4. fixed         the fixed limit that the table gives for each target
@@ -16,19 +16,20 @@
 #
 # Settings (environment): TARGETS ("10 30 100 200"), POLICIES ("swap psi combined"),
 # CTRL_REPEATS (calibration 3, other steps 2), CTRL_RUN_ITER (1000 rounds).
-# Results: results/stream/raw/ctrl/ and results/stream/ctrl-calib-1t.csv.
-# Everything printed also goes to results/stream/night_<date>.log.
+# Results: raw/controller/ and calibration-1t.csv in runs/stream (or RESULTS_DIR).
+# Everything printed also goes to raw/controller/night_<date>.log.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+export RESULTS_DIR=${RESULTS_DIR:-runs/stream}
 TARGETS=${TARGETS:-10 30 100 200}
 POLICIES=${POLICIES:-swap psi combined}
 ITER=${CTRL_RUN_ITER:-1000}
 REPEATS=${CTRL_REPEATS:-2}
 START=513                       # MiB, STREAM's footprint; the controller then
                                 # jumps to the calibrated limit
-RAW=results/stream/raw/ctrl
-TABLE=results/stream/ctrl-calib-1t.csv
-LOG=results/stream/night_$(date +%Y%m%d_%H%M).log
+RAW=$RESULTS_DIR/raw/controller
+TABLE=$RESULTS_DIR/calibration-1t.csv
+LOG=$RAW/night_$(date +%Y%m%d_%H%M).log
 mkdir -p "$RAW"
 exec > >(tee -a "$LOG") 2>&1
 

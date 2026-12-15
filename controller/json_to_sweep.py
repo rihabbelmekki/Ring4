@@ -28,7 +28,7 @@ trial window.
 Config labels: "infinity" for no limit, "<MiB>M" for a fixed memory.high, and
 "ctrl-<policy>-t<target>" for controller runs (DRAM = mean memory.current).
 
-Runs with the zswap tracer are left out, unless --with-tracer.
+The files can be compressed (.json.gz). Runs with the zswap tracer are left out, unless --with-tracer.
 
 Usage:
   python3 controller/json_to_sweep.py --app stream --out OUT.csv FILE.json [FILE.json ...]
@@ -36,6 +36,7 @@ Usage:
 """
 import argparse
 import csv
+import gzip
 import json
 import statistics as st
 
@@ -155,7 +156,7 @@ def main():
         p.error("--app together needs --pick")
     rows = []
     for path in args.files:
-        data = json.load(open(path))
+        data = json.load(gzip.open(path) if path.endswith(".gz") else open(path))
         if args.app == "together":
             rows += list(together_rows(path, data, args.pick, args.reference))
         else:

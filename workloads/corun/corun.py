@@ -378,7 +378,7 @@ def main():
         p.error("gcc is needed to build the STREAM loop")
     build_stream_loop()
 
-    outdir = ROOT / "results/corun/raw"
+    outdir = ROOT / "runs/corun/raw"
     outdir.mkdir(parents=True, exist_ok=True)
     stem = time.strftime(f"corun-{a.mode}-%Y%m%d_%H%M%S")
     out = a.output or outdir / f"{stem}.csv"
