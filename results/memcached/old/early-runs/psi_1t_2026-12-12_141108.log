@@ -1,0 +1,22 @@
+P3 controller started (ACTIVE, policy=psi)
+Cgroup: /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/memcached-13362.service
+Initial limit: 200.0 MiB
+[1] PSI=n/a% | RAM=73.0 MiB | rate=n/a pages/s | down: 200.0 -> 73.0 MiB
+[2] PSI=0.00% | RAM=72.8 MiB | rate=0 pages/s | hold: 73.0 -> 73.0 MiB
+[3] PSI=0.00% | RAM=72.6 MiB | rate=8 pages/s | down: 73.0 -> 57.0 MiB
+[4] PSI=30.12% | RAM=56.9 MiB | rate=1573 pages/s | hold: 57.0 -> 57.0 MiB
+[5] PSI=25.13% | RAM=56.9 MiB | rate=2327 pages/s | up: 57.0 -> 73.0 MiB
+[6] PSI=0.69% | RAM=67.4 MiB | rate=2280 pages/s | hold: 73.0 -> 73.0 MiB
+[7] PSI=0.03% | RAM=69.4 MiB | rate=1340 pages/s | hold: 73.0 -> 73.0 MiB
+[8] PSI=0.01% | RAM=69.9 MiB | rate=722 pages/s | hold: 73.0 -> 73.0 MiB
+[9] PSI=0.00% | RAM=69.9 MiB | rate=374 pages/s | hold: 73.0 -> 73.0 MiB
+[10] PSI=0.00% | RAM=69.9 MiB | rate=194 pages/s | hold: 73.0 -> 73.0 MiB
+[11] PSI=0.00% | RAM=69.9 MiB | rate=98 pages/s | hold: 73.0 -> 73.0 MiB
+[12] PSI=0.00% | RAM=69.9 MiB | rate=50 pages/s | hold: 73.0 -> 73.0 MiB
+[13] PSI=0.00% | RAM=69.9 MiB | rate=25 pages/s | hold: 73.0 -> 73.0 MiB
+[14] PSI=0.00% | RAM=69.9 MiB | rate=12 pages/s | down: 73.0 -> 57.0 MiB
+[15] PSI=37.03% | RAM=56.9 MiB | rate=1769 pages/s | hold: 57.0 -> 57.0 MiB
+[16] PSI=25.63% | RAM=56.8 MiB | rate=2568 pages/s | up: 57.0 -> 73.0 MiB
+[17] PSI=1.19% | RAM=65.2 MiB | rate=2131 pages/s | hold: 73.0 -> 73.0 MiB
+Cgroup disappeared. Stopping controller.
+Decisions saved to /home/rania-cs-477/Labs/project/ring4/runs/controller/psi_1t_2026-12-12_141108.csv

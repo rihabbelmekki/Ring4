@@ -9,7 +9,7 @@ The controller saves nothing, and our last version costs about 5% of time.
 | [Fixed limits](#fixed-limits) | 12 December, 8 limits, 1, 2, 4 and 8 threads | [fixed-limits.txt](fixed-limits.txt), [raw/fixed-limits/](raw/fixed-limits/) |
 | [Where the slowdown starts](#where-the-slowdown-starts) | 13 December, 1 thread | [calibration-runs-1t.csv](calibration-runs-1t.csv), [calibration-fine-runs-1t.csv](calibration-fine-runs-1t.csv) |
 | [Controller](#controller) | 14 December, 8 targets, 3 policies, 1 thread | [controller-1t.csv](controller-1t.csv), [calibration-1t.csv](calibration-1t.csv), [raw/controller/](raw/controller/) |
-| [Older runs](#older-runs) | 2 to 13 December | [old/](old/) |
+| [Older runs](#older-runs) | 24 November to 13 December | [old/](old/) |
 
 ## Setup
 
@@ -187,6 +187,7 @@ What each version does to the limit:
 | Folder | What it is | Why we keep it |
 | --- | --- | --- |
 | [old/first-runs/](old/first-runs/README.md) | 6 limits, 280 trials, 2 to 10 December | The only runs with disk swap, without the tracer, and at 10% of the memory |
+| [old/early-runs/](old/early-runs/README.md) | Everything before that, 24 November to 2 December | The only runs with lz4 and lzo, and 1 MiB steps around 513 MiB |
 | [old/controller-v1/](old/controller-v1/), [old/controller-v2/](old/controller-v2/) | First two versions of the controller | Show the progress in the table above |
 
 Zswap against a swap file on disk, from the first runs:

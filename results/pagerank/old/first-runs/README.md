@@ -9,6 +9,8 @@ PageRank from the GAP benchmark suite (`gapbs`), in its own cgroup with a
 `memory.high` budget, with the zswap tracer, like memcached and STREAM.
 `results.txt` has all the tables, made by `workloads/pagerank/summary.py` from
 the sweep files in `raw/` (one JSON file per sweep, with all its runs).
+[raw/full/](raw/full/) has the same files before they were shortened, with all the
+memory samples, and the calibration that was done again (`calibration-first-try`).
 
 ## Method
 

@@ -7,7 +7,7 @@ The controller stays under the target and saves up to 45% of its RAM.
 | --- | --- | --- |
 | [Fixed limits](#fixed-limits) | 12 December, 8 limits, 1, 2, 4 and 8 threads | [fixed-limits.txt](fixed-limits.txt), [raw/fixed-limits/](raw/fixed-limits/) |
 | [Controller](#controller) | 13 December, 4 targets, 3 policies, 1 thread | [controller-1t.csv](controller-1t.csv), [calibration-1t.csv](calibration-1t.csv), [raw/controller/](raw/controller/) |
-| [Older runs](#older-runs) | 2 to 11 December | [old/](old/) |
+| [Older runs](#older-runs) | 1 to 12 December | [old/](old/) |
 
 ## Setup
 
@@ -165,6 +165,7 @@ swap-ins jump, then takes it again slowly:
 | Folder | What it is | Why we keep it |
 | --- | --- | --- |
 | [old/first-runs/](old/first-runs/README.md) | 3 limits, 60 runs, 2 and 3 December | The only runs with the tracer on and off, so the only measure of its overhead |
+| [old/early-runs/](old/early-runs/README.md) | A small memcached (50 to 100 MB): fixed limits on 1 December, the psi controller on 12 December | First tests, not used in the report |
 | [old/controller-7-targets/](old/controller-7-targets/) | 7 targets, 2 policies, 11 December | More targets than the final runs. Earlier controller, 2 repeats, and noisy: a 30% target gave 48% (swap) and 54% (psi) |
 
 ## Reproduce

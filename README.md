@@ -48,6 +48,7 @@ there is nothing to save.
 | `results/` | Tables, graphs and raw data |
 | `env/` | Kernel options |
 | `report/` | Source of the report |
+| `slides/` | [The slides](slides/README.md) |
 | `remove/` | [Files that we may delete](remove/README.md) |
 
 ## Quick start

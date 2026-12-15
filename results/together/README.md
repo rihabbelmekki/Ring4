@@ -55,3 +55,8 @@ the three applications in the last run together without a limit.
 bash run_limits.sh together          # new runs go to runs/together
 python3 results/together.py          # prints runs.txt from results/together/raw
 ```
+
+## Older run
+
+[old/](old/) has a first test of 10 December: STREAM and memcached together, 60 s, each with a limit at 90% of its full
+memory use. It used the scripts in [workloads/old/combined/](../../workloads/old/combined/).

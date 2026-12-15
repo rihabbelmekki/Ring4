@@ -155,6 +155,7 @@ measure memcached and STREAM:
 | Folder | What it is | Why we keep it |
 | --- | --- | --- |
 | [old/first-runs/](old/first-runs/README.md) | Limits from 95% to 80%, 10 December | The only runs at 80 to 90%, the tracer overhead, and why PageRank cannot go below 78% |
+| [old/kron20-runs/](old/kron20-runs/README.md) | Smaller graph, 3 limits, 10 December | Not finished, but the slowdown is abrupt on another graph too |
 | [old/controller-v1/](old/controller-v1/) | First version of the controller | Shows the version before. In total time it was 12 to 19% slower on average, against 5 to 15% now |
 
 ## Reproduce
