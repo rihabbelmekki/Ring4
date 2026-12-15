@@ -25,6 +25,20 @@
 #   WARMUP          1: before run, send the same kind of requests without
 #                   counting them, until the LRU crawler has scanned the data
 #                   once (default 0). Use 1 for the results of the report
+#   POLICY          if set (psi, swap, combined, slowdown): run the P3 controller
+#                   during run, starting from LIMIT (must be finite). Its decisions
+#                   go to results/controller/. CTRL_INTERVAL (default 2 s),
+#                   CTRL_MIN/CTRL_MAX in MiB (default 64/2048), CTRL_ARGS for
+#                   any other controller option, e.g. "--swap-low 800"
+#   CTRL_EARLY      1: start the controller right after fill, so that it already
+#                   adjusts the limit during the warm-up (default 0)
+#   CTRL_SETTLE     seconds of the same requests, not measured, between the
+#                   warm-up and the measured run, so that the controller reaches
+#                   its limit before the measurement (default 0). With
+#                   CTRL_EARLY or CTRL_SETTLE, the controller runs until the end
+#                   of the measured run; its rows say warmup, settle or measure
+#   UNIT            systemd unit name of memcached (default memcached-PID.service),
+#                   so that a launcher knows the cgroup path in advance
 #   SLICE           if set, the systemd slice (parent cgroup) that memcached's
 #                   cgroup is put in, for run_together.sh
 #   COPY_DIR        if set, a folder that also gets the start and end time of
@@ -69,7 +83,7 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 CLIENT=$ROOT/workloads/memcached/memcached_client
 BT=$ROOT/tracer/bpftrace/zswaplat.bt
 PORT=11211
-UNIT=memcached-$$.service
+UNIT=${UNIT:-memcached-$$.service}
 TRACER_UNIT=    # set while the tracer runs
 SAMPLER=        # set while memory.current is recorded
 WORK=$(mktemp -d)
@@ -188,6 +202,7 @@ warm_up() {
 
 cleanup() {
     stop_sampler
+    [ -n "${CONTROLLER_PID:-}" ] && kill "$CONTROLLER_PID" 2> /dev/null
     stop_tracer
     systemctl --user stop "$UNIT" 2> /dev/null
     rm -rf "$WORK"
@@ -235,19 +250,62 @@ settle
 save_memory after_fill
 stop_tracer
 
+# start_controller PHASE: run the P3 controller on memcached's cgroup.
+# Started early (CTRL_EARLY/CTRL_SETTLE), it runs until it is stopped after the
+# measured run; otherwise it makes one decision every CTRL_INTERVAL of the run.
+CTRL_INTERVAL=${CTRL_INTERVAL:-2}
+CTRL_SETTLE=${CTRL_SETTLE:-0}
+CTRL_EARLY=${CTRL_EARLY:-0}
+start_controller() {
+    [ -n "${POLICY:-}" ] && [ -z "${CONTROLLER_PID:-}" ] || return 0
+    local iterations=$(( DURATION / CTRL_INTERVAL + 1 ))
+    if [ "$CTRL_EARLY" = 1 ] || [ "$CTRL_SETTLE" -gt 0 ]; then iterations=0; fi
+    echo "== starting P3 controller (policy $POLICY, during $1)"
+    python3 "$ROOT/controller/controller.py" --cgroup "$CG" --apply \
+        --policy "$POLICY" --interval "$CTRL_INTERVAL" --iterations "$iterations" \
+        --min-high "${CTRL_MIN:-64}" --max-high "${CTRL_MAX:-2048}" ${CTRL_ARGS:-} \
+        --phase-file "$WORK/ctrl_phase" \
+        --output "$ROOT/results/controller/decisions_${POLICY}_$(date +%Y%m%d_%H%M%S).csv" &
+    CONTROLLER_PID=$!
+}
+
+if [ "$CTRL_EARLY" = 1 ]; then
+    echo warmup > "$WORK/ctrl_phase"
+    start_controller warm-up
+fi
 if [ "$WARMUP" = 1 ]; then
     warm_up || exit 1
+fi
+if [ -n "${POLICY:-}" ] && [ "$CTRL_SETTLE" -gt 0 ]; then
+    echo settle > "$WORK/ctrl_phase"
+    start_controller settling
+    echo "== settling: $CTRL_SETTLE s of requests, not measured"
+    taskset -c "$CLIENT_CPUS" "$CLIENT" run "${DATA[@]}" "${REQUESTS[@]}" \
+        -d "$CTRL_SETTLE" > "$WORK/settle.txt" || exit 1
 fi
 
 start_tracer run || exit 1
 memcstat --servers="127.0.0.1:$PORT" > "$WORK/memcstat_before.txt"
 save_memory before_run
 start_sampler
+echo measure > "$WORK/ctrl_phase"
+if [ -n "${POLICY:-}" ]; then
+    echo "memory.high at the start of the measurement: $(cat "$CG/memory.high")"
+fi
+start_controller run
 run_start=$EPOCHREALTIME
 taskset -c "$CLIENT_CPUS" "$CLIENT" run "${DATA[@]}" "${REQUESTS[@]}" \
     -d "$DURATION" > "$WORK/run.txt" || exit 1
 run_end=$EPOCHREALTIME
 stop_sampler
+if [ -n "${CONTROLLER_PID:-}" ]; then
+    if [ "$CTRL_EARLY" = 1 ] || [ "$CTRL_SETTLE" -gt 0 ]; then
+        kill "$CONTROLLER_PID"
+    fi
+    wait "$CONTROLLER_PID" || exit 1
+    CONTROLLER_PID=
+    echo "Final memory.high: $(cat "$CG/memory.high")"
+fi
 save_memory after_run
 stop_tracer
 if [ -n "${COPY_DIR:-}" ]; then

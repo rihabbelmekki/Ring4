@@ -1,0 +1,157 @@
+
+== 2026-12-13 12:39:26 night run of STREAM, commit c6035d5 Night scripts: calibrate at the report's DRAM limits (run_limits.sh)
+user@1000.service: oomd policy is already auto.
+vm.page-cluster is already 0.
+
+== 2026-12-13 12:39:41 1. calibration: no limit and 512 511 510 508 498 489 463 411 MiB, 2 repeats
+Resuming /home/rania-cs-477/Labs/project/ring4/results/stream/raw/ctrl/ctrl-calib-1t.json: 18/18 completed trials.
+
+== 2026-12-13 12:39:48 2. calibration table
+saved results/stream/ctrl-calib-1t.sweep.csv: 18 runs
+saved results/stream/ctrl-calib-1t.csv
+  limit  swap-in/s  slowdown       (min-max) runs  PSI some  PSI full
+   512M      10218   4227.8%  (4173.0 to 4282.6)  2     80.4%     80.4%
+   511M      10536   5290.4%  (5146.7 to 5434.1)  2     81.5%     81.5%
+   510M      10676   6141.4%  (6061.2 to 6221.7)  2     82.3%     82.3%
+   508M      10930   7414.5%  (7372.1 to 7456.9)  2     83.1%     83.1%
+   498M      11226  11396.4%  (11192.8 to 11600.1)  2     84.2%     84.2%
+   489M      11493  16444.2%  (16266.4 to 16622.0)  2     83.8%     83.8%
+   463M      11858  26336.4%  (25902.6 to 26770.2)  2     80.6%     80.6%
+   411M      12181  33968.7%  (33939.5 to 33998.0)  2     67.4%     67.4%
+limit_mib,swap_rate,slowdown_pct,slowdown_min,slowdown_max,runs,psi_some_pct,psi_full_pct
+512,10217.7,4227.81,4173.01,4282.61,2,80.37,80.37
+511,10535.8,5290.4,5146.7,5434.09,2,81.53,81.53
+510,10675.8,6141.44,6061.16,6221.72,2,82.3,82.3
+508,10929.9,7414.52,7372.11,7456.93,2,83.14,83.14
+498,11225.9,11396.45,11192.76,11600.14,2,84.17,84.17
+489,11493.2,16444.2,16266.36,16622.03,2,83.85,83.85
+463,11858.5,26336.39,25902.59,26770.19,2,80.56,80.56
+411,12180.9,33968.73,33939.5,33997.96,2,67.36,67.36
+
+== 2026-12-13 12:39:52 3. baseline: no limit, 1000 rounds, 2 repeats
+cc -O2 -Wall -Wextra -DSTREAM_ARRAY_SIZE=22369621 -DNTIMES=1000 -fopenmp -o workloads/stream/stream workloads/stream/stream.c -lm
+workloads/stream/stream.c: In function ‘mysecond’:
+workloads/stream/stream.c:428:13: warning: variable ‘i’ set but not used [-Wunused-but-set-variable]
+  428 |         int i;
+      |             ^
+Results: /home/rania-cs-477/Labs/project/ring4/results/stream/raw/ctrl/night-baseline-1t.json
+zstd | 1 threads | max | trial 1 | tracer off | completed
+zstd | 1 threads | max | trial 2 | tracer off | completed
+
+== 2026-12-13 12:41:42 4. calibrated fixed limits
+target 10%: 512 MiB
+target 30%: 512 MiB
+target 100%: 512 MiB
+target 200%: 512 MiB
+cc -O2 -Wall -Wextra -DSTREAM_ARRAY_SIZE=22369621 -DNTIMES=1000 -fopenmp -o workloads/stream/stream workloads/stream/stream.c -lm
+workloads/stream/stream.c: In function ‘mysecond’:
+workloads/stream/stream.c:428:13: warning: variable ‘i’ set but not used [-Wunused-but-set-variable]
+  428 |         int i;
+      |             ^
+Results: /home/rania-cs-477/Labs/project/ring4/results/stream/raw/ctrl/night-fixed-1t.json
+zstd | 1 threads | 512 MiB | trial 1 | tracer off | timeout
+zstd | 1 threads | 512 MiB | trial 2 | tracer off | timeout
+
+== 2026-12-13 13:12:07 5. controller swap, targets 10 30 100 200, 2 repeats
+cc -O2 -Wall -Wextra -DSTREAM_ARRAY_SIZE=22369621 -DNTIMES=1000 -fopenmp -o workloads/stream/stream workloads/stream/stream.c -lm
+workloads/stream/stream.c: In function ‘mysecond’:
+workloads/stream/stream.c:428:13: warning: variable ‘i’ set but not used [-Wunused-but-set-variable]
+  428 |         int i;
+      |             ^
+Results: /home/rania-cs-477/Labs/project/ring4/results/stream/raw/ctrl/ctrl-swap-t10-1t.json
+zstd | 1 threads | 513 MiB | trial 1 | tracer off | completed
+zstd | 1 threads | 513 MiB | trial 2 | tracer off | completed
+cc -O2 -Wall -Wextra -DSTREAM_ARRAY_SIZE=22369621 -DNTIMES=1000 -fopenmp -o workloads/stream/stream workloads/stream/stream.c -lm
+workloads/stream/stream.c: In function ‘mysecond’:
+workloads/stream/stream.c:428:13: warning: variable ‘i’ set but not used [-Wunused-but-set-variable]
+  428 |         int i;
+      |             ^
+Results: /home/rania-cs-477/Labs/project/ring4/results/stream/raw/ctrl/ctrl-swap-t30-1t.json
+zstd | 1 threads | 513 MiB | trial 1 | tracer off | completed
+zstd | 1 threads | 513 MiB | trial 2 | tracer off | completed
+cc -O2 -Wall -Wextra -DSTREAM_ARRAY_SIZE=22369621 -DNTIMES=1000 -fopenmp -o workloads/stream/stream workloads/stream/stream.c -lm
+workloads/stream/stream.c: In function ‘mysecond’:
+workloads/stream/stream.c:428:13: warning: variable ‘i’ set but not used [-Wunused-but-set-variable]
+  428 |         int i;
+      |             ^
+Results: /home/rania-cs-477/Labs/project/ring4/results/stream/raw/ctrl/ctrl-swap-t100-1t.json
+zstd | 1 threads | 513 MiB | trial 1 | tracer off | completed
+zstd | 1 threads | 513 MiB | trial 2 | tracer off | completed
+cc -O2 -Wall -Wextra -DSTREAM_ARRAY_SIZE=22369621 -DNTIMES=1000 -fopenmp -o workloads/stream/stream workloads/stream/stream.c -lm
+workloads/stream/stream.c: In function ‘mysecond’:
+workloads/stream/stream.c:428:13: warning: variable ‘i’ set but not used [-Wunused-but-set-variable]
+  428 |         int i;
+      |             ^
+Results: /home/rania-cs-477/Labs/project/ring4/results/stream/raw/ctrl/ctrl-swap-t200-1t.json
+zstd | 1 threads | 513 MiB | trial 1 | tracer off | completed
+zstd | 1 threads | 513 MiB | trial 2 | tracer off | completed
+
+== 2026-12-13 13:22:28 5. controller psi, targets 10 30 100 200, 2 repeats
+cc -O2 -Wall -Wextra -DSTREAM_ARRAY_SIZE=22369621 -DNTIMES=1000 -fopenmp -o workloads/stream/stream workloads/stream/stream.c -lm
+workloads/stream/stream.c: In function ‘mysecond’:
+workloads/stream/stream.c:428:13: warning: variable ‘i’ set but not used [-Wunused-but-set-variable]
+  428 |         int i;
+      |             ^
+Results: /home/rania-cs-477/Labs/project/ring4/results/stream/raw/ctrl/ctrl-psi-t10-1t.json
+zstd | 1 threads | 513 MiB | trial 1 | tracer off | completed
+zstd | 1 threads | 513 MiB | trial 2 | tracer off | completed
+cc -O2 -Wall -Wextra -DSTREAM_ARRAY_SIZE=22369621 -DNTIMES=1000 -fopenmp -o workloads/stream/stream workloads/stream/stream.c -lm
+workloads/stream/stream.c: In function ‘mysecond’:
+workloads/stream/stream.c:428:13: warning: variable ‘i’ set but not used [-Wunused-but-set-variable]
+  428 |         int i;
+      |             ^
+Results: /home/rania-cs-477/Labs/project/ring4/results/stream/raw/ctrl/ctrl-psi-t30-1t.json
+zstd | 1 threads | 513 MiB | trial 1 | tracer off | completed
+zstd | 1 threads | 513 MiB | trial 2 | tracer off | completed
+cc -O2 -Wall -Wextra -DSTREAM_ARRAY_SIZE=22369621 -DNTIMES=1000 -fopenmp -o workloads/stream/stream workloads/stream/stream.c -lm
+workloads/stream/stream.c: In function ‘mysecond’:
+workloads/stream/stream.c:428:13: warning: variable ‘i’ set but not used [-Wunused-but-set-variable]
+  428 |         int i;
+      |             ^
+Results: /home/rania-cs-477/Labs/project/ring4/results/stream/raw/ctrl/ctrl-psi-t100-1t.json
+zstd | 1 threads | 513 MiB | trial 1 | tracer off | completed
+zstd | 1 threads | 513 MiB | trial 2 | tracer off | completed
+cc -O2 -Wall -Wextra -DSTREAM_ARRAY_SIZE=22369621 -DNTIMES=1000 -fopenmp -o workloads/stream/stream workloads/stream/stream.c -lm
+workloads/stream/stream.c: In function ‘mysecond’:
+workloads/stream/stream.c:428:13: warning: variable ‘i’ set but not used [-Wunused-but-set-variable]
+  428 |         int i;
+      |             ^
+Results: /home/rania-cs-477/Labs/project/ring4/results/stream/raw/ctrl/ctrl-psi-t200-1t.json
+zstd | 1 threads | 513 MiB | trial 1 | tracer off | completed
+zstd | 1 threads | 513 MiB | trial 2 | tracer off | completed
+
+== 2026-12-13 13:33:29 5. controller combined, targets 10 30 100 200, 2 repeats
+cc -O2 -Wall -Wextra -DSTREAM_ARRAY_SIZE=22369621 -DNTIMES=1000 -fopenmp -o workloads/stream/stream workloads/stream/stream.c -lm
+workloads/stream/stream.c: In function ‘mysecond’:
+workloads/stream/stream.c:428:13: warning: variable ‘i’ set but not used [-Wunused-but-set-variable]
+  428 |         int i;
+      |             ^
+Results: /home/rania-cs-477/Labs/project/ring4/results/stream/raw/ctrl/ctrl-combined-t10-1t.json
+zstd | 1 threads | 513 MiB | trial 1 | tracer off | completed
+zstd | 1 threads | 513 MiB | trial 2 | tracer off | completed
+cc -O2 -Wall -Wextra -DSTREAM_ARRAY_SIZE=22369621 -DNTIMES=1000 -fopenmp -o workloads/stream/stream workloads/stream/stream.c -lm
+workloads/stream/stream.c: In function ‘mysecond’:
+workloads/stream/stream.c:428:13: warning: variable ‘i’ set but not used [-Wunused-but-set-variable]
+  428 |         int i;
+      |             ^
+Results: /home/rania-cs-477/Labs/project/ring4/results/stream/raw/ctrl/ctrl-combined-t30-1t.json
+zstd | 1 threads | 513 MiB | trial 1 | tracer off | completed
+zstd | 1 threads | 513 MiB | trial 2 | tracer off | completed
+cc -O2 -Wall -Wextra -DSTREAM_ARRAY_SIZE=22369621 -DNTIMES=1000 -fopenmp -o workloads/stream/stream workloads/stream/stream.c -lm
+workloads/stream/stream.c: In function ‘mysecond’:
+workloads/stream/stream.c:428:13: warning: variable ‘i’ set but not used [-Wunused-but-set-variable]
+  428 |         int i;
+      |             ^
+Results: /home/rania-cs-477/Labs/project/ring4/results/stream/raw/ctrl/ctrl-combined-t100-1t.json
+zstd | 1 threads | 513 MiB | trial 1 | tracer off | completed
+zstd | 1 threads | 513 MiB | trial 2 | tracer off | completed
+cc -O2 -Wall -Wextra -DSTREAM_ARRAY_SIZE=22369621 -DNTIMES=1000 -fopenmp -o workloads/stream/stream workloads/stream/stream.c -lm
+workloads/stream/stream.c: In function ‘mysecond’:
+workloads/stream/stream.c:428:13: warning: variable ‘i’ set but not used [-Wunused-but-set-variable]
+  428 |         int i;
+      |             ^
+Results: /home/rania-cs-477/Labs/project/ring4/results/stream/raw/ctrl/ctrl-combined-t200-1t.json
+zstd | 1 threads | 513 MiB | trial 1 | tracer off | completed
+zstd | 1 threads | 513 MiB | trial 2 | tracer off | completed
+
+== 2026-12-13 13:43:55 done; results in results/stream/raw/ctrl and results/stream/ctrl-calib-1t.csv

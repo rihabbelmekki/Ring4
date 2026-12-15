@@ -219,7 +219,7 @@ def shorten(run):
     zs, zsd, th = fields.index('zswap'), fields.index('zswapped'), fields.index('cgroup.threads')
     top = max(samples, key=lambda s: s[zsd], default=None)
     keep = ('threads', 'budget', 'limit_mib', 'memory_high', 'tracer', 'repeat', 'status',
-            'exit_code', 'cgroup_id', 'seconds', 'read_time_s', 'trial_times_s')
+            'exit_code', 'cgroup_id', 'seconds', 'read_time_s', 'trial_times_s', 'controller')
     short = {k: run[k] for k in keep if k in run}
     short['job_s'] = job_seconds(run.get('time_v'))
     short['trial_window'] = window
@@ -321,6 +321,42 @@ class Tracer:
 
 # ---------------------------------------------------------------- one run
 
+# P3 controller settings, set by main() with --controller; None otherwise.
+CONTROLLER = None
+CONTROLLER_SCRIPT = ROOT / 'controller' / 'controller.py'
+
+
+def start_controller(cg, name):
+    """Start the P3 controller on PageRank's cgroup; it decides every 6 s (as TMO;
+    an --interval in --ctrl-extra overrides it)."""
+    if CONTROLLER is None:
+        return None
+    decisions = CONTROLLER['dir'] / f'{CONTROLLER["stem"]}-{name}.decisions.csv'
+    command = [sys.executable, '-B', str(CONTROLLER_SCRIPT), '--cgroup', str(cg), '--apply',
+               '--policy', CONTROLLER['policy'], '--iterations', '1000000', '--interval', '6',
+               '--min-high', f'{CONTROLLER["min_mib"]:g}', '--max-high', f'{CONTROLLER["max_mib"]:g}',
+               '--output', str(decisions)]
+    if CONTROLLER['target'] is not None:
+        command += ['--target', f'{CONTROLLER["target"]:g}', '--calibration', CONTROLLER['calibration']]
+    command += CONTROLLER['extra']
+    log = decisions.with_suffix('.log').open('w')
+    return {'process': subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT),
+            'decisions': str(decisions)}
+
+
+def stop_controller(ctrl):
+    if ctrl is None:
+        return None
+    ctrl['process'].terminate()
+    try:
+        ctrl['process'].wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        ctrl['process'].kill()
+        ctrl['process'].wait()
+    return {'policy': CONTROLLER['policy'], 'target_percent': CONTROLLER['target'],
+            'calibration': CONTROLLER['calibration'], 'decisions': ctrl['decisions']}
+
+
 def launcher(a):
     """What starts the worker: pr_no_thp, unless --thp. PR_SET_THP_DISABLE is
     inherited by every child, so the shell, /usr/bin/time, stdbuf and PageRank
@@ -363,6 +399,7 @@ def run_once(a, work, worker, command, threads, budget, limit_bytes, tracer_on, 
     thread = threading.Thread(target=reader, args=(proc.stdout,), daemon=True)
     thread.start()
     cgroup_id = None
+    ctrl = None
     try:
         while not (work / 'cgroup').exists() and proc.poll() is None:
             if time.monotonic() - t0 > 30:
@@ -373,6 +410,7 @@ def run_once(a, work, worker, command, threads, budget, limit_bytes, tracer_on, 
             cgroup_id = cg.stat().st_ino
             state['cgroup'] = cg
             started = time.monotonic()
+            ctrl = start_controller(cg, name)
             (work / 'go').write_text('')
             next_sample = started
             while proc.poll() is None:
@@ -396,12 +434,14 @@ def run_once(a, work, worker, command, threads, budget, limit_bytes, tracer_on, 
             started = time.monotonic()
         rc = proc.wait()
     except BaseException:
+        stop_controller(ctrl)
         subprocess.run(['systemctl', 'stop', unit], stdout=subprocess.DEVNULL,
                        stderr=subprocess.DEVNULL)
         if tracer:
             tracer.stop()
         raise
     finished = time.monotonic()
+    controller = stop_controller(ctrl)
     thread.join(timeout=10)
     trace = None
     if tracer:
@@ -441,6 +481,7 @@ def run_once(a, work, worker, command, threads, budget, limit_bytes, tracer_on, 
         'samples': samples,
         'time_v': read(work / 'time.txt'),
         'trace': trace,
+        'controller': controller,
     }
 
 
@@ -492,6 +533,16 @@ def main():
     p.add_argument('--seed', type=int, default=42)
     p.add_argument('--output', type=Path, default=None,
                    help='JSON file (default: runs/pagerank/sweep-<date>-<time>.json)')
+    p.add_argument('--controller', choices=('swap', 'psi', 'combined'),
+                   help='run the P3 controller during each run, starting from the budget')
+    p.add_argument('--target', type=float, help='controller slowdown target in percent')
+    p.add_argument('--calibration', type=Path,
+                   help='controller calibration CSV for PageRank on this machine')
+    p.add_argument('--ctrl-min-budget', type=float, default=80,
+                   help='lowest memory.high the controller may set, in %% of the footprint '
+                        '(default 80: below about 78%% PageRank stalls)')
+    p.add_argument('--ctrl-extra', default='',
+                   help='more controller options, e.g. --ctrl-extra="--step-down 2"')
     p.add_argument('--resume', action='store_true',
                    help='keep the finished runs of --output and do the missing ones')
     a = p.parse_args()
@@ -507,6 +558,14 @@ def main():
     for name in ('systemd-run', 'systemctl', 'bash', 'stdbuf'):
         if not shutil.which(name):
             p.error('missing command: ' + name)
+    # A max start works only when the controller writes its own start limit
+    # (--target with "--start-limit calib" in --ctrl-extra, the default of run_pagerank.sh).
+    if a.controller and (a.tracer != 'off' or ('max' in a.budgets
+                                                and '--start-limit' not in (a.ctrl_extra or ''))):
+        p.error('with --controller, use --tracer off, and a finite budget unless --ctrl-extra '
+                'has --start-limit')
+    if (a.target is None) != (a.calibration is None):
+        p.error('--target and --calibration go together')
     if a.tracer != 'off' and not shutil.which('bpftrace'):
         p.error('missing command: bpftrace')
     if not os.access(a.binary, os.X_OK) or not Path(a.graph).is_file() or not Path('/usr/bin/time').exists():
@@ -586,6 +645,15 @@ def main():
             save(output, data)
             print(f'footprint: {a.footprint} MiB', flush=True)
         data['footprint_mib'] = a.footprint
+        if a.controller:
+            global CONTROLLER
+            CONTROLLER = {'policy': a.controller, 'target': a.target,
+                          'calibration': None if a.calibration is None else str(a.calibration.resolve()),
+                          'min_mib': round(a.footprint * a.ctrl_min_budget / 100),
+                          'max_mib': round(a.footprint * 2),
+                          'extra': a.ctrl_extra.split(),
+                          'dir': output.parent, 'stem': output.stem}
+            data['controller'] = {k: v for k, v in CONTROLLER.items() if k not in ('dir', 'stem')}
         data['plan'] = {'threads': a.threads, 'budgets': a.budgets, 'repeats': a.repeats,
                         'tracer': a.tracer, 'seed': a.seed,
                         'limits_mib': {str(b): None if b == 'max' else limit_of(a.footprint, b) / MIB

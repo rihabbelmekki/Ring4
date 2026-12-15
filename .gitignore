@@ -7,4 +7,6 @@ workloads/pagerank/gapbs/pr
 workloads/pagerank/gapbs/converter
 /graphs/
 __pycache__/
+/workloads/corun/stream_loop
+/workloads/corun/stream_loop.c
 /workloads/together/stream_loop

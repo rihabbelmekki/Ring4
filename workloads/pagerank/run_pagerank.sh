@@ -19,6 +19,13 @@ timeout=${TIMEOUT:-3600}
 sweep=(sudo python3 -B workloads/pagerank/sweep.py --binary "$gapbs/pr" --graph "$graph"
        --trials "$trials" --timeout "$timeout" --repeats "$repeats")
 saved_readahead="${XDG_RUNTIME_DIR:-/run/user/$UID}/ring4-pagerank-page-cluster"
+# P3 controller runs: more trials so that a run lasts long enough for the
+# controller (it decides every 2 s), and budgets close to 100%: at 95%
+# PageRank is already about 17 times slower.
+ctrl_trials=${CTRL_TRIALS:-40}
+ctrl_repeats=${CTRL_REPEATS:-2}
+ctrl_timeout=${CTRL_TIMEOUT:-1800}
+ctrl_budgets=(max 99.5 99 98.5 98 97 96)
 
 usage() {
     cat <<'HELP'
@@ -33,6 +40,13 @@ Usage: ./workloads/pagerank/run_pagerank.sh COMMAND
   summary            Write results/pagerank/results.txt from raw/*.json.
   compact            Shorten raw/*.json to one record per run (results.txt stays the same).
   restore            Put back the vm.page-cluster value saved by prepare.
+
+P3 controller (CTRL_TRIALS, CTRL_REPEATS, CTRL_TIMEOUT in the environment):
+  ctrl-calib THREADS [BUDGET...]       Fixed budgets close to 100%, longer runs.
+  ctrl-table THREADS                   Make the controller's calibration table.
+  ctrl THREADS POLICY START TARGET...  The controller (swap, psi or combined) from
+                     CTRL_TAG=-v2 adds -v2 to the output names, to keep earlier runs.
+                                       START % of the footprint, once per target.
 
 Settings: GRAPH, SCALE, GAPBS_DIR, REPEATS, TRIALS, TIMEOUT (environment).
 HELP
@@ -121,6 +135,40 @@ case "$stage" in
         "${sweep[@]}" --threads "$1" --budgets "${budgets[@]}" --tracer both \
             --footprint "$(footprint)" --resume --output "$raw_dir/pagerank-overhead-$1t.json"
         write_summary
+        ;;
+    ctrl-calib)
+        threads_arg "$@"
+        t=$1; shift
+        if (( $# )); then calib_budgets=(max "$@"); else calib_budgets=("${ctrl_budgets[@]}"); fi
+        "${sweep[@]}" --threads "$t" --budgets "${calib_budgets[@]}" --tracer off \
+            --trials "$ctrl_trials" --repeats "$ctrl_repeats" --timeout "$ctrl_timeout" \
+            --footprint "$(footprint)" --resume --output "$raw_dir/ctrl/ctrl-calib-${t}t.json"
+        ;;
+    ctrl-table)
+        threads_arg "$@"
+        python3 -B controller/json_to_sweep.py --app pagerank \
+            --out "$results_dir/ctrl-calib-$1t.sweep.csv" "$raw_dir/ctrl/ctrl-calib-$1t.json"
+        python3 -B controller/calibrate.py --baseline "${CTRL_BASELINE:-mean}" --out "$results_dir/ctrl-calib-$1t.csv" \
+            "$results_dir/ctrl-calib-$1t.sweep.csv"
+        ;;
+    ctrl)
+        threads_arg "$@"
+        t=$1; policy=${2:-}; start=${3:-}
+        case "$policy" in swap|psi|combined) ;; *) echo 'give a policy: swap, psi or combined' >&2; exit 2 ;; esac
+        shift 3 || { usage >&2; exit 2; }
+        (( $# )) || { echo 'give one or more slowdown targets in percent' >&2; exit 2; }
+        table="$results_dir/ctrl-calib-${t}t.csv"
+        [[ -f $table ]] || { echo "run ctrl-table $t first" >&2; exit 2; }
+        # PageRank is very sensitive: move memory.high by 2-4 MiB, not the default 16-32.
+        ctrl_extra=${CTRL_EXTRA:---step-mode proportional --ratio-down 0.005 --ratio-up 0.03 --low-fraction 0.8 --start-limit calib --cooldown 0}
+        for target in "$@"; do
+            "${sweep[@]}" --threads "$t" --budgets "$start" --tracer off \
+                --trials "$ctrl_trials" --repeats "$ctrl_repeats" --timeout "$ctrl_timeout" \
+                --controller "$policy" --target "$target" --calibration "$table" \
+                "--ctrl-extra=$ctrl_extra" \
+                --footprint "$(footprint)" --resume \
+                --output "$raw_dir/ctrl/ctrl-${policy}-t${target}-${t}t${CTRL_TAG:-}.json"
+        done
         ;;
     summary)
         write_summary

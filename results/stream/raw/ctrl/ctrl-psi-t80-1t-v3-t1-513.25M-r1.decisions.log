@@ -1,0 +1,20 @@
+No calibrated limit stayed under the target: keeping the start limit.
+P3 controller started (ACTIVE, policy=psi)
+Cgroup: /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/run-p136226-i145521.service/stream
+Initial limit: 513.2 MiB (from the calibration table)
+Steps: proportional, interval 6 s, PSI from total
+Mode: cliff (--mode auto; calibration steepness 5440 points of slowdown per 1% of memory)
+Target slowdown 80%: swap-low 155, swap-high 193 pages/s; psi-low 1.22, psi-high 1.52 %
+[1] PSI=n/a% | RAM=159.2 MiB | rate=n/a pages/s | hold: 513.2 -> 513.2 MiB
+[2] PSI=65.23% | RAM=513.3 MiB | rate=11647 pages/s | up: 513.2 -> 528.6 MiB
+[3] PSI=0.11% | RAM=513.6 MiB | rate=5836 pages/s | down: 528.6 -> 526.3 MiB
+[4] PSI=0.00% | RAM=513.6 MiB | rate=2918 pages/s | down: 526.3 -> 523.7 MiB
+[5] PSI=0.00% | RAM=513.6 MiB | rate=1459 pages/s | down: 523.7 -> 521.2 MiB
+[6] PSI=0.00% | RAM=513.8 MiB | rate=730 pages/s | down: 521.2 -> 518.6 MiB
+[7] PSI=0.00% | RAM=513.8 MiB | rate=365 pages/s | down: 518.6 -> 516.0 MiB
+[8] PSI=0.00% | RAM=513.6 MiB | rate=182 pages/s | down: 516.0 -> 513.5 MiB
+[9] PSI=0.17% | RAM=513.4 MiB | rate=107 pages/s | down: 513.5 -> 513.2 MiB
+[10] PSI=0.00% | RAM=513.2 MiB | rate=54 pages/s | hold: 513.2 -> 513.2 MiB
+[11] PSI=0.25% | RAM=513.2 MiB | rate=42 pages/s | hold: 513.2 -> 513.2 MiB
+Stopped.
+Decisions saved to /home/rania-cs-477/Labs/project/ring4/results/stream/raw/ctrl/ctrl-psi-t80-1t-v3-t1-513.25M-r1.decisions.csv

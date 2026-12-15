@@ -69,6 +69,45 @@ def parse_stream(stdout):
     return int(threads[1]) if threads else None, kernels
 
 
+CONTROLLER = ROOT / "controller/controller.py"
+
+
+def start_controller(cgroup):
+    """Start the P3 controller on STREAM's cgroup if CTRL_POLICY is set.
+
+    The settings come from the environment of the trial service (see --controller).
+    The controller runs in the runner cgroup, next to this sampler, not in
+    STREAM's cgroup, and its own output goes to a log file, not to stdout,
+    which carries the JSON updates of the trial.
+    """
+    policy = os.environ.get("CTRL_POLICY")
+    if not policy:
+        return None, None
+    output = Path(os.environ["CTRL_OUTPUT"])
+    output.parent.mkdir(parents=True, exist_ok=True)
+    command = [
+        sys.executable, "-B", str(CONTROLLER), "--cgroup", str(cgroup), "--apply",
+        "--policy", policy, "--iterations", "1000000",
+        "--interval", os.environ.get("CTRL_INTERVAL", "2"),
+        "--min-high", os.environ.get("CTRL_MIN", "64"),
+        "--max-high", os.environ.get("CTRL_MAX", "4096"),
+        "--output", str(output), *os.environ.get("CTRL_ARGS", "").split(),
+    ]
+    log = output.with_suffix(".log").open("w")
+    return subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT), output
+
+
+def stop_controller(process):
+    if process is None:
+        return
+    process.terminate()
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
+
+
 def emit_trial_update(**fields):
     print(json.dumps(fields, allow_nan=False), flush=True)
 
@@ -107,6 +146,9 @@ def measure_stream(cgroup, runner_cgroup, timeout, requested_threads):
     with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
         with subprocess.Popen(command, stdout=output, stderr=errors) as child:
             emit_trial_update(stream_pid=child.pid)
+            controller, decisions = start_controller(cgroup)
+            if controller is not None:
+                emit_trial_update(controller_decisions=str(decisions))
             next_sample = started
             while child.poll() is None:
                 left = timeout - (time.monotonic() - started)
@@ -131,6 +173,7 @@ def measure_stream(cgroup, runner_cgroup, timeout, requested_threads):
                     pass
             finished = time.monotonic()
             exit_code = child.returncode
+            stop_controller(controller)
         after = snapshot(cgroup)
         output.seek(0)
         errors.seek(0)
@@ -162,7 +205,7 @@ def read_trial(result):
     record = dict.fromkeys(("before", "after", "cgroup", "cgroup_id", "process_started",
                             "runner_cgroup", "runner_pid", "stream_pid",
                             "process_seconds", "exit_code", "validated", "actual_threads",
-                            "kernels", "stream_stdout", "stream_stderr"))
+                            "kernels", "stream_stdout", "stream_stderr", "controller_decisions"))
     if result is None:
         record.update(status="trace-failed", samples=[])
         return record
@@ -393,6 +436,12 @@ def main():
                         help="Start and collect the zswap tracer for each trial (requires sudo).")
     parser.add_argument("--zswap", choices=("on", "off"), default="on",
                         help="Temporarily disable zswap for a disk-swap control.")
+    parser.add_argument("--controller", choices=("swap", "psi", "combined"),
+                        help="Run the P3 controller during each trial, starting from the limit.")
+    parser.add_argument("--target", type=float, help="Controller slowdown target in percent.")
+    parser.add_argument("--calibration", type=Path,
+                        help="Controller calibration CSV for STREAM on this machine.")
+    parser.add_argument("--ctrl-min", type=float, default=64, help="Controller minimum memory.high, MiB.")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--resume", action="store_true",
                         help="Reuse completed trials with the same settings and retry the remaining slots.")
@@ -406,6 +455,10 @@ def main():
         parser.error("STREAM needs at least two iterations.")
     if args.zswap == "off" and args.tracer != "off":
         parser.error("The zswap trace requires zswap to be enabled.")
+    if args.controller and ("max" in args.limits or args.tracer != "off"):
+        parser.error("With --controller, give finite starting limits and no tracer.")
+    if (args.target is None) != (args.calibration is None):
+        parser.error("--target and --calibration go together.")
     runtime_dir = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
     with (runtime_dir / "ring4-stream-benchmark.lock").open("a") as lock:
         try:
@@ -450,6 +503,11 @@ def run_batch(args, parser):
         "measurement_cgroup": "STREAM child cgroup; Python sampled from its sibling cgroup",
         "tracer": args.tracer, "configurations": [],
         "trace_mode": "per-trial" if args.tracer != "off" else None,
+        "controller": None if not args.controller else {
+            "policy": args.controller, "target_percent": args.target,
+            "calibration": None if args.calibration is None else str(args.calibration.resolve()),
+            "min_high_mib": args.ctrl_min, "start": "memory_high_mib",
+        },
     }
     if path.exists():
         try:
@@ -580,6 +638,18 @@ def collect_trial(command, args, data, memory_high, tracer_mode):
     return record
 
 
+def controller_env(args, path, threads, memory_high, repeat):
+    """Environment that makes the trial run the controller (empty without --controller)."""
+    if not args.controller:
+        return []
+    extra = os.environ.get("CTRL_EXTRA", "")
+    if args.target is not None:
+        extra += f" --target {args.target:g} --calibration {args.calibration.resolve()}"
+    decisions = path.with_name(f"{path.stem}-t{threads}-{memory_high / MIB:g}M-r{repeat}.decisions.csv")
+    return [f"CTRL_POLICY={args.controller}", f"CTRL_OUTPUT={decisions}",
+            f"CTRL_MIN={args.ctrl_min:g}", f"CTRL_ARGS={extra}"]
+
+
 def run_configuration_groups(args, data, path):
     swap_mode = data["zswap"]["compressor"] if args.zswap == "on" else "disk swap"
     boot_id = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
@@ -612,6 +682,7 @@ def run_configuration_groups(args, data, path):
                     "-p", "Delegate=memory", "-p", "DelegateSubgroup=runner",
                     "-p", f"RuntimeMaxSec={args.timeout + 4}s", "-p", "TimeoutStopSec=2s",
                     "/usr/bin/env", f"OMP_NUM_THREADS={threads}", "OMP_DYNAMIC=FALSE",
+                    *controller_env(args, path, threads, memory_high, repeat),
                     sys.executable, "-B", str(Path(__file__).resolve()), "--trial", str(args.timeout), str(threads),
                     str(memory_high), args.zswap,
                 ]

@@ -11,7 +11,8 @@ time / baseline time - 1:
   - STREAM: the job time of the trial (process_seconds);
   - PageRank: the mean PageRank trial time (graph loading left out); the mean,
     not the median, because a few very slow trials (a controller falling into
-    the cliff, the first trial under a tight limit) are a real cost;
+    the cliff, the first trial under a tight limit) are a real cost. --time
+    median gives the median trial time instead;
   - together (--app together --pick APP): APP's speed during memcached's
     measurement in a run of workloads/together/run_together.sh. Only the runs
     a calibration needs: the reference ("infinity") and the three together
@@ -45,11 +46,12 @@ COLUMNS = ["config", "repeat", "req_per_s", "p50_us", "p95_us", "p99_us", "zswpi
 
 
 def ctrl_label(info):
-    target = info.get("target_percent")
+    target = info.get("target_percent", info.get("target"))   # PageRank's file-level key is "target"
     return f"ctrl-{info['policy']}" + (f"-t{target:g}" if target is not None else "")
 
 
 WITH_TRACER = False
+TIME = st.mean     # --time: how PageRank's trial times make one number
 
 
 def stream_rows(path, data):
@@ -88,7 +90,7 @@ def pagerank_rows(path, data):
         avg = (r.get("memory") or {}).get("trial_avg_current")
         yield {
             "config": label, "repeat": r["repeat"], "threads": r["threads"],
-            "req_per_s": 1 / st.mean(r["trial_times_s"]),
+            "req_per_s": 1 / TIME(r["trial_times_s"]),
             **{k: end.get(k, 0) - start.get(k, 0) for k in ("zswpin", "zswpout", "pswpin", "pswpout")},
             "seconds": seconds,
             "psi_some": (end["psi_some_us"] - start["psi_some_us"]) / (seconds * 1e4),
@@ -134,7 +136,7 @@ def together_rows(path, data, pick, reference):
 
 
 def main():
-    global WITH_TRACER
+    global WITH_TRACER, TIME
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--app", choices=("stream", "pagerank", "together"), required=True)
     p.add_argument("--pick", choices=("memcached", "stream", "pagerank"),
@@ -142,10 +144,13 @@ def main():
     p.add_argument("--reference", choices=("together", "alone"), default="together",
                    help="--app together: the runs without a limit that are the reference")
     p.add_argument("--with-tracer", action="store_true", help="keep the runs with the tracer on")
+    p.add_argument("--time", choices=("mean", "median"), default="mean",
+                   help="PageRank: mean trial time (default) or median")
     p.add_argument("--out", required=True)
     p.add_argument("files", nargs="+")
     args = p.parse_args()
     WITH_TRACER = args.with_tracer
+    TIME = st.median if args.time == "median" else st.mean
     if args.app == "together" and not args.pick:
         p.error("--app together needs --pick")
     rows = []
