@@ -1,69 +1,100 @@
-# P3 controller: calibration and evaluation, per application
+# Controller
 
-The controller (`controller/controller.py`) reads a signal of one cgroup every
-2 s (swap-in rate or PSI) and moves `memory.high` up or down. With
-`--target N --calibration TABLE` it turns a slowdown target of N% into signal
-thresholds, from an offline calibration made **on the same machine**:
+[`controller/controller.py`](../controller/controller.py) adjusts the `memory.high` of one cgroup. You give it
+a slowdown target. It takes as much RAM as it can while staying under the target.
 
-1. **Calibration**: the application with fixed `memory.high` limits close to its
-   footprint, no controller. For each limit: slowdown, swap-in rate, PSI.
-2. **Table**: `controller/calibrate.py` turns these runs into a table
-   (limit, swap-in rate, slowdown, PSI).
-3. **Controller runs**: the application starts at the footprint and the
-   controller adjusts `memory.high`, once per policy and slowdown target.
+## How it works
 
-Calibration and controller runs must be on the same VM: the slowdown for a given
-limit changes a lot between machines (memcached at 70%: 158% on a 12-CPU VM,
-about 360% on a 6-CPU VM).
+Every 6 s in our runs (2 s by default):
 
-First, once per boot, the usual `prepare` of the application.
+1. Read the signals of the cgroup: swap-ins per second (smoothed) and PSI.
+2. Compare them with two thresholds.
+   - Above the high one: give memory back (+3%).
+   - Below the low one: take memory, at most 2% (0.5% for PageRank and STREAM). The step gets smaller close
+     to the threshold.
+   - Between the two: do nothing.
+3. Write the new `memory.high`, and log the decision in a CSV file.
 
-## STREAM (1 thread)
+**Where the thresholds come from.** The controller does not see the speed of the workload. We first run the
+workload with fixed limits (the calibration) and write down the slowdown and the signals at each limit. The
+high threshold is the signal at the target, the low one the signal at 80% of the target. The controller also
+starts from the limit that gave the target.
+
+The calibration must be done **on the same VM**. memcached at 894 MiB is 42% slower on our 12-CPU VM and 21%
+slower on the 6-CPU one.
+
+**Policies**
+
+| Policy | Gives memory back when | Takes memory when |
+| --- | --- | --- |
+| `swap` | swap-ins are high | swap-ins are low |
+| `psi` | PSI is high | PSI is low |
+| `combined` | one of the two is high | both are low |
+
+**Cliff mode.** PageRank and STREAM go from full speed to many times slower within 1 MiB. The controller sees it
+in the calibration (more than 100 points of slowdown for 1% of memory). Then it reacts at the first decision,
+and does not go back under a limit that just caused swap-ins.
+
+## Versions
+
+| Version | What changed | Results |
+| --- | --- | --- |
+| First (v1) | - | memcached (final), [PageRank](../results/pagerank/old/controller-v1/), [STREAM](../results/stream/old/controller-v1/) |
+| Cliff mode (v2) | Reacts at once, keeps a minimum limit | PageRank (final), [STREAM](../results/stream/old/controller-v2/) |
+| Cliff mode, higher start (v3) | Same code as v2, started at 513.25 MiB | STREAM (final) |
+| In this repository | Starts 1% above the full memory use when no limit is safe, does not raise the limit when swap-ins have stopped, never goes under `memory.min` | **None yet** |
+
+Cliff mode changes nothing for memcached, whose slowdown is gradual.
+
+The PageRank files of v2 are named `-v3`, because an earlier try on a busy VM was called `-v2` (now in `remove/`).
+
+## Run it
+
+First [set up the VM](setup.md). Each script does the calibration, then the controller runs, and takes a few
+hours:
 
 ```bash
-./workloads/stream/run_stream.sh prepare
-./workloads/stream/run_stream.sh ctrl-calib 1        # max + 513 512 511 510 508 505 MiB, 2 repeats
-./workloads/stream/run_stream.sh ctrl-table 1        # prints the table, writes results/stream/ctrl-calib-1t.csv
-./workloads/stream/run_stream.sh ctrl 1 swap 513 5 10 20 30 50 100 200
-./workloads/stream/run_stream.sh ctrl 1 psi  513 5 10 20 30 50 100 200
+bash workloads/memcached/night_controller.sh
+bash workloads/pagerank/night_pagerank.sh
+bash workloads/stream/night_stream.sh
 ```
 
-- Runs use 300 STREAM rounds (`CTRL_ITER`) so that a run lasts long enough for
-  the controller, 2 repeats (`CTRL_REPEATS`) and a 900 s watchdog (`CTRL_TIMEOUT`).
-- Other limits: `ctrl-calib 1 512.5 511 509 ...` (MiB, multiples of 4 KiB).
-- Results: `results/stream/raw/ctrl/`, one JSON file per calibration or target,
-  and one `.decisions.csv` per controller run.
-
-## PageRank (1 thread)
+Or step by step, for STREAM (PageRank has the same commands in `run_pagerank.sh`):
 
 ```bash
-./workloads/pagerank/run_pagerank.sh prepare
-./workloads/pagerank/run_pagerank.sh ctrl-calib 1    # max + 99.5 99 98.5 98 97 96 % of the footprint
-./workloads/pagerank/run_pagerank.sh ctrl-table 1
-./workloads/pagerank/run_pagerank.sh ctrl 1 swap 99.5 5 10 20 30 50 100 200
-./workloads/pagerank/run_pagerank.sh ctrl 1 psi  99.5 5 10 20 30 50 100 200
+./workloads/stream/run_stream.sh ctrl-calib 1                       # fixed limits close to 100%
+./workloads/stream/run_stream.sh ctrl-table 1                       # writes calibration-1t.csv
+./workloads/stream/run_stream.sh ctrl 1 swap 513.25 10 20 30 50     # policy, start limit, targets
 ```
 
-- Runs use 40 PageRank trials (`CTRL_TRIALS`), 2 repeats, a 1800 s timeout.
-- The controller never goes below 80% of the footprint (PageRank stalls below
-  about 78%), and moves `memory.high` by 2-4 MiB.
-- Results: `results/pagerank/raw/ctrl/`.
+PageRank's start limit is in % of its full memory use.
 
-## memcached (1 thread)
+For memcached, `sweep.sh` takes the list of runs in `CONFIGS`:
 
 ```bash
 export DATA_MB=720 ITEM_MB=2048 MODE=medium THREADS=1 SERVER_CPUS=1,2 CLIENT_THREADS=16 CLIENT_CPUS=3-5 WARMUP=1 DURATION=60
-REPEATS=3 SHUFFLE=1 CONFIGS="infinity 980M 960M 940M 920M 894M" bash workloads/memcached/sweep.sh
-python3 controller/calibrate.py --duration 60 --out controller/calib_memcached.csv results/controller/sweep_*.csv
-REPEATS=2 SHUFFLE=1 CTRL_START=1000M CALIB=controller/calib_memcached.csv \
-CONFIGS="infinity swap5 swap10 swap20 swap30 swap50 swap100 swap200 psi5 psi10 psi20 psi30 psi50 psi100 psi200" \
-bash workloads/memcached/sweep.sh
+REPEATS=3 SHUFFLE=1 CTRL_START=1000M CALIB=results/memcached/calibration-1t.csv \
+CTRL_EARLY=1 CTRL_SETTLE=90 CTRL_INTERVAL=6 \
+CTRL_ARGS="--start-limit calib --step-mode proportional --cooldown 0 --low-fraction 0.8 --ratio-up 0.03" \
+CONFIGS="infinity swap10 swap30 psi10 psi30" bash workloads/memcached/sweep.sh
 ```
 
-## Plot
+Results go to `runs/`. Set `RESULTS_DIR` to write somewhere else (PageRank and STREAM).
+
+To control any other cgroup by hand:
 
 ```bash
-# STREAM or PageRank: convert, then plot (log scale for large slowdowns)
-python3 controller/json_to_sweep.py --app stream --out /tmp/stream.csv results/stream/raw/ctrl/*.json
-python3 controller/plot_tradeoff.py /tmp/stream.csv --log-y --out stream_tradeoff.png
+python3 controller/controller.py --cgroup /sys/fs/cgroup/NAME --policy swap --iterations 0            # only prints
+python3 controller/controller.py --cgroup /sys/fs/cgroup/NAME --policy swap --iterations 0 --apply    # changes memory.high
 ```
+
+## The scripts
+
+| Script | What it does |
+| --- | --- |
+| `controller.py`, `metrics.py` | The controller |
+| `calibrate.py` | Fixed-limit runs to calibration table |
+| `json_to_sweep.py` | STREAM or PageRank result files to one CSV, like memcached's |
+| `check_calibration.py` | Puts the controller's runs on the calibration curve |
+| `summarize.py` | Summary of decision files |
+| `plot_tradeoff.py`, `cost.py` | Quick graphs of one campaign. The published graphs come from `results/make_graphs.py` |

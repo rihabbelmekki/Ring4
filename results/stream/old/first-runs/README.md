@@ -1,4 +1,7 @@
-# STREAM results
+# STREAM: first runs (2 to 10 December)
+
+> These runs were done again on 12 December with more limits: see [the STREAM results](../../README.md).
+> We keep them for disk swap (Table 4), the tracer overhead (Table 2) and the limit at 10%.
 
 STREAM running alone. The six benchmark files are in [raw/](raw/). The [full summary](summary.txt)
 has the repeat ranges, runtimes, and memory usage behind the tables below. P99 and the zswap
@@ -35,9 +38,9 @@ Every table has one row per thread count and DRAM limit, and uses the same names
 - `vm.page-cluster=0` throughout. The runner's `prepare` command sets this value and sets the user
   service's `ManagedOOMMemoryPressure` to `auto`. `restore` puts back the values saved by `prepare`.
 - Three trials per setting. The main sweep ran each setting with the tracer off and on
-  ([1](raw/stream-zstd-1t.json), [2](raw/stream-zstd-2t.json), [4](raw/stream-zstd-4t.json),
-  [8](raw/stream-zstd-8t.json) threads, 168 trials). The [disk sweep](raw/stream-disk.json) has
-  84 trials and the [calibration](raw/calibration.json) 28. All 280 trials completed and passed
+  ([1](raw/stream-zstd-1t.json.gz), [2](raw/stream-zstd-2t.json.gz), [4](raw/stream-zstd-4t.json.gz),
+  [8](raw/stream-zstd-8t.json.gz) threads, 168 trials). The [disk sweep](raw/stream-disk.json.gz) has
+  84 trials and the [calibration](raw/calibration.json.gz) 28. All 280 trials completed and passed
   STREAM's correctness check.
 
 ## Definitions
@@ -253,8 +256,8 @@ within 0.1 points, because the limits are the same.
 
 ## Reproduce
 
-Run these commands from the repository root. `main` resumes the JSON for that thread count. Move the
-corresponding JSON aside before starting a fresh sweep.
+Run these commands from the repository root. New runs go to `runs/stream`, which Git ignores. `main`
+resumes the JSON for that thread count. Move the corresponding JSON aside before starting a fresh sweep.
 
 ~~~bash
 ./workloads/stream/run_stream.sh prepare
@@ -267,4 +270,5 @@ corresponding JSON aside before starting a fresh sweep.
 ./workloads/stream/run_stream.sh restore
 ~~~
 
-Regenerate the text tables with `./workloads/stream/run_stream.sh summary`.
+Regenerate [summary.txt](summary.txt) with
+`RESULTS_DIR=results/stream/old/first-runs ./workloads/stream/run_stream.sh summary`.

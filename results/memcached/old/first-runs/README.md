@@ -1,6 +1,9 @@
-# memcached results
+# memcached: first runs (2 and 3 December)
 
-Main runs for the report. `summary.txt` has one line per run and the averages,
+> These runs were done again on 12 December with 8 limits instead of 3: see
+> [the memcached results](../../README.md). We keep them for the [tracer overhead](#tracer-overhead).
+
+`summary.txt` has one line per run and the averages,
 made by `summary.py`. The run files are in `raw/`, with the logs of everything the
 runs printed (`2026-12-02_log_1_and_2_threads.txt`,
 `2026-12-03_log_4_and_8_threads.txt`, `2026-12-03_log_4_threads_no_tracer.txt`).
@@ -56,6 +59,28 @@ other, except the ones listed under "Spread" below.
   run, as a share of the 60 s. It adds up all threads, so it can go above 100%.
   Divided by the CPUs memcached used (1, 2, 4 and 4), it is about 19-28% at 894M,
   41-48% at 695M and 55-61% at 497M.
+
+## Compression ratio and latency
+
+From the tracer, averages of the three runs. The percentiles are the middle of the histogram bucket
+that holds them.
+
+| Threads | Limit | Compression / decompression ratio | Compress: mean / P50 / P95 / P99 (µs) | Decompress: mean / P50 / P95 / P99 (µs) |
+|---|---|---|---|---|
+| 1 | 894M | 2.42 / 2.42 | 17.0 / 15.9 / 22.2 / 37.5 | 7.1 / 6.9 / 9.0 / 16.9 |
+| 1 | 695M | 2.44 / 2.44 | 16.6 / 15.9 / 21.5 / 34.8 | 7.1 / 6.9 / 9.7 / 17.4 |
+| 1 | 497M | 2.47 / 2.47 | 16.7 / 15.9 / 21.5 / 36.2 | 7.3 / 6.9 / 10.4 / 17.4 |
+| 2 | 894M | 2.39 / 2.39 | 18.5 / 17.4 / 25.6 / 37.5 | 7.9 / 7.4 / 11.4 / 17.4 |
+| 2 | 695M | 2.41 / 2.42 | 18.0 / 17.4 / 23.6 / 34.8 | 7.5 / 7.4 / 9.7 / 17.4 |
+| 2 | 497M | 2.45 / 2.45 | 18.1 / 17.4 / 23.6 / 34.8 | 7.8 / 7.4 / 10.8 / 17.4 |
+| 4 | 894M | 2.36 / 2.36 | 21.6 / 19.5 / 27.6 / 38.9 | 9.7 / 7.9 / 11.8 / 19.5 |
+| 4 | 695M | 2.38 / 2.38 | 21.2 / 19.5 / 27.6 / 38.9 | 9.0 / 7.9 / 11.8 / 18.1 |
+| 4 | 497M | 2.43 / 2.43 | 20.8 / 19.5 / 27.6 / 38.9 | 8.6 / 7.9 / 11.8 / 18.8 |
+| 8 | 894M | 2.36 / 2.36 | 22.8 / 19.5 / 27.6 / 55.3 | 11.2 / 7.9 / 12.5 / 21.5 |
+| 8 | 695M | 2.38 / 2.38 | 22.0 / 19.5 / 27.6 / 45.7 | 11.2 / 7.9 / 11.8 / 20.1 |
+| 8 | 497M | 2.43 / 2.43 | 22.0 / 19.5 / 27.6 / 43.0 | 11.6 / 7.9 / 12.8 / 21.5 |
+- The time per page does not depend on the limit. It grows with the thread count: 17 µs to compress with
+  1 thread, 22 to 23 µs with 8.
 
 ## Spread
 
@@ -143,5 +168,5 @@ The last line is the series without the tracer. Each run is saved in
 summary again:
 
 ~~~bash
-python3 workloads/memcached/summary.py results/memcached/raw/*.json > results/memcached/summary.txt
+python3 workloads/memcached/summary.py results/memcached/old/first-runs/raw/*.json > results/memcached/old/first-runs/summary.txt
 ~~~
