@@ -1,0 +1,14 @@
+together: medians of the runs of each setting. Speed in requests (memcached), rounds (stream) or trials (pagerank) per second. Slowdown against the application alone. PSI, swap rates and memory are over the 60 s of measurement.
+      app      setting runs      speed        min        max slowdown % PSI some % PSI full %  zswpin/s zswpout/s memory MiB comp p99 us decomp p99 us
+memcached        alone    3     182792     182220     183263          0        0.0        0.0         0         0      993.2           -             -
+memcached     no limit    3     136216     135767     136685         34        0.0        0.0         0         0      992.7           -             -
+memcached parent 1855M    3      61520      60623      62233        197       32.6       32.6      9056      9068      785.7        55.3          25.6
+memcached parent 1649M    3      33506      32592      44864        446       50.8       50.8     11141     11116      610.4        47.1          23.6
+   stream        alone    3     14.982     14.466     15.032          0        0.0        0.0         0         0      514.8           -             -
+   stream     no limit    3     14.214     14.197     14.278          5        0.0        0.0         0         0      514.8           -             -
+   stream parent 1855M    3     13.414     12.848     13.547         12        0.0        0.0         0         0      513.7        51.2          17.4
+   stream parent 1649M    3     13.647      8.024     13.796         10        0.1        0.1        14        14      513.7        25.6          14.8
+ pagerank        alone    3      0.417      0.400      0.417          0        0.0        0.0         0         0      555.1           -             -
+ pagerank     no limit    3      0.233      0.233      0.233         79        0.0        0.0         0         0      555.0           -             -
+ pagerank parent 1855M    3      0.216      0.200      0.233         93        0.2        0.2         0         0      554.9        69.6          27.6
+ pagerank parent 1649M    3      0.033      0.017      0.266       1151       46.9       46.9     21544     21563      524.8        47.1          31.7

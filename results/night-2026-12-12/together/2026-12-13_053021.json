@@ -1,0 +1,44 @@
+{
+  "id": "2026-12-13_053021",
+  "applications": [
+    "memcached"
+  ],
+  "system": {
+    "kernel": "7.1.0-ring4",
+    "cpus": 12,
+    "vm.page-cluster": 0,
+    "git_commit": "b2f8cfddb989e51c5e373cd45ce4f65986f886ab",
+    "git_uncommitted_changes": false
+  },
+  "settings": {
+    "duration": 60,
+    "trace": true,
+    "server_cpus": "2,3",
+    "client_cpus": "4-9",
+    "stream_cpus": "10",
+    "pagerank_cpus": "11",
+    "graph": "/home/youssef/Ring4/graphs/kron22.sg"
+  },
+  "measurement": {
+    "start": 1797136296.021091,
+    "end": 1797136356.071483,
+    "seconds": 60.05
+  },
+  "memcached": {
+    "file": "runs/memcached/2026-12-13_053021.json",
+    "memory.high": "max",
+    "requests_per_second": 182792,
+    "get_us": {
+      "p50": 76,
+      "p95": 153,
+      "p99": 167,
+      "max": 2777
+    },
+    "psi_some_percent": 0.0,
+    "psi_full_percent": 0.0,
+    "zswpin_per_second": 0.0,
+    "zswpout_per_second": 0.0,
+    "memory_average": 1040838656,
+    "memory.peak": 1041551360
+  }
+}
