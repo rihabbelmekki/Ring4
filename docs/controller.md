@@ -35,6 +35,17 @@ slower on the 6-CPU one.
 in the calibration (more than 100 points of slowdown for 1% of memory). Then it reacts at the first decision,
 and does not go back under a limit that just caused swap-ins.
 
+## How we improved the controller
+
+STREAM was the hardest workload: it runs at full speed at 513.25 MiB, and about 40 times slower at 513 MiB. Each version
+of the controller fixes a problem that we saw in the one before. The slowdown is the average over the targets,
+with the `swap` policy.
+
+| What we saw | What we changed | STREAM slowdown |
+| --- | --- | --- |
+| It started too low (512 MiB) and waited 12 s before reacting | It starts at 513 MiB, reacts after 6 s, and does not go back under a limit that just caused swap-ins | 23% → 12% |
+| 513 MiB was still just too low | It starts at 513.25 MiB | 12% → 5% |
+
 ## Versions
 
 | Version | What changed | Results |
@@ -42,11 +53,10 @@ and does not go back under a limit that just caused swap-ins.
 | First (v1) | - | memcached (final), [PageRank](../results/pagerank/old/controller-v1/), [STREAM](../results/stream/old/controller-v1/) |
 | Cliff mode (v2) | Reacts at once, keeps a minimum limit | PageRank (final), [STREAM](../results/stream/old/controller-v2/) |
 | Cliff mode, higher start (v3) | Same code as v2, started at 513.25 MiB | STREAM (final) |
-| In this repository | Starts 1% above the full memory use when no limit is safe, does not raise the limit when swap-ins have stopped, never goes under `memory.min` | **None yet** |
 
-Cliff mode changes nothing for memcached, whose slowdown is gradual.
+The code in `controller/` is the one of v2 and v3. Cliff mode changes nothing for memcached, whose slowdown is gradual.
 
-The PageRank files of v2 are named `-v3`, because an earlier try on a busy VM was called `-v2` (now in `remove/`).
+The PageRank files of v2 are named `-v3`.
 
 ## Run it
 
@@ -95,6 +105,5 @@ python3 controller/controller.py --cgroup /sys/fs/cgroup/NAME --policy swap --it
 | `controller.py`, `metrics.py` | The controller |
 | `calibrate.py` | Fixed-limit runs to calibration table |
 | `json_to_sweep.py` | STREAM or PageRank result files to one CSV, like memcached's |
-| `check_calibration.py` | Puts the controller's runs on the calibration curve |
-| `summarize.py` | Summary of decision files |
-| `plot_tradeoff.py`, `cost.py` | Quick graphs of one campaign. The published graphs come from `results/make_graphs.py` |
+
+The graphs come from [`results/make_graphs.py`](../results/make_graphs.py).

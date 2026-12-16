@@ -1,7 +1,7 @@
 # memcached: first runs (2 and 3 December)
 
-> These runs were done again on 12 December with 8 limits instead of 3: see
-> [the memcached results](../../README.md). We keep them for the [tracer overhead](#tracer-overhead).
+> Three limits, with the [tracer overhead](#tracer-overhead). The final runs, with 8 limits, are in
+> [the memcached results](../../README.md).
 
 `summary.txt` has one line per run and the averages,
 made by `summary.py`. The run files are in `raw/`, with the logs of everything the

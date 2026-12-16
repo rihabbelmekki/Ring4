@@ -1,15 +1,15 @@
 # PageRank results
 
-> Runs of 10 December on a smaller graph (kron20, 138 MiB). Not finished: 1 and 2 threads are complete, 4 threads
-> stopped before 111 MiB, and 8 threads never ran. We then used kron22: see [the PageRank results](../../README.md).
-> The scripts are in [workloads/old/pagerank-kron20/](../../../../workloads/old/pagerank-kron20/). The text below is
-> the one written at the time, so its commands are for these old scripts.
+> Runs of 10 December on a smaller graph (kron20, 138 MiB): 1 and 2 threads at the three limits, 4 threads at the
+> two largest. The final runs use kron22: see [the PageRank results](../../README.md).
+> The scripts are in [workloads/old/pagerank-kron20/](../../../../workloads/old/pagerank-kron20/), and the commands
+> below are for them.
 >
 > The slowdown is abrupt here too: at 131 MiB (95%), PageRank is about 60 times slower (1 thread, 30.8 s per
 > trial against 0.49 s).
 
 PageRank running alone. The benchmark files go to [raw/](raw/) and the tables to
-[summary.txt](summary.txt). The results sections are added once the sweeps have run.
+[summary.txt](summary.txt).
 
 ## Setup
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# run_limits.sh - the fixed-limit runs of the report, one block after the other:
+# run_limits.sh - all our fixed-limit runs, one block after the other:
 #   memcached, pagerank, stream   each application alone, 8 memory limits, with
 #                                 1, 2, 4 and 8 threads, 3 repeats, tracer on
 #   together                      1 thread each, 3 repeats: each application

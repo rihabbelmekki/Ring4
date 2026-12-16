@@ -6,7 +6,7 @@ STREAM ran alone on the project VM. Each trial ran Copy, Scale, Add, and Triad.
 
 | Setting | Value |
 | --- | --- |
-| Benchmark | Original C/OpenMP [STREAM](../../../../../workloads/stream/stream.c) |
+| Benchmark | Original C/OpenMP [STREAM](../../../workloads/stream/stream.c) |
 | Kernel and CPUs | Linux `7.1.0-ring4-02`, 8 vCPUs available |
 | Array size | 22,369,621 doubles per array, 512 MiB across three arrays |
 | Iterations | 10 per trial |

@@ -2,8 +2,8 @@
 """PageRank (gapbs pr) under memory.high budgets, with the zswap tracer.
 
 Run as root on the Ring4 VM: sudo python3 workloads/pagerank/sweep.py ...
-(or through workloads/pagerank/run_pagerank.sh, which has the settings of the
-report). All the runs of one sweep go into one JSON file, saved after every run.
+(or through workloads/pagerank/run_pagerank.sh, which has the settings of
+our runs). All the runs of one sweep go into one JSON file, saved after every run.
 
 Each run is a transient systemd service (its own cgroup) with
   memory.high = budget% of the footprint (or max), memory.zswap.writeback = 0,
@@ -321,13 +321,13 @@ class Tracer:
 
 # ---------------------------------------------------------------- one run
 
-# P3 controller settings, set by main() with --controller; None otherwise.
+# Controller settings, set by main() with --controller; None otherwise.
 CONTROLLER = None
 CONTROLLER_SCRIPT = ROOT / 'controller' / 'controller.py'
 
 
 def start_controller(cg, name):
-    """Start the P3 controller on PageRank's cgroup; it decides every 6 s (as TMO;
+    """Start the controller on PageRank's cgroup; it decides every 6 s (as TMO;
     an --interval in --ctrl-extra overrides it)."""
     if CONTROLLER is None:
         return None
@@ -517,7 +517,7 @@ def main():
     p.add_argument('--budgets', nargs='+', type=parse_budget,
                    default=['max', 95, 90, 85, 80],
                    help='max, or a percentage of the footprint (default: the budgets above the '
-                        'point where the compressed pool no longer fits; see the README)')
+                        'point where the compressed pool no longer fits)')
     p.add_argument('--footprint', type=float, default=None,
                    help='footprint in MiB; default: measure it with a calibration run')
     p.add_argument('--repeats', type=int, default=3)
@@ -534,7 +534,7 @@ def main():
     p.add_argument('--output', type=Path, default=None,
                    help='JSON file (default: runs/pagerank/sweep-<date>-<time>.json)')
     p.add_argument('--controller', choices=('swap', 'psi', 'combined'),
-                   help='run the P3 controller during each run, starting from the budget')
+                   help='run the controller during each run, starting from the budget')
     p.add_argument('--target', type=float, help='controller slowdown target in percent')
     p.add_argument('--calibration', type=Path,
                    help='controller calibration CSV for PageRank on this machine')

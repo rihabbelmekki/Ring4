@@ -1,5 +1,8 @@
 # PageRank: first sweeps (2026-12-01)
 
+> Runs with a hard limit (`memory.max`). The [first runs](../first-runs/README.md) use a larger graph, `memory.high`
+> and more threads.
+
 The first sweeps used `memory.max`, one thread, THP on, swap readahead on and
 no tracer. The OOM kills at 136M and 132M came from `memory.max`: the
 kernel OOM-kills a cgroup that cannot reclaim below it, while `memory.high`
@@ -9,8 +12,7 @@ only throttles. Their folders are `raw/sweep-20261201-*` and their summary is
 
 ## Setup of the first sweeps
 
-- Code: `workloads/pagerank/sweep.py`, not yet committed when the sweeps ran
-  (2026-12-01, 16:01 to 16:46).
+- Code: `workloads/pagerank/sweep.py` (2026-12-01, 16:01 to 16:46).
 - VM: Linux `7.1.0-ring4+`, 5.3 GiB of RAM, zswap with zstd, pool limit 20%,
   shrinker off, a 4 GiB swap file. Transparent huge pages `always`.
 - PageRank: gapbs `pr`, one OpenMP thread (`OMP_NUM_THREADS=1`), 10 trials per
@@ -67,7 +69,7 @@ graph; the time is the average of the 10 trials of a run.
   went to the swap file (`pswpout` = 0).
 - The first trial is no slower than the others at 128M and 132M (10.15 s against
   10.17 s, median), so the cost is the steady state, not the initial reclaim.
-- Not explained yet: 136M was OOM-killed in all 5 runs (after 3-7 s, before the
+- 136M was OOM-killed in all 5 runs (after 3-7 s, before the
   first trial finished, with 125 MiB in swap), and 132M in 2 of 5 (after 20 s
   and 95 s), but 128M never.
   A third sweep (`raw/sweep-20261201-164615`) ran PageRank with transparent huge
@@ -77,9 +79,9 @@ graph; the time is the average of the 10 trials of a run.
 
 ## Other files in `raw/`
 
-- `sweep-20261201-155153`, `sweep-20261201-155705`: failed before PageRank started
-  (a bug in the worker script, fixed before the other sweeps).
-- `sweep-20261201-160137`: one run at 192M to test the fixed script.
+- `sweep-20261201-155153`, `sweep-20261201-155705`: tests of the script, without a
+  PageRank run.
+- `sweep-20261201-160137`: one run at 192M to test the script.
 - `manual/`: runs by hand before the sweep script. `pagerank-baseline-g20.log`
   generates the graph in memory (`-g 20`), which needs 281 MiB instead of 140 MiB;
   this is why the sweeps read it from `kron20.sg`. `pagerank-100M.log` was

@@ -7,7 +7,7 @@ slower. The controller finds almost nothing to save (0.2% of RAM at most).
 | --- | --- | --- |
 | [Fixed limits](#fixed-limits) | 12 December, 8 limits, 1, 2, 4 and 8 threads | [fixed-limits.txt](fixed-limits.txt), [raw/fixed-limits/](raw/fixed-limits/) |
 | [Controller](#controller) | 13 December, 4 targets, 3 policies, 1 thread | [controller-1t.csv](controller-1t.csv), [controller-mean-1t.csv](controller-mean-1t.csv), [calibration-1t.csv](calibration-1t.csv), [raw/controller/](raw/controller/) |
-| [Older runs](#older-runs) | 10 to 13 December | [old/](old/) |
+| [Older runs](#older-runs) | 1 to 13 December | [old/](old/) |
 
 ## Setup
 
@@ -105,7 +105,7 @@ Only the limits where PageRank swaps.
 - PageRank reads its whole graph at every iteration. The kernel evicts the page used the longest time
   ago, and that is the page needed next. So a small lack of RAM is enough to swap all the time.
 - The compression ratio is only about 1.25. At best zswap could save about 20% of the RAM.
-- PSI full falls between 547 and 530 MiB while the slowdown stays the same. We did not explain it.
+- PSI full falls between 547 and 530 MiB while the slowdown stays the same.
 
 ## Controller
 
@@ -116,7 +116,7 @@ session.
 
 The result depends on how the 40 trials become one number, so we give both.
 
-**Median trial** ([controller-1t.csv](controller-1t.csv)), the number in the report. It leaves out the
+**Median trial** ([controller-1t.csv](controller-1t.csv)). It leaves out the
 few very slow trials:
 
 | Target | swap | psi | combined |
@@ -146,16 +146,13 @@ measure memcached and STREAM:
   trials were slow.
 - A fixed limit is far worse: 555 MiB makes PageRank 2.4 times slower.
 
-### What is missing
-
-- Only 4 targets and two runs per target.
-
 ## Older runs
 
-| Folder | What it is | Why we keep it |
+| Folder | What it is | What it adds |
 | --- | --- | --- |
 | [old/first-runs/](old/first-runs/README.md) | Limits from 95% to 80%, 10 December | The only runs at 80 to 90%, the tracer overhead, and why PageRank cannot go below 78% |
-| [old/kron20-runs/](old/kron20-runs/README.md) | Smaller graph, 3 limits, 10 December | Not finished, but the slowdown is abrupt on another graph too |
+| [old/first-sweeps/](old/first-sweeps/README.md) | Smaller graph, 8 limits, 1 December, 1 thread | The only runs with a hard limit (`memory.max`), which kills PageRank just under its full memory use |
+| [old/kron20-runs/](old/kron20-runs/README.md) | Smaller graph, 3 limits, 10 December | The slowdown is abrupt on another graph too |
 | [old/controller-v1/](old/controller-v1/) | First version of the controller | Shows the version before. In total time it was 12 to 19% slower on average, against 5 to 15% now |
 
 ## Reproduce

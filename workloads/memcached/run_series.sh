@@ -11,7 +11,7 @@
 #   REPEATS     how many times each limit runs (default 3)
 #   TRACE       1 to run the tracer (default 1)
 # The other settings of run_memcached.sh can be set the same way. The defaults
-# below are the ones chosen for the report, for a VM with 12 CPUs: memcached
+# below are the ones of our runs, for a VM with 12 CPUs: memcached
 # on CPUs 2-5 for every thread count, the client on CPUs 6-11, and CPUs 0-1
 # left for the system and the tracer. With 8 server threads, two threads share
 # each of memcached's CPUs.

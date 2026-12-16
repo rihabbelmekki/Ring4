@@ -1,7 +1,7 @@
 # Co-located runs: memcached + STREAM + PageRank
 
 `corun.py` runs the three applications at the same time on one VM, each in its
-own cgroup, with fixed `memory.high` budgets or with the P3 controller, and
+own cgroup, with fixed `memory.high` budgets or with the controller, and
 writes one CSV row per application and run.
 
 - memcached runs through `workloads/memcached/run_memcached.sh`, as for its own

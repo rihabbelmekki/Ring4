@@ -1,7 +1,7 @@
 """Turn STREAM or PageRank result files into a sweep CSV like memcached's.
 
 The CSV has the columns of workloads/memcached/sweep.sh, so that
-controller/calibrate.py and controller/plot_tradeoff.py read every
+controller/calibrate.py and results/make_graphs.py read every
 application the same way, plus three columns that memcached's runs keep in
 their own JSON: the measurement length (seconds) and PSI some/full (percent).
 
@@ -28,7 +28,8 @@ trial window.
 Config labels: "infinity" for no limit, "<MiB>M" for a fixed memory.high, and
 "ctrl-<policy>-t<target>" for controller runs (DRAM = mean memory.current).
 
-The files can be compressed (.json.gz). Runs with the zswap tracer are left out, unless --with-tracer.
+The files can be compressed (.json.gz). Runs with the zswap tracer are left
+out, unless --with-tracer.
 
 Usage:
   python3 controller/json_to_sweep.py --app stream --out OUT.csv FILE.json [FILE.json ...]
@@ -44,15 +45,13 @@ MIB = 2 ** 20
 COLUMNS = ["config", "repeat", "req_per_s", "p50_us", "p95_us", "p99_us", "zswpin", "zswpout",
            "pswpin", "pswpout", "mean_ram_mib", "json", "decisions", "seconds",
            "psi_some", "psi_full", "threads", "peak_mib"]
+WITH_TRACER = False    # --with-tracer: also keep the runs with the tracer on
+TIME = st.mean         # --time: how PageRank's trial times make one number
 
 
 def ctrl_label(info):
     target = info.get("target_percent", info.get("target"))   # PageRank's file-level key is "target"
     return f"ctrl-{info['policy']}" + (f"-t{target:g}" if target is not None else "")
-
-
-WITH_TRACER = False
-TIME = st.mean     # --time: how PageRank's trial times make one number
 
 
 def stream_rows(path, data):
@@ -64,7 +63,8 @@ def stream_rows(path, data):
                 continue
             sw = t["swap_pages"]
             label = ctrl_label(ctrl) if ctrl else ("infinity" if mib is None else f"{mib:g}M")
-            avg = (t.get("cgroup_memory_bytes") or {}).get("average")
+            memory = t.get("cgroup_memory_bytes") or {}
+            avg, peak = memory.get("average"), memory.get("peak")
             yield {
                 "config": label, "repeat": t["repeat"], "threads": group["threads"],
                 "req_per_s": 1 / t["process_seconds"],
@@ -74,7 +74,7 @@ def stream_rows(path, data):
                 "psi_some": t["memory_psi_percent"]["some"], "psi_full": t["memory_psi_percent"]["full"],
                 "mean_ram_mib": round(avg / MIB, 1) if (ctrl and avg) else "",
                 "json": path, "decisions": t.get("controller_decisions") or "",
-                "peak_mib": round(peak / MIB, 2) if (peak := (t.get("cgroup_memory_bytes") or {}).get("peak")) else "",
+                "peak_mib": round(peak / MIB, 2) if peak else "",
             }
 
 
@@ -89,6 +89,7 @@ def pagerank_rows(path, data):
         mib = r.get("limit_mib")
         label = ctrl_label(ctrl) if ctrl else ("infinity" if mib is None else f"{mib:g}M")
         avg = (r.get("memory") or {}).get("trial_avg_current")
+        peak = (r.get("after") or {}).get("memory.peak")
         yield {
             "config": label, "repeat": r["repeat"], "threads": r["threads"],
             "req_per_s": 1 / TIME(r["trial_times_s"]),
@@ -98,7 +99,7 @@ def pagerank_rows(path, data):
             "psi_full": (end["psi_full_us"] - start["psi_full_us"]) / (seconds * 1e4),
             "mean_ram_mib": round(avg / MIB, 1) if (ctrl and avg) else "",
             "json": path, "decisions": (r.get("controller") or {}).get("decisions", ""),
-            "peak_mib": round(peak / MIB, 2) if (peak := (r.get("after") or {}).get("memory.peak")) else "",
+            "peak_mib": round(peak / MIB, 2) if peak else "",
         }
 
 

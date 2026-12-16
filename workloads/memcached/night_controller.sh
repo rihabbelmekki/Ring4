@@ -31,7 +31,7 @@ export WARMUP=${WARMUP:-1} DURATION=${DURATION:-60}
 REPEATS=${REPEATS:-3}
 TARGETS=${TARGETS:-10 30 100 200}
 POLICIES=${POLICIES:-swap psi combined}
-# The DRAM limits of the report (run_limits.sh): 97 94 90 85 80 70 60 50% of
+# The limits of the fixed-limit runs (run_limits.sh): 97 94 90 85 80 70 60 50% of
 # memcached's 993 MiB footprint, the same on every machine.
 CALIB_LIMITS=${CALIB_LIMITS:-963M 934M 894M 844M 795M 695M 596M 497M}
 STAMP=$(date +%Y%m%d_%H%M)

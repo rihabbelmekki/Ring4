@@ -8,7 +8,7 @@ How much RAM can each workload give up, and how much slower does it get?
 | [pagerank/](pagerank/README.md) | Same |
 | [stream/](stream/README.md) | Same |
 | [together/](together/README.md) | The three at the same time |
-| [graphs/](graphs/) | The graphs of this page. `python3 results/make_graphs.py` draws all of them again |
+| [graphs/](graphs/) | The graphs of this page and of the main README. `python3 results/make_graphs.py` draws all of them again |
 
 Each workload folder is organized the same way:
 
@@ -18,9 +18,9 @@ Each workload folder is organized the same way:
 | `fixed-limits.txt` | One line per thread count and limit |
 | `calibration-1t.csv`, `controller-1t.csv` | What the controller used, and what it gave (one line per run) |
 | `raw/` | The files written by the benchmarks |
-| `old/` | Runs that we did again later, but that still show something |
+| `old/` | Earlier runs, with other settings |
 
-## Which data is current
+## Final runs
 
 | | Fixed limits | Controller |
 | --- | --- | --- |

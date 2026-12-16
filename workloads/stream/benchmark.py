@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
+"""Run STREAM under memory.high limits, with or without the zswap tracer.
 
+For every thread count and limit, each trial starts STREAM in its own cgroup and
+samples the cgroup's memory files from outside it. All the trials go into one
+JSON file, saved after every trial, so that --resume can continue a sweep.
+run_stream.sh calls it with the settings of our runs.
+
+With --controller, the controller moves the limit during each trial.
+"""
 import argparse
 from decimal import Decimal, DecimalException
 from fcntl import LOCK_EX, LOCK_NB, flock
@@ -73,7 +81,7 @@ CONTROLLER = ROOT / "controller/controller.py"
 
 
 def start_controller(cgroup):
-    """Start the P3 controller on STREAM's cgroup if CTRL_POLICY is set.
+    """Start the controller on STREAM's cgroup if CTRL_POLICY is set.
 
     The settings come from the environment of the trial service (see --controller).
     The controller runs in the runner cgroup, next to this sampler, not in
@@ -437,7 +445,7 @@ def main():
     parser.add_argument("--zswap", choices=("on", "off"), default="on",
                         help="Temporarily disable zswap for a disk-swap control.")
     parser.add_argument("--controller", choices=("swap", "psi", "combined"),
-                        help="Run the P3 controller during each trial, starting from the limit.")
+                        help="Run the controller during each trial, starting from the limit.")
     parser.add_argument("--target", type=float, help="Controller slowdown target in percent.")
     parser.add_argument("--calibration", type=Path,
                         help="Controller calibration CSV for STREAM on this machine.")

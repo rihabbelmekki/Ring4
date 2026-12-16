@@ -214,19 +214,44 @@ def graph_tracer():
     for ax, (title, key, label, text) in zip(axes, panels):
         for y, app in zip(ys, APPS):
             bars = [(y, rows[app][key], 0.6, 1, text)] if key else [
-                (y + 0.17, rows[app]["comp"], 0.34, 1, "{:.1f}".format), (y - 0.17, rows[app]["decomp"], 0.34, 0.45, "{:.1f}".format)]
+                (y + 0.17, rows[app]["comp"], 0.34, 1, "{:.1f}".format),
+                (y - 0.17, rows[app]["decomp"], 0.34, 0.45, "{:.1f}".format)]
             for yy, v, h, alpha, fmt in bars:
                 ax.barh(yy, v, h, color=COLOR[app], alpha=alpha)
-                ax.annotate(fmt(v), (v, yy), (4, 0), textcoords="offset points", va="center", fontsize=12.5)
+                ax.annotate(fmt(v), (v, yy), (4, 0), textcoords="offset points", va="center",
+                            fontsize=12.5)
         ax.set_title(title)
         ax.set_xlabel(label)
         ax.set_xlim(0, ax.get_xlim()[1] * 1.28)
     axes[1].xaxis.set_major_formatter(lambda v, _: f"{v:,.0f}")
     axes[1].set_xticks([0, 25000, 50000])
     axes[0].set_yticks(ys, [NAME[a] for a in APPS], fontsize=15)
-    axes[2].legend([Patch(color="0.5"), Patch(color="0.5", alpha=0.45)], ["compress", "decompress"], fontsize=10.5, loc="lower right")
+    axes[2].legend([Patch(color="0.5"), Patch(color="0.5", alpha=0.45)], ["compress", "decompress"],
+                   fontsize=10.5, loc="lower right")
     fig.suptitle("1 thread, limit at about 95% of full memory use", fontsize=13)
     save(fig, "graphs/tracer.png")
+
+
+def graph_overview():
+    """The graph of the main README: the best compression is not the smallest slowdown."""
+    apps = ("stream", "memcached", "pagerank")          # best compression first
+    ratio = [stored_ratio(app) for app in apps]
+    slow = [next(r["slow"] for r in fixed_limits(app)[1] if r["limit"] == NEAR_95[app][1]) for app in apps]
+    fig, axes = plt.subplots(1, 2, figsize=(11, 3.1), sharey=True)
+    fig.get_layout_engine().set(wspace=0.08)
+    panels = (("Compression", ratio), ("Slowdown with about 5% less RAM", slow))
+    for ax, (title, vals) in zip(axes, panels):
+        ax.barh([2, 1, 0], vals, 0.56, color=[COLOR[a] for a in apps])
+        for y, v in zip((2, 1, 0), vals):
+            ax.annotate(f"{v:.1f}×" if v < 10 else f"{v:.0f}×", (v, y), (6, 0), textcoords="offset points",
+                        va="center", fontsize=15)
+        ax.set_title(title, loc="left", pad=10)
+        ax.set_xlim(0, max(vals) * 1.16)
+        ax.set_xticks([])
+        ax.spines[["top", "right", "bottom"]].set_visible(False)
+        ax.tick_params(left=False)
+    axes[0].set_yticks([2, 1, 0], [NAME[a] for a in apps], fontsize=15)
+    save(fig, "graphs/overview.png")
 
 
 def graph_latency():
@@ -247,7 +272,8 @@ def graph_latency():
         ax.grid(axis="y")
     axes[0].set_ylabel("time per page (µs)")
     axes[1].set_xlabel("threads")
-    top_legend(fig, [Patch(color="0.4"), Patch(color="0.4", alpha=0.45), plt.Line2D([], [], color="black", marker="_", ls="", ms=15, mew=2.2)],
+    top_legend(fig, [Patch(color="0.4"), Patch(color="0.4", alpha=0.45),
+                     plt.Line2D([], [], color="black", marker="_", ls="", ms=15, mew=2.2)],
                ["compress, mean", "decompress, mean", "99% of the operations are faster"])
     save(fig, "graphs/latency.png")
 
@@ -259,7 +285,8 @@ def graph_tradeoff():
         full = CTRL_FULL[app]
         pts = [(0, 1.0)] + [(100 * (1 - lim / full), 1 + s) for lim, s in fixed(*CTRL_FIXED[app]) if lim < full]
         pts = [p for p in pts if p[0] < {"memcached": 100, "pagerank": 2, "stream": 1}[app]]
-        ax.plot(*zip(*pts), "s-", color="0.25", markerfacecolor="white", markersize=8, linewidth=1.4, label="fixed limit", zorder=2)
+        ax.plot(*zip(*pts), "s-", color="0.25", markerfacecolor="white", markersize=8, linewidth=1.4,
+                label="fixed limit", zorder=2)
         for policy in POLICIES:
             c = controller(FINAL[app], policy)
             ax.plot([100 * (1 - ram / full) for _, _, ram in c], [1 + s for _, s, _ in c], "o", color=PCOLOR[policy],
@@ -282,7 +309,8 @@ def graph_tradeoff():
 
 
 def cost_points(app):
-    """({setting: (RAM as a fraction of full memory use, slowdown as a fraction)} of the fixed limits, same of the controller)."""
+    """The fixed limits, then the controller: two {setting: (RAM, slowdown)}, both
+    as fractions (RAM of the full memory use)."""
     full = CTRL_FULL[app]
     fix = {f"{lim:g} MiB": (lim / full, max(s, 0)) for lim, s in fixed(*CTRL_FIXED[app]) if lim < full}
     ctrl = {f"{p}, {t}% target": (ram / full, max(s, 0)) for p in POLICIES for t, s, ram in controller(FINAL[app], p)}
@@ -310,11 +338,13 @@ def graph_cost():
         ax.set_ylim(-0.7, 500)
         ax.yaxis.set_major_locator(FixedLocator([-0.5, 0, 0.5, 1, 1.5, 2, 10, 100]))
         ax.yaxis.set_minor_locator(NullLocator())
-        ax.set_yticklabels(["0.5 cheaper", "same as\nno limit", "0.5 more", "1 more", "1.5 more", "2 more", "10 more", "100 more"])
+        ax.set_yticklabels(["0.5 cheaper", "same as\nno limit", "0.5 more", "1 more", "1.5 more", "2 more",
+                            "10 more", "100 more"])
         ax.set_xlim(0, 1)
         ticks = (0, 0.25, 0.5, 0.75, 1)
         first = app == "memcached"
-        ax.set_xticks(ticks, [f"{'a = ' if first and not t else ''}{t:g}\n{'b = ' if first and not t else ''}{1 - t:g}" for t in ticks])
+        names = ("a = ", "b = ") if first else ("", "")      # only once, on the first tick
+        ax.set_xticks(ticks, [f"{'' if t else names[0]}{t:g}\n{'' if t else names[1]}{1 - t:g}" for t in ticks])
         ax.set_title(NAME[app])
         ax.grid()
     axes[0].set_ylabel("cost minus cost of no limit")
@@ -324,7 +354,8 @@ def graph_cost():
     save(fig, "graphs/cost.png")
     with open(HERE / "cost.csv", "w", newline="") as f:
         out = csv.writer(f, lineterminator="\n")
-        out.writerow(["workload", "a", "b", "cost_no_limit", "cheapest_fixed_limit", "fixed_cost", "cheapest_controller", "controller_cost"])
+        out.writerow(["workload", "a", "b", "cost_no_limit", "cheapest_fixed_limit", "fixed_cost",
+                      "cheapest_controller", "controller_cost"])
         for app in APPS:
             for a in (0, 0.25, 0.5, 0.7, 0.75, 0.8, 0.9, 0.95, 0.99, 1):
                 row = [app, a, round(1 - a, 2), a]
@@ -339,8 +370,10 @@ def graph_together():
     runs = []
     for line in (HERE / "together/runs.txt").read_text().splitlines()[1:]:
         c = line.split()
-        runs.append((c[1], dict(zip(("memcached", "stream", "pagerank"), (None if c[i] == "-" else float(c[i]) for i in (2, 6, 10))))))
-    alone = {a: st.mean(v[a] for _, v in runs if v[a] and sum(x is not None for x in v.values()) == 1) for a in APPS}
+        speeds = [None if c[i] == "-" else float(c[i]) for i in (2, 6, 10)]
+        runs.append((c[1], dict(zip(("memcached", "stream", "pagerank"), speeds))))
+    is_alone = lambda v: sum(x is not None for x in v.values()) == 1
+    alone = {a: st.mean(v[a] for _, v in runs if v[a] and is_alone(v)) for a in APPS}
     fig, ax = plt.subplots(figsize=(10, 5.6))
     ticks, labels = [], []
     for j, (key, _) in enumerate((("none", 0), ("1855M", 90), ("1649M", 80))):
@@ -348,7 +381,8 @@ def graph_together():
             vals = [100 * v[app] / alone[app] for lim, v in runs if lim == key and None not in v.values()]
             x = j + (i - 1) * 0.28
             ax.bar(x, st.mean(vals), 0.26, color=COLOR[app])
-            ax.plot([x] * len(vals), vals, "o", color="black", markerfacecolor="white", markersize=6.5, markeredgewidth=1.6)
+            ax.plot([x] * len(vals), vals, "o", color="black", markerfacecolor="white", markersize=6.5,
+                    markeredgewidth=1.6)
             ticks.append(x)
             labels.append(f"{st.mean(vals):.0f}%")
     ax.axhline(100, color="0.2", linestyle="--", linewidth=1.3)
@@ -383,10 +417,12 @@ def limit_bars(app, points, title, path, ymax):
 def graph_limits():
     """The limits of each workload where its slowdown starts, 1 thread."""
     rows = fixed_limits("memcached")[1][1:]
-    limit_bars("memcached", [(r["limit"], r["slow"] - 1) for r in rows], "memcached, 1 thread", "memcached/graphs/limits.png", 5.4)
+    limit_bars("memcached", [(r["limit"], r["slow"] - 1) for r in rows], "memcached, 1 thread",
+               "memcached/graphs/limits.png", 5.4)
     pts = [p for p in fixed(*CTRL_FIXED["pagerank"]) if p[0] > 550]
     limit_bars("pagerank", pts, "PageRank, 1 thread (calibration runs)", "pagerank/graphs/limits.png", 6.2)
-    pts = fixed("stream/calibration-fine-runs-1t.csv") + [p for p in fixed("stream/calibration-runs-1t.csv") if p[0] == 512]
+    pts = (fixed("stream/calibration-fine-runs-1t.csv")
+           + [p for p in fixed("stream/calibration-runs-1t.csv") if p[0] == 512])
     limit_bars("stream", pts, "STREAM, 1 thread (calibration runs)", "stream/graphs/limits.png", 54)
 
 
@@ -428,7 +464,8 @@ def graph_memcached_trace():
     ts = [r["t"] for r in d]
     a.step(ts, [r["limit"] for r in d], where="post", color="C0", label="memory.high, set by the controller")
     a.plot(ts, [r["memory"] for r in d], "--", color="0.3", linewidth=1.6, label="memory used")
-    b.plot([r["t"] for r in d if r["rate"] is not None], [r["rate"] / 1000 for r in d if r["rate"] is not None], color="C0")
+    known = [r for r in d if r["rate"] is not None]
+    b.plot([r["t"] for r in known], [r["rate"] / 1000 for r in known], color="C0")
     for phase, color, text in (("warmup", "C1", "warm-up"), ("settle", "C2", "settling"), ("measure", "C0", "measured")):
         inside = [r["t"] for r in d if r["phase"] == phase]
         later = [t for t in ts if t > inside[-1]]
@@ -475,14 +512,16 @@ def graph_stream_controller():
 def graph_stream_trace():
     """What each version of the controller does to STREAM's limit."""
     fig, ax = plt.subplots(figsize=(10, 5.2))
-    for (label, folder, tail), color in zip((("first controller", "old/controller-v1/raw", "1t-t1-513M"),
-                                             ("cliff mode", "old/controller-v2/raw", "1t-v2-t1-513M"),
-                                             ("cliff mode, starts at 513.25 MiB", "raw/controller", "1t-v3-t1-513.25M")), ("C3", "C1", "C2")):
+    versions = (("first controller", "old/controller-v1/raw", "1t-t1-513M", "C3"),
+                ("cliff mode", "old/controller-v2/raw", "1t-v2-t1-513M", "C1"),
+                ("cliff mode, starts at 513.25 MiB", "raw/controller", "1t-v3-t1-513.25M", "C2"))
+    for label, folder, tail, color in versions:
         d = decisions(HERE / f"stream/{folder}/ctrl-swap-t100-{tail}-r1.decisions.csv")
         ax.step([r["t"] for r in d], [r["limit"] for r in d], "o-", where="post", color=color, label=label, markersize=5)
     ax.axhline(513.25, color="0.2", linestyle="--", linewidth=1.3)
     ax.set_ylim(502, 612)
-    ax.text(0.99, 511.5, "513.25 MiB: no slowdown in the calibration", transform=ax.get_yaxis_transform(), ha="right", va="top", fontsize=12, color="0.2")
+    ax.text(0.99, 511.5, "513.25 MiB: no slowdown in the calibration", transform=ax.get_yaxis_transform(),
+            ha="right", va="top", fontsize=12, color="0.2")
     ax.set_xlabel("seconds since the controller started")
     ax.set_ylabel("memory.high (MiB)")
     ax.set_title("STREAM, swap policy, 100% target, first repeat")
@@ -499,7 +538,8 @@ def graph_stream_disk():
     for ax, t in zip(axes, (1, 8)):
         zswap = json.load(gzip.open(raw / f"stream-zstd-{t}t.json.gz"))["configurations"]
         for i, (label, groups, color) in enumerate((("zswap", zswap, "C2"), ("swap file on disk", disk, "0.45"))):
-            time = {g["memory_high_mib"]: st.median(r["process_seconds"] for r in g["trials"] if r["tracer"] == "off" and r["status"] == "completed")
+            good = lambda r: r["tracer"] == "off" and r["status"] == "completed"
+            time = {g["memory_high_mib"]: st.median(r["process_seconds"] for r in g["trials"] if good(r))
                     for g in groups if g["threads"] == t}
             limits = sorted((k for k in time if k), reverse=True)
             ys = [time[k] / time[None] for k in limits]

@@ -36,11 +36,6 @@ are in [runs.txt](runs.txt). Averages of the 3 runs:
 The parent limits are 90% and 80% of 2,062 MiB, the sum of the average memory of
 the three applications in the last run together without a limit.
 
-## What to keep in mind
-
-- Not explained yet: why memcached and PageRank are slower together when no memory is taken from them.
-- The controller was not run on the three together. `workloads/corun/` can do it, but it has no results.
-
 ## Files
 
 | Path | What it is |

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """corun.py - memcached, STREAM and PageRank at the same time, each in its own
-cgroup, with fixed memory.high budgets or with the P3 controller.
+cgroup, with fixed memory.high budgets or with the controller.
 
 memcached runs through workloads/memcached/run_memcached.sh, as the normal
 user, exactly like its individual runs (fill, warm-up, then DURATION seconds of
@@ -27,7 +27,7 @@ Modes (run with sudo, on the VM chosen for the co-located runs):
   budgets    the three together, every application at the same percentage of
              its footprint (--budgets 99 98 97 95 90)
   controller the three together, every application starting at --start % with
-             its own P3 controller (--policy, --targets, one calibration table
+             its own controller (--policy, --targets, one calibration table
              per application)
 
 Each repeat runs the "alone" baseline first, then the levels in a shuffled order.
@@ -53,7 +53,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MIB = 2 ** 20
 STREAM_SRC = ROOT / "workloads/stream/stream.c"
 STREAM_LOOP = ROOT / "workloads/corun/stream_loop"
-STREAM_ARRAY_SIZE = 22_369_621           # the same arrays as Rania's runs: 512 MiB
+STREAM_ARRAY_SIZE = 22_369_621           # the same arrays as the STREAM runs: 512 MiB
 PR_BIN = ROOT / "workloads/pagerank/gapbs/pr"
 NO_THP = ROOT / "workloads/pagerank/pr_no_thp"
 CONTROLLER = ROOT / "controller/controller.py"

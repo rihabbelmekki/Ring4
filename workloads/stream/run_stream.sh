@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# run_stream.sh - set up the VM for STREAM, and run its sweeps, its calibration
+# and the controller on it. Without arguments it prints the commands.
 set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
@@ -12,8 +14,7 @@ summarizer=(python3 -B workloads/stream/summary.py)
 threads=(1 2 4 8)
 default_limits=(max 489 463 360 257 154 51)
 trial_timeout=3600
-# P3 controller runs: STREAM needs many more rounds than the default 10 so
-# that a run lasts long enough for the controller (it decides every 2 s).
+# Calibration runs: more rounds than the default 10, so that each run lasts longer.
 ctrl_iterations=${CTRL_ITER:-300}
 # Runs with the controller: longer, so that a decision every 6 s still leaves it
 # enough decisions (1000 STREAM rounds take about 70 s without a limit).
@@ -37,15 +38,18 @@ Usage: ./workloads/stream/run_stream.sh COMMAND
   main THREADS [LIMIT...]  Run or resume zswap with 1, 2, 4, or 8 threads.
   disk [LIMIT...]          Run the disk-swap sweep.
   summary                  Update summary.txt from raw/*.json or raw/*.json.gz.
-
-P3 controller (CTRL_ITER for calibration runs, CTRL_RUN_ITER for controlled runs,
-CTRL_INTERVAL, CTRL_REPEATS, CTRL_TIMEOUT in the environment):
-  ctrl-calib THREADS [LIMIT...]      Fixed limits close to 100% with longer runs.
-  ctrl-table THREADS                 Make the controller's calibration table.
-  ctrl THREADS POLICY START TARGET...  The controller (swap, psi or combined)
-                     CTRL_TAG=-v2 adds -v2 to the output names, to keep earlier runs.
-                                     from START MiB, once per slowdown target.
   restore                  Restore the VM settings saved by prepare.
+
+Controller:
+  ctrl-calib THREADS [LIMIT...]        Fixed limits close to 100% with longer runs.
+  ctrl-table THREADS                   Make the controller's calibration table.
+  ctrl THREADS POLICY START TARGET...  The controller (swap, psi or combined) from
+                                       START MiB, once per slowdown target.
+
+Controller settings, in the environment: CTRL_ITER (rounds of the calibration
+runs), CTRL_RUN_ITER (rounds of the runs with the controller), CTRL_INTERVAL,
+CTRL_REPEATS, CTRL_TIMEOUT. CTRL_TAG=-v2 adds -v2 to the output names, to keep
+earlier runs.
 
 Results go to runs/stream, or to the folder in RESULTS_DIR.
 

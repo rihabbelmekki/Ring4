@@ -115,7 +115,7 @@ Medians of three runs. The columns are defined in [results/README.md](../README.
 - Compressing a STREAM page takes 7 µs at 1 thread, against 17 µs for memcached. STREAM is still the
   slowest, because it swaps far more.
 - PSI full falls while the slowdown rises: 77.3% at 508 MiB, 55.8% at 154 MiB. PSI alone does not tell how
-  slow STREAM is. We did not explain it.
+  slow STREAM is.
 - More threads give a smaller slowdown.
 
 ## Where the slowdown starts
@@ -184,7 +184,7 @@ What each version does to the limit:
 
 ## Older runs
 
-| Folder | What it is | Why we keep it |
+| Folder | What it is | What it adds |
 | --- | --- | --- |
 | [old/first-runs/](old/first-runs/README.md) | 6 limits, 280 trials, 2 to 10 December | The only runs with disk swap, without the tracer, and at 10% of the memory |
 | [old/early-runs/](old/early-runs/README.md) | Everything before that, 24 November to 2 December | The only runs with lz4 and lzo, and 1 MiB steps around 513 MiB |

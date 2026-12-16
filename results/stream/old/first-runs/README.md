@@ -1,7 +1,7 @@
 # STREAM: first runs (2 to 10 December)
 
-> These runs were done again on 12 December with more limits: see [the STREAM results](../../README.md).
-> We keep them for disk swap (Table 4), the tracer overhead (Table 2) and the limit at 10%.
+> Six limits down to 10%, with disk swap (Table 4) and the tracer overhead (Table 2). The final runs are in
+> [the STREAM results](../../README.md).
 
 STREAM running alone. The six benchmark files are in [raw/](raw/). The [full summary](summary.txt)
 has the repeat ranges, runtimes, and memory usage behind the tables below. P99 and the zswap

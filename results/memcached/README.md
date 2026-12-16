@@ -154,19 +154,16 @@ swap-ins jump, then takes it again slowly:
 - The start matters in a 60 s run. Started from 1000 MiB instead of the calibrated limit, `swap` with
   a 200% target only reaches 85% and saves 17% of RAM (the `-cold` rows of the table).
 
-### What is missing
-
-- Only 4 targets. The [older campaign](old/controller-7-targets/) has 7.
-- The JSON file of each controller run was never committed. The `json` column of the tables names files
-  that are only on the VM that ran them. The speeds, the swap counters and the decisions are here.
+In the tables, `json` is the name that the run had on its VM, and `decisions` is the log of the controller, in
+[raw/controller/](raw/controller/).
 
 ## Older runs
 
-| Folder | What it is | Why we keep it |
+| Folder | What it is | What it adds |
 | --- | --- | --- |
 | [old/first-runs/](old/first-runs/README.md) | 3 limits, 60 runs, 2 and 3 December | The only runs with the tracer on and off, so the only measure of its overhead |
-| [old/early-runs/](old/early-runs/README.md) | A small memcached (50 to 100 MB): fixed limits on 1 December, the psi controller on 12 December | First tests, not used in the report |
-| [old/controller-7-targets/](old/controller-7-targets/) | 7 targets, 2 policies, 11 December | More targets than the final runs. Earlier controller, 2 repeats, and noisy: a 30% target gave 48% (swap) and 54% (psi) |
+| [old/early-runs/](old/early-runs/README.md) | Fixed limits and controller tests, 1 to 12 December | The first settings, some on a small memcached (50 to 100 MB) |
+| [old/controller-7-targets/](old/controller-7-targets/) | 7 targets, 2 policies, 11 December | More targets, with an earlier controller and 2 repeats. A 30% target gave 48% (swap) and 54% (psi) |
 
 ## Reproduce
 

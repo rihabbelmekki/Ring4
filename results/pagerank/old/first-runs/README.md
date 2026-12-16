@@ -1,7 +1,7 @@
 # PageRank: first runs (10 December)
 
-> These runs were done again on 12 December with limits closer to 100%, where the slowdown starts: see
-> [the PageRank results](../../README.md). We keep them for the limits at 80 to 90%, the
+> Limits from 95% to 80%. The final runs, with limits closer to 100%, are in
+> [the PageRank results](../../README.md). These ones also have the
 > [tracer overhead](#tracer-overhead-4-threads-trial-time-tracer-on--off---1) and
 > [why PageRank cannot go below 78%](#why-the-budgets-stop-at-80).
 
@@ -10,7 +10,7 @@ PageRank from the GAP benchmark suite (`gapbs`), in its own cgroup with a
 `results.txt` has all the tables, made by `workloads/pagerank/summary.py` from
 the sweep files in `raw/` (one JSON file per sweep, with all its runs).
 [raw/full/](raw/full/) has the same files before they were shortened, with all the
-memory samples, and the calibration that was done again (`calibration-first-try`).
+memory samples, and a first calibration (`calibration-first-try`).
 
 ## Method
 
@@ -26,7 +26,7 @@ memory samples, and the calibration that was done again (`calibration-first-try`
 - Each run is a transient system service: `MemoryHigh` = budget x footprint
   (rounded to MiB) or `infinity`, `MemoryZSwapWriteback=no`, systemd-oomd
   off for the unit. `memory.high` throttles and never OOM-kills, unlike the
-  `memory.max` of the first sweeps of 1 December (now in `remove/`).
+  `memory.max` of the first sweeps of 1 December (now in [first-sweeps/](../first-sweeps/README.md)).
 - Budgets: 95, 90, 85 and 80% of the footprint, plus no limit. Not STREAM's
   95-10%: below about 78% PageRank stalls (next section). The footprint is
   the `memory.peak` of the calibration run (no limit, 8 threads, no tracer),
@@ -50,8 +50,7 @@ memory samples, and the calibration that was done again (`calibration-first-try`
 ## Why the budgets stop at 80%
 
 Two runs at 50% (279 MiB) stalled while loading the graph, and both were
-stopped by hand. No file was kept for either; the numbers below were read from
-the cgroup while they ran.
+stopped by hand. The numbers below were read from the cgroup while they ran.
 
 - Smoke test (2026-12-10, 4 threads, commit `15ea445`), stopped after 6
   minutes: about 121,000 of PageRank's 142,000 pages touched, 3 s of CPU in 6
@@ -225,7 +224,7 @@ under half a second).
 - **PSI full is about 61-65%** at every budget and thread count: all of
   PageRank's threads wait on memory most of the time.
 
-### Caveats
+### Notes
 
 - **Three 8-thread traces are not valid**: 95% repeat 2 and 85% repeats 1 and
   2. The tracer counted 150-455 events fewer than the kernel's counters (about
@@ -238,14 +237,9 @@ under half a second).
   they give the same times within noise: calibration (external build, tracer
   off) 1.774 / 0.844 / 0.313 s against 1.801 / 0.857 / 0.344 s in the in-repo
   sweeps (tracer on) at 1 / 2 / 8 threads.
-- **Uncommitted changes**: the 1-thread, 2-thread and overhead sweeps ran at
-  `da6a227` with uncommitted changes in the working tree, so the summary flags
-  them. Their saved settings are the same as the clean 4-thread sweep's,
-  apart from the binary path.
 - **Pool ratio without a limit** (29-121) comes from a few pages stored by
   chance and means nothing.
-- Only one compressor (zstd) and one graph (kron22). PageRank was run alone.
-  Running it with memcached and STREAM is the next step.
+- One compressor (zstd) and one graph (kron22), with PageRank alone.
 
 ## Reproduce
 

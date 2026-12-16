@@ -7,26 +7,24 @@ limit as DRAM (memory.current stays at memory.high); controller runs use the
 mean memory.current over the controller's samples.
 Usage: python3 controller/plot_tradeoff.py SWEEP.csv [--name pagerank] [--log-y] --out out.png
 """
+import argparse
 import csv
 import statistics as st
-import sys
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-import argparse
-
-BASELINE_MIB = 145   # default; set with --baseline-mib
-TARGET = None        # draw a target line only with --target-line
-FIXED, CTRL = "#257de0", "#f47230"   # categorical slots 1 and 2
-# one color and marker per controller policy (the first one keeps CTRL)
-POLICY_STYLE = [(CTRL, "D"), ("#2ca26a", "s"), ("#8a5cd1", "^"), ("#d1477a", "v")]
+# Set from the command line at the end of the file.
+BASELINE_MIB = 145   # --baseline-mib: memory without a limit
+TARGET = None        # --target-line: slowdown where a line is drawn, or None
+APP = None           # --app: only the rows of this application (co-located runs)
 NAME = "memcached"   # --name: the application in the title and axis label
+
+FIXED = "#257de0"                                  # color of the fixed limits
+POLICY_STYLE = [("#f47230", "D"), ("#2ca26a", "s"),   # one color and marker per policy
+                ("#8a5cd1", "^"), ("#d1477a", "v")]
 TEXT, MUTED, GRID = "#1f1f1f", "#6b6b6b", "#e3e3e3"
-
-
-APP = None    # --app: only the rows of this application (co-located runs)
 
 
 def load(path):
@@ -105,12 +103,16 @@ def main(srcs, out, log_y=False):
                           xytext=(8, 8 if base else -14), annotation_clip=True,
                           fontsize=8 if label_all else 8.5, color=TEXT)
 
-    # "ctrl-<policy>-t<target>": one color and marker per policy
+    # "ctrl-<policy>-t<target>", with "-cold" at the end when the controller did
+    # not start from the calibrated limit: one color and marker per policy
     def policy_of(name):
         return name[len("ctrl-"):].split("-t")[0] if name.startswith("ctrl-") else "swap"
 
+    def target_of(name):
+        return float(name.removesuffix("-cold").split("-t")[-1]) if "-t" in name else None
+
     policies = list(dict.fromkeys(policy_of(c[4]) for c in ctrl))
-    targets = sorted({float(c[4].split("-t")[-1]) for c in ctrl if "-t" in c[4]})
+    targets = sorted({target_of(c[4]) for c in ctrl if "-t" in c[4]})
 
     def draw_ctrl(axis, sized):
         seen = set()
@@ -119,14 +121,16 @@ def main(srcs, out, log_y=False):
             color, marker = POLICY_STYLE[policies.index(policy) % len(POLICY_STYLE)]
             size = 8
             if sized and "-t" in name and len(targets) > 1:
-                size = 5 + 7 * targets.index(float(name.split("-t")[-1])) / (len(targets) - 1)
+                size = 5 + 7 * targets.index(target_of(name)) / (len(targets) - 1)
             axis.errorbar([x], [y], yerr=[[l], [h]], fmt=marker, color=color, markersize=size,
                           capsize=3, markeredgecolor="white", markeredgewidth=1.5,
                           elinewidth=1.2, zorder=4, alpha=0.9,
-                          label=None if policy in seen else f"P3 controller ({policy} policy)")
+                          label=None if policy in seen else f"Controller ({policy} policy)")
             seen.add(policy)
             if not zoom:
-                tag = name.split("-t")[-1] + "% target" if "-t" in name else "controller"
+                tag = f"{target_of(name):g}% target" if "-t" in name else "controller"
+                if name.endswith("-cold"):
+                    tag += ", cold"
                 axis.annotate(tag, (x, y), textcoords="offset points",
                               xytext=(-8, 8), ha="right", fontsize=8.5, color=color)
 

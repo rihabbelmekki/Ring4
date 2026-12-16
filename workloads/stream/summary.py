@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-
+"""Print the tables of one or more STREAM result files (see benchmark.py):
+speed, slowdown, PSI and memory, then the tracer's results if there are any.
+"""
 import argparse
 from collections import Counter, defaultdict
 import gzip

@@ -5,7 +5,7 @@
 # outside it.
 #
 # Each run is also saved in runs/memcached/<date>_<time>.json. Git ignores
-# runs/: copy the runs used in the report to results/memcached/.
+# runs/: copy the runs to keep to results/memcached/.
 #
 # Settings, for example: LIMIT=20M KEYS=200000 run_memcached.sh
 #   LIMIT           memory.high of memcached (default infinity: no limit)
@@ -24,8 +24,8 @@
 #                   client -t -w -z -d (default 1 0 0.99 10)
 #   WARMUP          1: before run, send the same kind of requests without
 #                   counting them, until the LRU crawler has scanned the data
-#                   once (default 0). Use 1 for the results of the report
-#   POLICY          if set (psi, swap, combined, slowdown): run the P3 controller
+#                   once (default 0). All our final runs use 1
+#   POLICY          if set (psi, swap or combined): run the controller
 #                   during run, starting from LIMIT (must be finite). Its decisions
 #                   go to runs/controller/. CTRL_INTERVAL (default 2 s),
 #                   CTRL_MIN/CTRL_MAX in MiB (default 64/2048), CTRL_ARGS for
@@ -250,7 +250,7 @@ settle
 save_memory after_fill
 stop_tracer
 
-# start_controller PHASE: run the P3 controller on memcached's cgroup.
+# start_controller PHASE: run the controller on memcached's cgroup.
 # Started early (CTRL_EARLY/CTRL_SETTLE), it runs until it is stopped after the
 # measured run; otherwise it makes one decision every CTRL_INTERVAL of the run.
 CTRL_INTERVAL=${CTRL_INTERVAL:-2}
@@ -261,7 +261,7 @@ start_controller() {
     local iterations=$(( DURATION / CTRL_INTERVAL + 1 ))
     if [ "$CTRL_EARLY" = 1 ] || [ "$CTRL_SETTLE" -gt 0 ]; then iterations=0; fi
     mkdir -p "$ROOT/runs/controller"
-    echo "== starting P3 controller (policy $POLICY, during $1)"
+    echo "== starting the controller (policy $POLICY, during $1)"
     python3 "$ROOT/controller/controller.py" --cgroup "$CG" --apply \
         --policy "$POLICY" --interval "$CTRL_INTERVAL" --iterations "$iterations" \
         --min-high "${CTRL_MIN:-64}" --max-high "${CTRL_MAX:-2048}" ${CTRL_ARGS:-} \

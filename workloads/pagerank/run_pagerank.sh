@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run_pagerank.sh - the PageRank sweeps of the report, like run_stream.sh.
+# run_pagerank.sh - our PageRank sweeps, like run_stream.sh.
 # Run from anywhere on the VM, as the normal user (it asks for sudo).
 set -euo pipefail
 
@@ -14,7 +14,8 @@ scale=${SCALE:-22}
 gapbs=${GAPBS_DIR:-workloads/pagerank/gapbs}    # source in the repository
 # % of the footprint. Not STREAM's 70-10%: PageRank's data compresses only
 # about 1.3:1 and writeback is off, so below about 78% even the compressed
-# pool does not fit in memory.high and PageRank stalls (see the README).
+# pool does not fit in memory.high and PageRank stalls (see
+# results/pagerank/old/first-runs/README.md).
 budgets=(max 95 90 85 80)
 repeats=${REPEATS:-3}
 trials=${TRIALS:-5}
@@ -22,9 +23,9 @@ timeout=${TIMEOUT:-3600}
 sweep=(sudo python3 -B workloads/pagerank/sweep.py --binary "$gapbs/pr" --graph "$graph"
        --trials "$trials" --timeout "$timeout" --repeats "$repeats")
 saved_readahead="${XDG_RUNTIME_DIR:-/run/user/$UID}/ring4-pagerank-page-cluster"
-# P3 controller runs: more trials so that a run lasts long enough for the
-# controller (it decides every 2 s), and budgets close to 100%: at 95%
-# PageRank is already about 17 times slower.
+# Controller runs: more trials, so that a run lasts long enough for the
+# controller (it decides every 6 s), and budgets close to 100%: at 95%
+# PageRank is already more than 10 times slower.
 ctrl_trials=${CTRL_TRIALS:-40}
 ctrl_repeats=${CTRL_REPEATS:-2}
 ctrl_timeout=${CTRL_TIMEOUT:-1800}
@@ -44,12 +45,14 @@ Usage: ./workloads/pagerank/run_pagerank.sh COMMAND
   compact            Shorten raw/*.json to one record per run (results.txt stays the same).
   restore            Put back the vm.page-cluster value saved by prepare.
 
-P3 controller (CTRL_TRIALS, CTRL_REPEATS, CTRL_TIMEOUT in the environment):
+Controller:
   ctrl-calib THREADS [BUDGET...]       Fixed budgets close to 100%, longer runs.
   ctrl-table THREADS                   Make the controller's calibration table.
   ctrl THREADS POLICY START TARGET...  The controller (swap, psi or combined) from
-                     CTRL_TAG=-v2 adds -v2 to the output names, to keep earlier runs.
                                        START % of the footprint, once per target.
+
+Controller settings, in the environment: CTRL_TRIALS, CTRL_REPEATS, CTRL_TIMEOUT.
+CTRL_TAG=-v2 adds -v2 to the output names, to keep earlier runs.
 
 Results go to runs/pagerank, or to the folder in RESULTS_DIR.
 Settings: GRAPH, SCALE, GAPBS_DIR, REPEATS, TRIALS, TIMEOUT (environment).

@@ -1,7 +1,7 @@
 #!/bin/bash
 # sweep.sh - run memcached REPEATS times for each configuration and write one
 # summary CSV. A configuration is either a fixed memory.high (infinity, 894M,
-# ...) or "ctrl": start at CTRL_START and let the P3 controller (POLICY) adjust
+# ...) or "ctrl": start at CTRL_START and let the controller (POLICY) adjust
 # the limit. Repeats are the outer loop, so VM drift hits every config alike.
 #
 # Every setting of run_memcached.sh (DATA_MB, ITEM_MB, MODE, THREADS,

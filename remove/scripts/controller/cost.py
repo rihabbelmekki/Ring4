@@ -36,6 +36,7 @@ import csv
 import statistics as st
 
 WEIGHTS = [0, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 0.8, 1]
+CLAMP = True   # count a negative slowdown as 0; --keep-negative turns it off
 
 
 def load(path, name, footprint):
@@ -74,9 +75,6 @@ def family(cfg):
     policy = cfg[len("ctrl-"):].split("-t")[0].split(" ")[0] if cfg.startswith("ctrl-") else "ctrl"
     campaign = cfg.split(" (")[1].rstrip(")") if " (" in cfg else ""
     return f"{policy} ({campaign})" if campaign else policy
-
-
-CLAMP = True   # --keep-negative turns it off
 
 
 def cost(dram, slow, w):

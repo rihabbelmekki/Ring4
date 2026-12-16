@@ -5,7 +5,7 @@
 #   bash workloads/stream/night_stream.sh
 # It asks for the sudo password once at the start.
 #
-# 1. calibration   the report's DRAM limits plus three just under 100%
+# 1. calibration   the limits of run_limits.sh plus three just under 100%
 #                  (run_stream.sh ctrl-calib 1)
 # 2. table         calibration-1t.csv (mean of the unlimited runs
 #                  as the reference of the slowdown)
@@ -15,7 +15,8 @@
 # A step that fails is reported and the next one still runs.
 #
 # Settings (environment): TARGETS ("10 30 100 200"), POLICIES ("swap psi combined"),
-# CTRL_REPEATS (calibration 3, other steps 2), CTRL_RUN_ITER (1000 rounds).
+# CTRL_REPEATS (calibration 3, other steps 2), CTRL_RUN_ITER (1000 rounds),
+# CTRL_START (513.25 MiB, the limit that the controller starts from).
 # Results: raw/controller/ and calibration-1t.csv in runs/stream (or RESULTS_DIR).
 # Everything printed also goes to raw/controller/night_<date>.log.
 set -uo pipefail
@@ -25,8 +26,9 @@ TARGETS=${TARGETS:-10 30 100 200}
 POLICIES=${POLICIES:-swap psi combined}
 ITER=${CTRL_RUN_ITER:-1000}
 REPEATS=${CTRL_REPEATS:-2}
-START=513                       # MiB, STREAM's footprint; the controller then
-                                # jumps to the calibrated limit
+# MiB. Just above the slowdown, as in our final runs: at 513 STREAM is already
+# about 40x slower. The controller keeps it when no calibrated limit is safe.
+START=${CTRL_START:-513.25}
 RAW=$RESULTS_DIR/raw/controller
 TABLE=$RESULTS_DIR/calibration-1t.csv
 LOG=$RAW/night_$(date +%Y%m%d_%H%M).log
@@ -43,11 +45,11 @@ KEEPER=$!
 trap 'kill $KEEPER 2> /dev/null' EXIT
 run ./workloads/stream/run_stream.sh prepare
 
-# The DRAM limits of the report (run_limits.sh: 99 97 95 90 80 70% of the
+# The limits of the fixed-limit runs (run_limits.sh: 99 97 95 90 80 70% of the
 # 513 MiB footprint), plus three just under the footprint, where STREAM's
 # slowdown starts: without them the table has no point below ~10x slower.
 # Not 257 and 154 MiB (50 and 30%): there, 300 rounds took more than 75 min
-# and timed out on Rania's VM, so they give no data, and the controller's
+# and timed out on our VM, so they give no data, and the controller's
 # targets (up to 200%) are far below that slowdown anyway.
 CALIB_LIMITS=${CALIB_LIMITS:-512 511 510 508 498 489 463 411 360}
 
