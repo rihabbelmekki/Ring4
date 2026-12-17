@@ -1,20 +1,14 @@
 #!/bin/bash
-# sweep.sh - run memcached REPEATS times for each configuration and write one
-# summary CSV. A configuration is either a fixed memory.high (infinity, 894M,
-# ...) or "ctrl": start at CTRL_START and let the controller (POLICY) adjust
-# the limit. Repeats are the outer loop, so VM drift hits every config alike.
+# sweep.sh - run memcached REPEATS times for each configuration, one CSV line per run.
+#   REPEATS=3 SHUFFLE=1 DURATION=60 CONFIGS="infinity 894M 695M" bash workloads/memcached/sweep.sh
 #
-# Every setting of run_memcached.sh (DATA_MB, ITEM_MB, MODE, THREADS,
-# SERVER_CPUS, CLIENT_CPUS, CLIENT_THREADS, WARMUP, DURATION...) is read from
-# the environment, so the sweep uses the same memcached setup as the rest of
-# the evaluation. CTRL_ARGS passes extra controller options.
-# "ctrlN" (for example ctrl10) runs the controller with --target N, using the
-# calibration table in CALIB (see controller/calibrate.py). "swapN", "psiN" and
-# "combinedN" do the same with that policy, so one sweep can compare policies.
-# A "cold" suffix (swap30cold) runs the same controller without
-# "--start-limit calib" in CTRL_ARGS: it starts from CTRL_START instead of the
-# calibrated limit, to compare the two starts.
-# Usage: REPEATS=3 SHUFFLE=1 DURATION=60 CONFIGS="infinity 894M ctrl" bash workloads/memcached/sweep.sh
+# CONFIGS can have:
+#   infinity, 894M          no limit, or a fixed one
+#   swap30, psi30, combined30   the controller with a 30% target (needs CALIB, the table
+#                           of controller/calibrate.py)
+#   swap30cold              the same, but starting from CTRL_START
+#   ctrl, ctrl30            the controller with the policy in POLICY
+# CTRL_ARGS has other controller options. The settings of run_memcached.sh also work.
 set -euo pipefail
 
 REPEATS=${REPEATS:-3}
@@ -43,8 +37,7 @@ delta() {
         END { print a - b }' "$2"
 }
 
-# SHUFFLE=1: a different, reproducible order of the configs in each repeat,
-# so that no config always runs first (or right after another one).
+# SHUFFLE=1: a different, reproducible order in each repeat.
 order() {
     if [ "${SHUFFLE:-0}" = 1 ]; then
         printf '%s\n' $CONFIGS | awk -v seed="$1" 'BEGIN { srand(seed) } { print rand() "\t" $0 }' |
@@ -88,8 +81,7 @@ for r in $(seq 1 "$REPEATS"); do
         json=$(sed -n 's/^== saved: //p' "$log")
         dec=$(sed -n 's/^Decisions saved to //p' "$log")
         ram=""
-        # Mean memory.current over the controller's samples (column 6) of the
-        # measured run (rows with phase "measure", or all rows for old files).
+        # Mean memory (column 6) while measuring; old files have no phase column.
         [ -n "$dec" ] && ram=$(awk -F, 'NR == 1 { for (i = 1; i <= NF; i++) if ($i == "phase") p = i; next }
             !p || $p == "measure" { s += $6; n++ } END { if (n) printf "%.1f", s / n }' "$dec")
         echo "$label,$r,$rps,$lat,$(delta zswpin "$log"),$(delta zswpout "$log"),$(delta pswpin "$log"),$(delta pswpout "$log"),$ram,$json,$dec" | tee -a "$OUT"

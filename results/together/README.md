@@ -1,6 +1,6 @@
 # The three workloads together
 
-memcached, PageRank and STREAM at the same time, in the night of 12 December. [runs.txt](runs.txt) has one
+memcached, PageRank and STREAM at the same time, on 12 December. [runs.txt](runs.txt) has one
 line per run, [summary.txt](summary.txt) the medians.
 
 ![Speed when the three run together](graphs/together.png)
@@ -42,7 +42,7 @@ the three applications in the last run together without a limit.
 | --- | --- |
 | [raw/](raw/) | One file per run (18 runs) |
 | [raw/memcached/](raw/memcached/) | The memcached part of the 12 runs that include memcached |
-| [raw/log.txt](raw/log.txt) | Everything `run_limits.sh` printed that night, for the runs alone too |
+| [raw/log.txt](raw/log.txt) | Everything `run_limits.sh` printed, for the runs alone too |
 
 ## Reproduce
 

@@ -1,4 +1,4 @@
-# PageRank: first runs (10 December)
+# PageRank: first runs 
 
 > Limits from 95% to 80%. The final runs, with limits closer to 100%, are in
 > [the PageRank results](../../README.md). These ones also have the

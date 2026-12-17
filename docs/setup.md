@@ -1,6 +1,6 @@
 # Set up the VM
 
-Everything runs on Linux 7.1 in a VM. Run the commands from the repository root.
+Everything runs on Linux 7.1 in a VM. 
 
 ## 1. Kernel
 
@@ -8,7 +8,7 @@ The tracer attaches to functions of `mm/zswap.c` that GCC normally inlines, so t
 flag. `make kernel` adds it.
 
 ```bash
-make kernel KERNEL_SRC=$HOME/linux      # creates .config if it is missing, then builds
+make kernel KERNEL_SRC=$HOME/linux     
 ```
 
 Then install the kernel and reboot. `uname -r` prints `7.1.0-ring4`.
@@ -23,8 +23,8 @@ The options come from two files: `env/base.config` (the lab's, or `env/base-arm6
 - Python 3.12 or newer, with matplotlib for the graphs.
 
 ```bash
-make                                                  # memcached client and tracer test
-./workloads/pagerank/run_pagerank.sh graph            # PageRank and its graph (kron22)
+make                                                 
+./workloads/pagerank/run_pagerank.sh graph        
 ```
 
 STREAM is built by its own script.
@@ -46,11 +46,11 @@ It does two things, for the three workloads:
 ## 4. Run
 
 ```bash
-bash run_limits.sh                  # all the fixed-limit runs, one full night
+bash run_limits.sh                  # all the fixed-limit runs
 bash run_limits.sh together         # or one block: memcached, pagerank, stream, together
 ```
 
-New runs go to `runs/`, which Git ignores. Copy the ones you want to keep to `results/`. The controller runs
+The controller runs
 are in [controller.md](controller.md).
 
 ## Our VMs
@@ -60,7 +60,7 @@ VM.
 
 | Runs | CPUs |
 | --- | ---: |
-| Fixed limits, 12 December (the three workloads, alone and together) | 12 |
+| Fixed limits, (the three workloads, alone and together) | 12 |
 | memcached controller | 6 |
 | PageRank first runs and controller | 8 |
 | STREAM first runs | 8 |

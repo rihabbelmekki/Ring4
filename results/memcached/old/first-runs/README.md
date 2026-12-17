@@ -1,4 +1,4 @@
-# memcached: first runs (2 and 3 December)
+# memcached: first runs 
 
 > Three limits, with the [tracer overhead](#tracer-overhead). The final runs, with 8 limits, are in
 > [the memcached results](../../README.md).

@@ -1,32 +1,15 @@
 #!/bin/bash
-# run_limits.sh - all our fixed-limit runs, one block after the other:
-#   memcached, pagerank, stream   each application alone, 8 memory limits, with
-#                                 1, 2, 4 and 8 threads, 3 repeats, tracer on
-#   together                      1 thread each, 3 repeats: each application
-#                                 alone and the three at the same time without
-#                                 a limit, then the three in a parent cgroup
-#                                 limited to 90% and 80% of their memory
-#                                 (workloads/together)
-# It takes several hours and asks for the sudo password once at the start.
-# Start it inside screen, so that it survives a closed terminal:
-#   screen -S limits bash run_limits.sh
-# One block or several:  bash run_limits.sh memcached together
-# Running it again continues pagerank and stream where they stopped (--resume);
-# memcached and together start again.
-#
-# Results: runs/memcached, runs/pagerank/limits, runs/stream/limits and
-# runs/together (ignored by Git). Everything printed also goes to
-# runs/run_limits_*.txt.
+# run_limits.sh - all our fixed-limit runs. Results go to runs/.
+#   bash run_limits.sh                     everything
+#   bash run_limits.sh memcached together  only these (also: pagerank, stream)
+# Started again, pagerank and stream continue where they stopped.
 export LC_ALL=C
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 BLOCKS=${*:-memcached pagerank stream together}
 mkdir -p runs
 LOG=runs/run_limits_$(date +%F_%H%M).txt
 
-# Limits. Why these values: where each application's slowdown changes the most.
-# memcached: 97 94 90 85 80 70 60 50% of its 993 MiB footprint.
-# pagerank: % of the footprint that its calibration run measures on this machine.
-# stream: 99 97 95 90 80 70 50 30% of its 513 MiB footprint, in MiB.
+# memcached and STREAM in MiB, PageRank in % of its full memory use.
 MEMCACHED_LIMITS="none 963M 934M 894M 844M 795M 695M 596M 497M"
 PAGERANK_BUDGETS="max 99.9 99.8 99.6 99.4 99.2 99 98 95"
 STREAM_LIMITS="max 508 498 489 463 411 360 257 154"
@@ -91,15 +74,13 @@ for block in $BLOCKS; do
         done
         ;;
     together)
-        # Without a limit first. Each application alone in the same way is
-        # the baseline of the run with the three.
+        # Without a limit: each one alone, then the three together.
         for repeat in 1 2 3; do
             for apps in memcached stream pagerank "memcached stream pagerank"; do
                 run env APPS="$apps" TRACE=1 bash workloads/together/run_together.sh
             done
         done
-        # Then one limit for the three together, on a parent cgroup: 90% and 80%
-        # of the memory that the three used in the last run above.
+        # Then one limit for the three: 90% and 80% of the memory they just used.
         total=$(python3 -c 'import json, sys; d = json.load(open(sys.argv[1]))
 print(sum(d[a]["memory_average"] for a in ("memcached", "stream", "pagerank")) // 2**20)' \
             "$(ls runs/together/*.json | tail -1)")

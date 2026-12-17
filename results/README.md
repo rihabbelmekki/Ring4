@@ -28,7 +28,7 @@ Each workload folder is organized the same way:
 | PageRank | 12 December, 8 limits | 13 December, 4 targets, cliff mode |
 | STREAM | 12 December, 8 limits | 14 December, 8 targets, cliff mode started at 513.25 MiB |
 
-The fixed limits of the three workloads were measured in one night on one VM. Each controller was run on
+The fixed limits of the three workloads were measured one after the other on one VM. Each controller was run on
 another VM with its own calibration. So compare fixed limits together, or a controller with the fixed limits
 of the same VM, but not across the two.
 

@@ -1,16 +1,10 @@
 #!/bin/bash
-# run_pageout.sh - run pageout_test under the tracer and print the kernel's
-# counters next to the tracer's output for the test cgroup. Run as root.
-#
-#   run_pageout.sh [self|external|writeback]
-#
-#   self       pageout_test pages its own memory out
-#   external   another process (tee) reclaims the test cgroup's memory
-#              through memory.reclaim
-#   writeback  like self, with a tiny memory.zswap.max, so that zswap has to
-#              write entries to the disk swap device
-#
-# Without an argument, all three run.
+# run_pageout.sh - check the tracer: run pageout_test and print the kernel's
+# counters next to the tracer's. Run as root.
+#   run_pageout.sh             the three modes
+#   run_pageout.sh self        the test pages its own memory out
+#   run_pageout.sh external    another process does it
+#   run_pageout.sh writeback   zswap also has to write pages to disk
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 BT=$ROOT/tracer/bpftrace/zswaplat.bt

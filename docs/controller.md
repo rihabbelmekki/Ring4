@@ -60,8 +60,7 @@ The PageRank files of v2 are named `-v3`.
 
 ## Run it
 
-First [set up the VM](setup.md). Each script does the calibration, then the controller runs, and takes a few
-hours:
+First [set up the VM](setup.md). Each script does the calibration, then the controller runs:
 
 ```bash
 bash workloads/memcached/night_controller.sh

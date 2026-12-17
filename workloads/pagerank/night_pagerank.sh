@@ -1,24 +1,13 @@
 #!/bin/bash
-# night_pagerank.sh - PageRank with 1 thread: the controller's calibration,
-# then the controller with it, in one go, without anyone at the keyboard.
+# night_pagerank.sh - PageRank with the controller, 1 thread, in one go: calibration,
+# table, no limit, fixed limits that match the targets, then the controller.
+# A step that fails is reported and the next one still runs.
 #   tmux new -s night
 #   bash workloads/pagerank/night_pagerank.sh
-# It asks for the sudo password once at the start.
 #
-# 0. graph         builds PageRank and its graph, and measures the footprint,
-#                  if that was not done yet
-# 1. calibration   the budgets of run_limits.sh (run_pagerank.sh ctrl-calib 1)
-# 2. table         calibration-1t.csv (mean of the unlimited
-#                  runs as the reference of the slowdown)
-# 3. baseline      PageRank without a limit, as long as the controlled runs
-# 4. fixed         the fixed budget that the table gives for each target
-# 5. controller    swap, psi and combined, each target (run_pagerank.sh ctrl 1 ...)
-# A step that fails is reported and the next one still runs.
-#
-# Settings (environment): TARGETS ("10 30 100 200"), POLICIES ("swap psi combined"),
-# CTRL_REPEATS (calibration 3, other steps 2), CTRL_TRIALS (40).
-# Results: raw/controller/ and calibration-1t.csv in runs/pagerank (or RESULTS_DIR).
-# Everything printed also goes to raw/controller/night_<date>.log.
+# Settings: TARGETS ("10 30 100 200"), POLICIES ("swap psi combined"),
+# CTRL_REPEATS (calibration 3, others 2), CTRL_TRIALS (40). Results: runs/pagerank,
+# or RESULTS_DIR.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 export RESULTS_DIR=${RESULTS_DIR:-runs/pagerank}
@@ -38,7 +27,7 @@ run() { "$@" || echo "!! failed (exit code $?): $*"; }
 
 step "night run of PageRank, commit $(git log --oneline -1)"
 sudo -v || exit 1
-while sleep 60; do sudo -n -v; done &       # keep sudo valid all night
+while sleep 60; do sudo -n -v; done &       # keep sudo valid until the end
 KEEPER=$!
 trap 'kill $KEEPER 2> /dev/null' EXIT
 run ./workloads/pagerank/run_pagerank.sh prepare
@@ -52,7 +41,7 @@ echo "footprint: $FOOTPRINT MiB"
 sweep=(sudo python3 -B workloads/pagerank/sweep.py --binary workloads/pagerank/gapbs/pr --graph "$GRAPH"
        --threads 1 --tracer off --trials "$TRIALS" --timeout 1800 --footprint "$FOOTPRINT" --resume)
 
-# The budgets of the fixed-limit runs (run_limits.sh), in % of the footprint.
+# The same limits as run_limits.sh, in % of the footprint.
 CALIB_BUDGETS=${CALIB_BUDGETS:-99.9 99.8 99.6 99.4 99.2 99 98 95}
 
 step "1. calibration: no limit and budgets $CALIB_BUDGETS %, ${CTRL_REPEATS:-3} repeats"

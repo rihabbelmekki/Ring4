@@ -12,10 +12,8 @@ raw_dir=$results_dir/raw
 graph=${GRAPH:-graphs/kron22.sg}
 scale=${SCALE:-22}
 gapbs=${GAPBS_DIR:-workloads/pagerank/gapbs}    # source in the repository
-# % of the footprint. Not STREAM's 70-10%: PageRank's data compresses only
-# about 1.3:1 and writeback is off, so below about 78% even the compressed
-# pool does not fit in memory.high and PageRank stalls (see
-# results/pagerank/old/first-runs/README.md).
+# % of the footprint. Below about 78% even the compressed pages do not fit, and
+# PageRank stalls (see results/pagerank/old/first-runs/README.md).
 budgets=(max 95 90 85 80)
 repeats=${REPEATS:-3}
 trials=${TRIALS:-5}
@@ -23,9 +21,7 @@ timeout=${TIMEOUT:-3600}
 sweep=(sudo python3 -B workloads/pagerank/sweep.py --binary "$gapbs/pr" --graph "$graph"
        --trials "$trials" --timeout "$timeout" --repeats "$repeats")
 saved_readahead="${XDG_RUNTIME_DIR:-/run/user/$UID}/ring4-pagerank-page-cluster"
-# Controller runs: more trials, so that a run lasts long enough for the
-# controller (it decides every 6 s), and budgets close to 100%: at 95%
-# PageRank is already more than 10 times slower.
+# Controller runs: longer, and with limits close to 100%.
 ctrl_trials=${CTRL_TRIALS:-40}
 ctrl_repeats=${CTRL_REPEATS:-2}
 ctrl_timeout=${CTRL_TIMEOUT:-1800}
@@ -181,9 +177,7 @@ case "$stage" in
         write_summary
         ;;
     compact)
-        # Files from before sweep.py kept one short record per run (like
-        # memcached's): drop the 0.1 s samples and the timestamped lines, and
-        # keep what summary.py reads from them. results.txt must not change.
+        # For old files: drop the samples, keep what summary.py reads.
         python3 -B - "$raw_dir"/*.json <<'PY'
 import json, sys
 from pathlib import Path

@@ -16,8 +16,7 @@ default_limits=(max 489 463 360 257 154 51)
 trial_timeout=3600
 # Calibration runs: more rounds than the default 10, so that each run lasts longer.
 ctrl_iterations=${CTRL_ITER:-300}
-# Runs with the controller: longer, so that a decision every 6 s still leaves it
-# enough decisions (1000 STREAM rounds take about 70 s without a limit).
+# Runs with the controller: long enough for about 10 decisions.
 ctrl_run_iterations=${CTRL_RUN_ITER:-1000}
 ctrl_repeats=${CTRL_REPEATS:-2}
 ctrl_timeout=${CTRL_TIMEOUT:-900}
@@ -243,8 +242,7 @@ case "$stage" in
         (( $# )) || { echo 'Give one or more slowdown targets in percent.' >&2; exit 2; }
         table="$results_dir/calibration-${thread_count}t.csv"
         [[ -f $table ]] || { echo "Run ctrl-table $thread_count first." >&2; exit 2; }
-        # STREAM is very sensitive: take memory in steps of at most 0.5% (2-3 MiB),
-        # give back 3% at once. One decision every 6 s, like memcached and PageRank.
+        # Small steps: STREAM is very sensitive.
         export CTRL_INTERVAL=${CTRL_INTERVAL:-6}
         export CTRL_EXTRA=${CTRL_EXTRA:---step-mode proportional --ratio-down 0.005 --ratio-up 0.03 --low-fraction 0.8 --start-limit calib --cooldown 0}
         for target in "$@"; do

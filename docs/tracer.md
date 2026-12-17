@@ -4,7 +4,7 @@
 decompress each page, and for which cgroup.
 
 ```bash
-make trace          # needs root, Ctrl-C prints the results
+make trace          
 ```
 
 The benchmark scripts start and stop it on their own.

@@ -1,26 +1,11 @@
 #!/bin/bash
-# night_controller.sh - memcached: a new calibration, then the controller with
-# it, in one go (about 4 h 30 with the defaults). Run it on the machine whose
-# results you want, inside tmux or screen, with nothing else running:
+# night_controller.sh - memcached with the controller, in one go:
+# calibration, table, fixed limits that match the targets, then the controller.
 #   tmux new -s night
 #   bash workloads/memcached/night_controller.sh
 #
-# 1. Calibration: fixed memory.high values, REPEATS times, shuffled
-#    (runs/controller/night_calib_<date>.csv).
-# 2. Calibration table: controller/calibrate.py with the mean of the unlimited
-#    runs as the reference (runs/controller/calib_memcached_<date>.csv). The old
-#    table runs/controller/calib_memcached.csv is not touched.
-# 3. The fixed limits that the new table gives for each target.
-# 4. Controller runs (runs/controller/night_ctrl_<date>.csv), REPEATS
-#    times, shuffled: the run without a limit, the calibrated fixed limits,
-#    the swap controller from the calibrated limit, the swap controller from
-#    CTRL_START ("cold"), the PSI controller and the combined controller (both
-#    signals: give memory back if either is high, take it only if both are low).
-#
-# Settings (environment): REPEATS (3), TARGETS ("10 30 100 200"), CALIB_LIMITS,
-# POLICIES (controllers besides swap-cold, default "swap psi combined"),
-# and memcached's own settings below. Everything printed also goes to
-# runs/controller/night_<date>.log.
+# Settings: REPEATS (3), TARGETS ("10 30 100 200"), POLICIES ("swap psi combined"),
+# CALIB_LIMITS, and memcached's own settings. Results: runs/controller/.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
@@ -31,8 +16,7 @@ export WARMUP=${WARMUP:-1} DURATION=${DURATION:-60}
 REPEATS=${REPEATS:-3}
 TARGETS=${TARGETS:-10 30 100 200}
 POLICIES=${POLICIES:-swap psi combined}
-# The limits of the fixed-limit runs (run_limits.sh): 97 94 90 85 80 70 60 50% of
-# memcached's 993 MiB footprint, the same on every machine.
+# The same limits as run_limits.sh.
 CALIB_LIMITS=${CALIB_LIMITS:-963M 934M 894M 844M 795M 695M 596M 497M}
 STAMP=$(date +%Y%m%d_%H%M)
 CALIB_OUT=runs/controller/night_calib_$STAMP.csv

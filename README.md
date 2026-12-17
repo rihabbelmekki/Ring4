@@ -51,7 +51,7 @@ You need a VM with our kernel: [docs/setup.md](docs/setup.md) explains how to bu
 
 ```bash
 make run              # checks that the tracer works
-bash run_limits.sh    # all the experiments with fixed limits, takes a night
+bash run_limits.sh    # all the experiments with fixed limits, takes some time
 ```
 
 The controller has [its own page](docs/controller.md#run-it). To draw the graphs again from our data, you do not need the VM, only Python and matplotlib:

@@ -1,4 +1,4 @@
-# STREAM: first runs (2 to 10 December)
+# STREAM: first runs 
 
 > Six limits down to 10%, with disk swap (Table 4) and the tracer overhead (Table 2). The final runs are in
 > [the STREAM results](../../README.md).

@@ -1,33 +1,17 @@
 #!/bin/bash
-# run_together.sh - run memcached, STREAM and PageRank at the same time, each in
-# its own cgroup with its own memory.high, and measure the three during
-# memcached's measurement. One run per call, saved in runs/together/.
-#
-# STREAM and PageRank run as loops (STREAM with many rounds, PageRank with many
-# trials) that start before memcached and are stopped after it. memcached runs
-# through run_memcached.sh as usual: fill, warm-up, then DURATION seconds.
-# For each application the run gives its speed (requests/s, STREAM rounds/s,
-# PageRank trials/s), PSI, pages read back from zswap and memory.
+# run_together.sh - memcached, STREAM and PageRank at the same time, each in its own
+# cgroup, measured during memcached's requests. Saved in runs/together/.
 #
 # Settings, for example: STREAM_LIMIT=508M run_together.sh
-#   APPS             applications to run (default "memcached stream pagerank").
-#                    One name runs it alone in the same way, for the baseline.
+#   APPS             which ones to run (default "memcached stream pagerank")
 #   MEMCACHED_LIMIT STREAM_LIMIT PAGERANK_LIMIT
 #                    memory.high of each one (default infinity: no limit)
-#   TOTAL_LIMIT      if set, the cgroups are put in one parent cgroup
-#                    (together.slice) with this memory.high, for example 1856M.
-#                    It is one limit for the sum of the applications; the
-#                    kernel chooses whose pages it compresses.
+#   TOTAL_LIMIT      one memory.high for all of them, on a parent cgroup
 #   DURATION         seconds of measurement (default 60)
-#   TRACE            1: run the zswap tracer during the measurement, with sudo
-#                    (default 0; only when memcached is in APPS)
+#   TRACE            1: run the zswap tracer, needs sudo and memcached (default 0)
 #   SERVER_CPUS CLIENT_CPUS STREAM_CPUS PAGERANK_CPUS
-#                    CPUs of memcached, its client, STREAM and PageRank. The
-#                    defaults are for 12 CPUs: 2,3 / 4-9 / 10 / 11, with CPUs
-#                    0-1 left for the system and the tracer.
+#                    default 2,3 / 4-9 / 10 / 11, for a VM with 12 CPUs
 #   GRAPH            PageRank's graph (default graphs/kron22.sg)
-# memcached has 1 server thread and 16 client threads; STREAM and PageRank have
-# 1 thread each.
 export LC_ALL=C
 APPS=${APPS:-memcached stream pagerank}
 MEMCACHED_LIMIT=${MEMCACHED_LIMIT:-infinity}
@@ -141,8 +125,7 @@ if [ -n "$SLICE" ]; then
 fi
 
 if has stream; then
-    # The same STREAM as its own runs (512 MiB of arrays), with 50,000 rounds
-    # and one line per round.
+    # The same arrays as STREAM's own runs, but it prints a line per round.
     if [ ! -x "$STREAM_LOOP" ] || [ "$ROOT/workloads/stream/stream.c" -nt "$STREAM_LOOP" ]; then
         cc -O2 -fopenmp -DSTREAM_ARRAY_SIZE=22369621 -DNTIMES=50000 -DPRINT_ROUNDS \
             -o "$STREAM_LOOP" "$ROOT/workloads/stream/stream.c" -lm 2> /dev/null || exit 1

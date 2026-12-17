@@ -1,6 +1,6 @@
 # AI disclaimer
 
-We used an AI assistant, Claude Code (Anthropic), during this project. It assisted us with:
+We used an AI assistant, Claude Code, during this project. It assisted us with:
 
 - the documentation and the READMEs,
 - the code, including parts of the controller, the scripts and the graphs,
