@@ -54,7 +54,15 @@ make run              # checks that the tracer works
 bash run_limits.sh    # all the experiments with fixed limits, takes some time
 ```
 
-The controller has [its own page](docs/controller.md#run-it). To draw the graphs again from our data, you do not need the VM, only Python and matplotlib:
+The runs with the controller have one script per program. Each script does the calibration first, then the runs with the controller:
+
+```bash
+bash workloads/memcached/night_controller.sh
+bash workloads/pagerank/night_pagerank.sh
+bash workloads/stream/night_stream.sh
+```
+
+The controller has [its own page](docs/controller.md#run-it), with the settings of these scripts. To draw the graphs again from our data, you do not need the VM, only Python and matplotlib:
 
 ```bash
 python3 results/make_graphs.py
@@ -75,4 +83,4 @@ python3 results/make_graphs.py
 
 Youssef Benhayoun, Rihab Belmekki, Rania Hida and Zeineb Sellami. Project for CS-477 at EPFL.
 
-We used an AI assistant during this project: see the [AI disclaimer](AI_DISCLAIMER.md).
+We used AI assistants during this project: see the [AI disclaimer](AI_DISCLAIMER.md).
