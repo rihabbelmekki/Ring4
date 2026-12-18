@@ -1,0 +1,25 @@
+{"type":"stream_trace_started","monotonic_seconds":118.870373616}
+tracer/bpftrace/zswaplat.bt:37:2-19: WARNING: Return value discarded.
+    delete(@own, tid);
+    ~~~~~~~~~~~~~~~~~
+tracer/bpftrace/zswaplat.bt:60:2-18: WARNING: Return value discarded.
+    delete(@c0, tid);
+    ~~~~~~~~~~~~~~~~
+tracer/bpftrace/zswaplat.bt:71:2-18: WARNING: Return value discarded.
+    delete(@wb, tid);
+    ~~~~~~~~~~~~~~~~
+tracer/bpftrace/zswaplat.bt:94:2-18: WARNING: Return value discarded.
+    delete(@d0, tid);
+    ~~~~~~~~~~~~~~~~
+tracer/bpftrace/zswaplat.bt:95:2-19: WARNING: Return value discarded.
+    delete(@dcg, tid);
+    ~~~~~~~~~~~~~~~~~
+{"type": "attached_probes", "count": 9, "data": {"probes": 9}}
+{"type": "map", "data": {"@comp_by": {"11149,kswapd0": 1, "10000,kswapd0": 16, "7085,kswapd0": 24}}}
+{"type": "map", "data": {"@comp_bytes": {"11149": 1921, "10000": 14527, "7085": 16009}}}
+{"type": "hist", "data": {"@comp_ns": {"11149,false": [{"min": 98304, "max": 106495, "count": 1}], "10000,false": [{"min": 53248, "max": 57343, "count": 10},{"min": 57344, "max": 61439, "count": 1},{"min": 61440, "max": 65535, "count": 1},{"min": 65536, "max": 73727, "count": 1},{"min": 73728, "max": 81919, "count": 2},{"min": 81920, "max": 90111, "count": 0},{"min": 90112, "max": 98303, "count": 0},{"min": 98304, "max": 106495, "count": 0},{"min": 106496, "max": 114687, "count": 0},{"min": 114688, "max": 122879, "count": 0},{"min": 122880, "max": 131071, "count": 1}], "7085,false": [{"min": 32768, "max": 36863, "count": 1},{"min": 36864, "max": 40959, "count": 0},{"min": 40960, "max": 45055, "count": 0},{"min": 45056, "max": 49151, "count": 1},{"min": 49152, "max": 53247, "count": 5},{"min": 53248, "max": 57343, "count": 3},{"min": 57344, "max": 61439, "count": 5},{"min": 61440, "max": 65535, "count": 1},{"min": 65536, "max": 73727, "count": 2},{"min": 73728, "max": 81919, "count": 1},{"min": 81920, "max": 90111, "count": 4},{"min": 90112, "max": 98303, "count": 0},{"min": 98304, "max": 106495, "count": 0},{"min": 106496, "max": 114687, "count": 0},{"min": 114688, "max": 122879, "count": 0},{"min": 122880, "max": 131071, "count": 0},{"min": 131072, "max": 147455, "count": 1}]}}}
+{"type": "map", "data": {"@comp_pages": {"11149": 1, "10000": 16, "7085": 24}}}
+{"type": "stats", "data": {"@comp_time": {"7085,false": {"count": 24, "average": 64483, "total": 1547611}, "10000,false": {"count": 16, "average": 65410, "total": 1046561}, "11149,false": {"count": 1, "average": 106337, "total": 106337}}}}
+{"type": "stats", "data": {"@decomp_time": {}}}
+
+{"type":"stream_trace_stopped","status":0,"monotonic_seconds":2211.419848271}

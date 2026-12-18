@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+"""Attach the tracer's results to the STREAM trials that they belong to.
+
+benchmark.py uses read_capture and join_trial for each traced trial: they read
+the tracer's JSON output, keep the maps of the trial's cgroup, and compare its
+page counts with the kernel's. Run on its own, this file does the same for a
+whole result file and one trace log:
+  python3 workloads/stream/merge_trace.py RESULTS.json TRACE.log
+"""
 import argparse
 from collections import Counter, defaultdict
 import json

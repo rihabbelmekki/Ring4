@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Summarize PageRank sweeps made by sweep.py.
 
-Usage: summary.py SWEEP.json... > results/pagerank/results.txt
+Usage: summary.py SWEEP.json... > results.txt
 
 Runs of all the files are grouped by graph, binary, trials, THP and footprint,
 then by thread count and memory.high. The baseline of a setting is the run

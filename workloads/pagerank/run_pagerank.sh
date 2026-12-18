@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
-# run_pagerank.sh - the PageRank sweeps of the report, like run_stream.sh.
+# run_pagerank.sh - our PageRank sweeps, like run_stream.sh.
 # Run from anywhere on the VM, as the normal user (it asks for sudo).
 set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
-results_dir=results/pagerank
+# New runs go to runs/ (ignored by Git). The published ones are in results/pagerank;
+# for example, to write the tables of the first runs again:
+#   RESULTS_DIR=results/pagerank/old/first-runs ./workloads/pagerank/run_pagerank.sh summary
+results_dir=${RESULTS_DIR:-runs/pagerank}
 raw_dir=$results_dir/raw
 graph=${GRAPH:-graphs/kron22.sg}
 scale=${SCALE:-22}
 gapbs=${GAPBS_DIR:-workloads/pagerank/gapbs}    # source in the repository
-# % of the footprint. Not STREAM's 70-10%: PageRank's data compresses only
-# about 1.3:1 and writeback is off, so below about 78% even the compressed
-# pool does not fit in memory.high and PageRank stalls (see the README).
+# % of the footprint. Below about 78% even the compressed pages do not fit, and
+# PageRank stalls (see results/pagerank/old/first-runs/README.md).
 budgets=(max 95 90 85 80)
 repeats=${REPEATS:-3}
 trials=${TRIALS:-5}
@@ -19,6 +21,11 @@ timeout=${TIMEOUT:-3600}
 sweep=(sudo python3 -B workloads/pagerank/sweep.py --binary "$gapbs/pr" --graph "$graph"
        --trials "$trials" --timeout "$timeout" --repeats "$repeats")
 saved_readahead="${XDG_RUNTIME_DIR:-/run/user/$UID}/ring4-pagerank-page-cluster"
+# Controller runs: longer, and with limits close to 100%.
+ctrl_trials=${CTRL_TRIALS:-40}
+ctrl_repeats=${CTRL_REPEATS:-2}
+ctrl_timeout=${CTRL_TIMEOUT:-1800}
+ctrl_budgets=(max 99.5 99 98.5 98 97 96)
 
 usage() {
     cat <<'HELP'
@@ -30,10 +37,20 @@ Usage: ./workloads/pagerank/run_pagerank.sh COMMAND
   smoke              One traced run at max and at 80% with 4 threads, in /tmp.
   main THREADS       The main sweep with the tracer: all budgets, 3 repeats.
   overhead THREADS   Tracer off and on, paired, all budgets, 3 repeats.
-  summary            Write results/pagerank/results.txt from raw/*.json.
+  summary            Write results.txt from raw/*.json.
   compact            Shorten raw/*.json to one record per run (results.txt stays the same).
   restore            Put back the vm.page-cluster value saved by prepare.
 
+Controller:
+  ctrl-calib THREADS [BUDGET...]       Fixed budgets close to 100%, longer runs.
+  ctrl-table THREADS                   Make the controller's calibration table.
+  ctrl THREADS POLICY START TARGET...  The controller (swap, psi or combined) from
+                                       START % of the footprint, once per target.
+
+Controller settings, in the environment: CTRL_TRIALS, CTRL_REPEATS, CTRL_TIMEOUT.
+CTRL_TAG=-v2 adds -v2 to the output names, to keep earlier runs.
+
+Results go to runs/pagerank, or to the folder in RESULTS_DIR.
 Settings: GRAPH, SCALE, GAPBS_DIR, REPEATS, TRIALS, TIMEOUT (environment).
 HELP
 }
@@ -66,7 +83,7 @@ write_summary() {
 
 stage=${1:---help}
 if (( $# > 0 )); then shift; fi
-mkdir -p "$raw_dir"
+case "$stage" in -h|--help|help|prepare|restore|graph) ;; *) mkdir -p "$raw_dir/controller" ;; esac
 
 case "$stage" in
     prepare)
@@ -122,13 +139,45 @@ case "$stage" in
             --footprint "$(footprint)" --resume --output "$raw_dir/pagerank-overhead-$1t.json"
         write_summary
         ;;
+    ctrl-calib)
+        threads_arg "$@"
+        t=$1; shift
+        if (( $# )); then calib_budgets=(max "$@"); else calib_budgets=("${ctrl_budgets[@]}"); fi
+        "${sweep[@]}" --threads "$t" --budgets "${calib_budgets[@]}" --tracer off \
+            --trials "$ctrl_trials" --repeats "$ctrl_repeats" --timeout "$ctrl_timeout" \
+            --footprint "$(footprint)" --resume --output "$raw_dir/controller/ctrl-calib-${t}t.json"
+        ;;
+    ctrl-table)
+        threads_arg "$@"
+        python3 -B controller/json_to_sweep.py --app pagerank \
+            --out "$results_dir/calibration-runs-$1t.csv" "$raw_dir/controller/ctrl-calib-$1t.json"
+        python3 -B controller/calibrate.py --baseline "${CTRL_BASELINE:-mean}" --out "$results_dir/calibration-$1t.csv" \
+            "$results_dir/calibration-runs-$1t.csv"
+        ;;
+    ctrl)
+        threads_arg "$@"
+        t=$1; policy=${2:-}; start=${3:-}
+        case "$policy" in swap|psi|combined) ;; *) echo 'give a policy: swap, psi or combined' >&2; exit 2 ;; esac
+        shift 3 || { usage >&2; exit 2; }
+        (( $# )) || { echo 'give one or more slowdown targets in percent' >&2; exit 2; }
+        table="$results_dir/calibration-${t}t.csv"
+        [[ -f $table ]] || { echo "run ctrl-table $t first" >&2; exit 2; }
+        # PageRank is very sensitive: move memory.high by 2-4 MiB, not the default 16-32.
+        ctrl_extra=${CTRL_EXTRA:---step-mode proportional --ratio-down 0.005 --ratio-up 0.03 --low-fraction 0.8 --start-limit calib --cooldown 0}
+        for target in "$@"; do
+            "${sweep[@]}" --threads "$t" --budgets "$start" --tracer off \
+                --trials "$ctrl_trials" --repeats "$ctrl_repeats" --timeout "$ctrl_timeout" \
+                --controller "$policy" --target "$target" --calibration "$table" \
+                "--ctrl-extra=$ctrl_extra" \
+                --footprint "$(footprint)" --resume \
+                --output "$raw_dir/controller/ctrl-${policy}-t${target}-${t}t${CTRL_TAG:-}.json"
+        done
+        ;;
     summary)
         write_summary
         ;;
     compact)
-        # Files from before sweep.py kept one short record per run (like
-        # memcached's): drop the 0.1 s samples and the timestamped lines, and
-        # keep what summary.py reads from them. results.txt must not change.
+        # For old files: drop the samples, keep what summary.py reads.
         python3 -B - "$raw_dir"/*.json <<'PY'
 import json, sys
 from pathlib import Path

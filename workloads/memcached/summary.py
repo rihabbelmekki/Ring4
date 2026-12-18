@@ -67,18 +67,23 @@ runs = [json.load(open(f)) for f in sys.argv[1:]]
 if not runs:
     sys.exit("no runs")
 
-# Group runs that differ only by their limit.
+
 def group_key(d):
+    """The same for runs that differ only by their limit."""
     s = dict(d["settings"])
     s.pop("memory.high", None)
     return json.dumps(s, sort_keys=True)
+
 
 def limit_of(d):
     high = d["settings"]["memory.high"]
     return "none" if high == "max" else f"{high / 2**20:.0f}M"
 
+
 def limit_order(limit):
     return float("-inf") if limit == "none" else -int(limit[:-1])
+
+
 names = ["requests/s", "p99 us", "memory MiB", "PSI full %", "zswpin/s", "ratio",
          "read-back ratio", "zswap time %"]
 

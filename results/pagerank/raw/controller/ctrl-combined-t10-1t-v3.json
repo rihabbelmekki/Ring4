@@ -1,0 +1,166 @@
+{
+ "schema": 1,
+ "application": "pagerank",
+ "system": {
+  "kernel": "7.1.0-ring4+",
+  "cpus": 8,
+  "mem_total_kib": 5512340,
+  "vm.page-cluster": 0,
+  "thp_enabled": "[always] madvise never",
+  "thp_defrag": "always defer defer+madvise [madvise] never",
+  "zswap": {"accept_threshold_percent": 90, "compressor": "zstd", "enabled": "Y", "max_pool_percent": 20, "shrinker_enabled": "N"},
+  "swaps": "Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority\n/swap.img                               file\t\t4194300\t\t413080\t\t-1\n",
+  "git_commit": "01c647aea80c701382133649bc91abf98493320c",
+  "git_uncommitted_changes": false
+ },
+ "settings": {
+  "binary": "/home/rihab/Desktop/Ring4/workloads/pagerank/gapbs/pr",
+  "graph": "/home/rihab/Desktop/Ring4/graphs/kron22.sg",
+  "graph_bytes": 546800241,
+  "graph_sha256": "edd01594a76e6d5c9f4eabf440f863b876a28cfe36c6790963084e41c8a28db0",
+  "launcher": ["/home/rihab/Desktop/Ring4/workloads/pagerank/pr_no_thp"],
+  "command": ["/home/rihab/Desktop/Ring4/workloads/pagerank/gapbs/pr"],
+  "no_thp": true,
+  "trials": 40,
+  "timeout_s": 1800,
+  "sample_interval_s": 0.1,
+  "memory.zswap.writeback": 0
+ },
+ "footprint_mib": 557.1,
+ "footprint_source": "argument",
+ "calibration": null,
+ "runs": [
+  {
+   "threads": 1,
+   "budget": "max",
+   "limit_mib": null,
+   "memory_high": "max",
+   "tracer": "off",
+   "repeat": 1,
+   "status": "ok",
+   "exit_code": 0,
+   "cgroup_id": 23064,
+   "seconds": 77.7527,
+   "read_time_s": 0.25497,
+   "trial_times_s": [6.43443, 1.72992, 1.70455, 1.77102, 1.71304, 1.77758, 1.72667, 1.77369, 1.7422, 1.76956, 1.7508, 1.78168, 1.74416, 1.77383, 1.74763, 1.7875, 1.75206, 1.77191, 1.75244, 1.7823, 1.74471, 1.78817, 1.74085, 1.78273, 1.74694, 1.77974, 1.72288, 1.77774, 1.7217, 1.77251, 1.69941, 1.7696, 1.70043, 1.77569, 1.698, 1.7754, 1.70222, 1.77766, 1.70235, 1.78294],
+   "controller": {"policy": "combined", "target_percent": 10.0, "calibration": "/home/rihab/Desktop/Ring4/results/pagerank/ctrl-calib-1t.csv", "decisions": "/home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-combined-t10-1t-v3-ring4-pagerank-25489-1.decisions.csv"},
+   "job_s": 75.1,
+   "trial_window": {
+    "start": {"t": 0.2891, "psi_some_us": 45511, "psi_full_us": 45511, "zswpout": 239, "zswpin": 38, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 51951, "zswapped": 446464, "pgmajfault": 44},
+    "end": {"t": 75.1003, "psi_some_us": 2947885, "psi_full_us": 2947885, "zswpout": 129141, "zswpin": 128924, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 60504, "zswapped": 512000, "pgmajfault": 128930}
+   },
+   "memory": {
+    "samples": 710,
+    "trial_avg_current": 582536872,
+    "at_most_zswapped": {"t": 2.9593, "zswap": 2503018, "zswapped": 3424256},
+    "most_cgroup_threads": 3
+   },
+   "output": ["Read Time:           0.25497", "Graph has 4194302 nodes and 64155725 undirected edges for degree: 15", "Trial Time:          6.43443", "Trial Time:          1.72992", "Trial Time:          1.70455", "Trial Time:          1.77102", "Trial Time:          1.71304", "Trial Time:          1.77758", "Trial Time:          1.72667", "Trial Time:          1.77369", "Trial Time:          1.74220", "Trial Time:          1.76956", "Trial Time:          1.75080", "Trial Time:          1.78168", "Trial Time:          1.74416", "Trial Time:          1.77383", "Trial Time:          1.74763", "Trial Time:          1.78750", "Trial Time:          1.75206", "Trial Time:          1.77191", "Trial Time:          1.75244", "Trial Time:          1.78230", "Trial Time:          1.74471", "Trial Time:          1.78817", "Trial Time:          1.74085", "Trial Time:          1.78273", "Trial Time:          1.74694", "Trial Time:          1.77974", "Trial Time:          1.72288", "Trial Time:          1.77774", "Trial Time:          1.72170", "Trial Time:          1.77251", "Trial Time:          1.69941", "Trial Time:          1.76960", "Trial Time:          1.70043", "Trial Time:          1.77569", "Trial Time:          1.69800", "Trial Time:          1.77540", "Trial Time:          1.70222", "Trial Time:          1.77766", "Trial Time:          1.70235", "Trial Time:          1.78294", "Average Time:        1.86872", "          Finished with result: success", "Main processes terminated with: code=exited, status=0/SUCCESS", "               Service runtime: 1min 17.756s", "             CPU time consumed: 1min 9.067s", "                   Memory peak: 556.3M (swap: 496.8M)"],
+   "before": {
+    "memory.events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0},
+     "full": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0}
+    },
+    "memory.peak": 3850240,
+    "memory.current": 4079616,
+    "memory.swap.current": 0,
+    "memory.zswap.current": 0,
+    "memory.high": "max",
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1613824, "file": 102400, "kernel": 1429504, "kernel_stack": 16384, "pagetables": 1204224, "sec_pagetables": 0, "percpu": 800, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 0, "zswapped": 0, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1527808, "active_anon": 8192, "inactive_file": 61440, "active_file": 0, "unevictable": 0, "slab_reclaimable": 46280, "slab_unreclaimable": 155808, "slab": 202088, "hugetlb": 0, "workingset_refault_anon": 0, "workingset_refault_file": 15, "workingset_activate_anon": 0, "workingset_activate_file": 0, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 0, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 0, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 0, "pgsteal": 0, "pswpin": 0, "pswpout": 0, "pgfault": 7744, "pgmajfault": 2, "pgactivate": 0, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 0, "zswpin": 0, "zswpout": 0, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "after": {
+    "memory.events": {"low": 0, "high": 1465, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.02, "avg60": 1.13, "avg300": 0.56, "total": 2947885},
+     "full": {"avg10": 0.02, "avg60": 1.13, "avg300": 0.56, "total": 2947885}
+    },
+    "memory.peak": 583348224,
+    "memory.current": 3272704,
+    "memory.swap.current": 253952,
+    "memory.zswap.current": 16693,
+    "memory.high": 614653952,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1347584, "file": 57344, "kernel": 1114112, "kernel_stack": 16384, "pagetables": 909312, "sec_pagetables": 0, "percpu": 960, "sock": 0, "vmalloc": 0, "shmem": 57344, "zswap": 243, "zswapped": 28672, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1376256, "active_anon": 12288, "inactive_file": 0, "active_file": 0, "unevictable": 0, "slab_reclaimable": 24680, "slab_unreclaimable": 150640, "slab": 175320, "hugetlb": 0, "workingset_refault_anon": 128984, "workingset_refault_file": 67, "workingset_activate_anon": 3500, "workingset_activate_file": 0, "workingset_restore_anon": 1470, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 129210, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 548205, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 15580, "pgpromote_success": 0, "pgscan": 548205, "pgsteal": 129210, "pswpin": 0, "pswpout": 0, "pgfault": 909057, "pgmajfault": 128990, "pgactivate": 143548, "pgdeactivate": 15580, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 2, "zswpin": 128984, "zswpout": 129141, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "trace": null
+  },
+  {
+   "threads": 1,
+   "budget": "max",
+   "limit_mib": null,
+   "memory_high": "max",
+   "tracer": "off",
+   "repeat": 2,
+   "status": "ok",
+   "exit_code": 0,
+   "cgroup_id": 23109,
+   "seconds": 78.6007,
+   "read_time_s": 0.23862,
+   "trial_times_s": [6.10423, 1.75006, 1.80939, 1.74518, 1.80589, 1.7426, 1.83843, 1.75328, 1.82666, 1.74876, 1.80161, 1.74659, 1.81355, 1.77556, 1.83016, 1.76175, 1.81829, 1.76152, 1.80564, 1.74661, 1.8128, 1.7602, 1.8171, 1.75791, 1.81435, 1.75283, 1.82352, 1.75674, 1.81658, 1.74726, 1.8222, 1.74894, 1.80911, 1.73638, 1.82779, 1.74668, 1.82137, 1.74869, 1.82231, 1.75301],
+   "controller": {"policy": "combined", "target_percent": 10.0, "calibration": "/home/rihab/Desktop/Ring4/results/pagerank/ctrl-calib-1t.csv", "decisions": "/home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-combined-t10-1t-v3-ring4-pagerank-25489-2.decisions.csv"},
+   "job_s": 76.01,
+   "trial_window": {
+    "start": {"t": 0.2644, "psi_some_us": 43049, "psi_full_us": 43049, "zswpout": 243, "zswpin": 38, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 57452, "zswapped": 499712, "pgmajfault": 44},
+    "end": {"t": 76.0032, "psi_some_us": 2772414, "psi_full_us": 2772414, "zswpout": 125703, "zswpin": 125499, "zswpwb": 0, "pswpout": 0, "pswpin": 0, "zswap": 53985, "zswapped": 495616, "pgmajfault": 125505}
+   },
+   "memory": {
+    "samples": 728,
+    "trial_avg_current": 582396106,
+    "at_most_zswapped": {"t": 0.7402, "zswap": 1616083, "zswapped": 2375680},
+    "most_cgroup_threads": 3
+   },
+   "output": ["Read Time:           0.23862", "Graph has 4194302 nodes and 64155725 undirected edges for degree: 15", "Trial Time:          6.10423", "Trial Time:          1.75006", "Trial Time:          1.80939", "Trial Time:          1.74518", "Trial Time:          1.80589", "Trial Time:          1.74260", "Trial Time:          1.83843", "Trial Time:          1.75328", "Trial Time:          1.82666", "Trial Time:          1.74876", "Trial Time:          1.80161", "Trial Time:          1.74659", "Trial Time:          1.81355", "Trial Time:          1.77556", "Trial Time:          1.83016", "Trial Time:          1.76175", "Trial Time:          1.81829", "Trial Time:          1.76152", "Trial Time:          1.80564", "Trial Time:          1.74661", "Trial Time:          1.81280", "Trial Time:          1.76020", "Trial Time:          1.81710", "Trial Time:          1.75791", "Trial Time:          1.81435", "Trial Time:          1.75283", "Trial Time:          1.82352", "Trial Time:          1.75674", "Trial Time:          1.81658", "Trial Time:          1.74726", "Trial Time:          1.82220", "Trial Time:          1.74894", "Trial Time:          1.80911", "Trial Time:          1.73638", "Trial Time:          1.82779", "Trial Time:          1.74668", "Trial Time:          1.82137", "Trial Time:          1.74869", "Trial Time:          1.82231", "Trial Time:          1.75301", "Average Time:        1.89204", "          Finished with result: success", "Main processes terminated with: code=exited, status=0/SUCCESS", "               Service runtime: 1min 18.631s", "             CPU time consumed: 1min 9.900s", "                   Memory peak: 556.2M (swap: 490.7M)"],
+   "before": {
+    "memory.events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0},
+     "full": {"avg10": 0.0, "avg60": 0.0, "avg300": 0.0, "total": 0}
+    },
+    "memory.peak": 4263936,
+    "memory.current": 4771840,
+    "memory.swap.current": 0,
+    "memory.zswap.current": 0,
+    "memory.high": "max",
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1617920, "file": 102400, "kernel": 2281472, "kernel_stack": 16384, "pagetables": 2043904, "sec_pagetables": 0, "percpu": 800, "sock": 0, "vmalloc": 0, "shmem": 40960, "zswap": 0, "zswapped": 0, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1478656, "active_anon": 4096, "inactive_file": 61440, "active_file": 0, "unevictable": 0, "slab_reclaimable": 44624, "slab_unreclaimable": 158088, "slab": 202712, "hugetlb": 0, "workingset_refault_anon": 0, "workingset_refault_file": 15, "workingset_activate_anon": 0, "workingset_activate_file": 0, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 0, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 0, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 0, "pgsteal": 0, "pswpin": 0, "pswpout": 0, "pgfault": 7758, "pgmajfault": 2, "pgactivate": 0, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 0, "zswpin": 0, "zswpout": 0, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "after": {
+    "memory.events": {"low": 0, "high": 1413, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0},
+    "memory.pressure": {
+     "some": {"avg10": 0.02, "avg60": 1.38, "avg300": 0.71, "total": 2772414},
+     "full": {"avg10": 0.02, "avg60": 1.38, "avg300": 0.71, "total": 2772414}
+    },
+    "memory.peak": 583270400,
+    "memory.current": 2965504,
+    "memory.swap.current": 258048,
+    "memory.zswap.current": 16548,
+    "memory.high": 614567936,
+    "memory.max": "max",
+    "memory.zswap.writeback": 0,
+    "memory.stat": {"anon": 1351680, "file": 53248, "kernel": 1691648, "kernel_stack": 16384, "pagetables": 1478656, "sec_pagetables": 0, "percpu": 960, "sock": 0, "vmalloc": 0, "shmem": 53248, "zswap": 267, "zswapped": 32768, "zswap_incomp": 0, "file_mapped": 0, "file_dirty": 0, "file_writeback": 0, "swapcached": 0, "anon_thp": 0, "file_thp": 0, "shmem_thp": 0, "inactive_anon": 1372160, "active_anon": 12288, "inactive_file": 0, "active_file": 0, "unevictable": 0, "slab_reclaimable": 28448, "slab_unreclaimable": 156720, "slab": 185168, "hugetlb": 0, "workingset_refault_anon": 125554, "workingset_refault_file": 67, "workingset_activate_anon": 155, "workingset_activate_file": 0, "workingset_restore_anon": 0, "workingset_restore_file": 0, "workingset_nodereclaim": 0, "pgdemote_kswapd": 0, "pgdemote_direct": 0, "pgdemote_khugepaged": 0, "pgdemote_proactive": 0, "pgsteal_kswapd": 0, "pgsteal_direct": 125772, "pgsteal_khugepaged": 0, "pgsteal_proactive": 0, "pgscan_kswapd": 0, "pgscan_direct": 409071, "pgscan_khugepaged": 0, "pgscan_proactive": 0, "pgrefill": 0, "pgpromote_success": 0, "pgscan": 409071, "pgsteal": 125772, "pswpin": 0, "pswpout": 0, "pgfault": 754107, "pgmajfault": 125560, "pgactivate": 7975, "pgdeactivate": 0, "pglazyfree": 0, "pglazyfreed": 0, "swpin_zero": 0, "swpout_zero": 2, "zswpin": 125554, "zswpout": 125703, "zswpwb": 0, "thp_fault_alloc": 0, "thp_collapse_alloc": 0, "thp_swpout": 0, "thp_swpout_fallback": 0, "numa_pages_migrated": 0, "numa_pte_updates": 0, "numa_hint_faults": 0}
+   },
+   "trace": null
+  }
+ ],
+ "controller": {
+  "policy": "combined",
+  "target": 10.0,
+  "calibration": "/home/rihab/Desktop/Ring4/results/pagerank/ctrl-calib-1t.csv",
+  "min_mib": 446,
+  "max_mib": 1114,
+  "extra": ["--step-mode", "proportional", "--ratio-down", "0.005", "--ratio-up", "0.03", "--low-fraction", "0.8", "--start-limit", "calib", "--cooldown", "0"]
+ },
+ "plan": {
+  "threads": [1],
+  "budgets": ["max"],
+  "repeats": 2,
+  "tracer": "off",
+  "seed": 42,
+  "limits_mib": {"max": null}
+ }
+}

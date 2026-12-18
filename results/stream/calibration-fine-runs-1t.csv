@@ -1,0 +1,7 @@
+config,repeat,req_per_s,p50_us,p95_us,p99_us,zswpin,zswpout,pswpin,pswpout,mean_ram_mib,json,decisions,seconds,psi_some,psi_full,threads,peak_mib
+infinity,1,0.08780646860256941,,,,0,0,0,0,,results/stream/raw/controller/ctrl-calib-fine-1t.json.gz,,11.389551468004356,0.0,0.0,1,513.25
+513.25M,1,0.08926865346790637,,,,0,0,0,0,,results/stream/raw/controller/ctrl-calib-fine-1t.json.gz,,11.20260555499408,0.0,0.0,1,513.24
+513M,1,0.002239501891531491,,,,4521116,4521637,0,0,,results/stream/raw/controller/ctrl-calib-fine-1t.json.gz,,446.52836684799695,80.39276284594914,80.39276284594914,1,513.49
+512.75M,1,0.002230068999434313,,,,4548043,4548758,0,0,,results/stream/raw/controller/ctrl-calib-fine-1t.json.gz,,448.41707897200104,80.4652177448686,80.4652177448686,1,513.24
+512.5M,1,0.002017827648913507,,,,5089443,5090267,0,0,,results/stream/raw/controller/ctrl-calib-fine-1t.json.gz,,495.5829258840022,80.89880806221336,80.89880806221336,1,512.97
+512.25M,1,0.0018527633660489736,,,,5587961,5588782,0,0,,results/stream/raw/controller/ctrl-calib-fine-1t.json.gz,,539.7349544460012,81.13857040248703,81.13857040248703,1,512.75

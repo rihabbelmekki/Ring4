@@ -1,37 +1,27 @@
 #!/bin/bash
-# run_memcached.sh - start memcached in its own cgroup, fill it, send requests
-# to it, and print the results with the memory numbers of the cgroup. No root
-# needed without TRACE=1: the user's systemd creates the cgroup. The client runs
-# outside it.
-#
-# Each run is also saved in runs/memcached/<date>_<time>.json. Git ignores
-# runs/: copy the runs used in the report to results/memcached/.
+# run_memcached.sh - one memcached run in its own cgroup: start it, fill it, send
+# requests, print the results. Saved in runs/memcached/<date>_<time>.json.
 #
 # Settings, for example: LIMIT=20M KEYS=200000 run_memcached.sh
-#   LIMIT           memory.high of memcached (default infinity: no limit)
-#   ITEM_MB         memcached -m, its own limit in MiB for items (default 1024)
-#   THREADS         memcached -t, server threads (default 1)
-#   HASHPOWER       memcached starts with a hash table of 2^HASHPOWER buckets
-#                   (default: the smallest, from 16, that never has to grow)
-#   SERVER_CPUS     CPUs of memcached (default 2,3)
-#   CLIENT_CPUS     CPUs of the client (default 1)
-#   KEYS            client -n, number of keys (default 100000)
-#   DATA_MB         size of all the keys and values in MiB, instead of KEYS:
-#                   the number of keys is computed from it and rounded down
-#   KEY_SIZE VALUE_SIZE MODE
-#                   client -k -v -m (default 30 200 high)
+#   LIMIT           memory.high (default infinity: no limit)
+#   ITEM_MB         memcached -m, its own limit for items in MiB (default 1024)
+#   THREADS         server threads (default 1)
+#   HASHPOWER       2^HASHPOWER hash buckets (default: enough to never grow)
+#   SERVER_CPUS CLIENT_CPUS   default 2,3 and 1
+#   KEYS            number of keys (default 100000), or DATA_MB: total size in MiB
+#   KEY_SIZE VALUE_SIZE MODE  client -k -v -m (default 30 200 high)
 #   CLIENT_THREADS SET_PERCENT SKEW DURATION
 #                   client -t -w -z -d (default 1 0 0.99 10)
-#   WARMUP          1: before run, send the same kind of requests without
-#                   counting them, until the LRU crawler has scanned the data
-#                   once (default 0). Use 1 for the results of the report
-#   SLICE           if set, the systemd slice (parent cgroup) that memcached's
-#                   cgroup is put in, for run_together.sh
-#   COPY_DIR        if set, a folder that also gets the start and end time of
-#                   the measurement (window.txt) and the tracer's full output
-#                   for it (trace_run.json), for run_together.sh
-#   TRACE           1: also run the zswap tracer, with sudo (default 0). It makes
-#                   one recording for fill and settling, and one for run
+#   WARMUP          1: warm up first (default 0; all our final runs use 1)
+#   TRACE           1: run the zswap tracer, needs sudo (default 0)
+# With the controller:
+#   POLICY          swap, psi or combined. It starts from LIMIT
+#   CTRL_INTERVAL CTRL_MIN CTRL_MAX   seconds, MiB, MiB (default 2 64 2048)
+#   CTRL_ARGS       other controller options, e.g. "--swap-low 800"
+#   CTRL_EARLY      1: start it before the warm-up (default 0)
+#   CTRL_SETTLE     seconds of requests before the measurement (default 0)
+# For run_together.sh: UNIT (service name), SLICE (parent cgroup), COPY_DIR
+# (folder that also gets the measurement times and the trace).
 
 LIMIT=${LIMIT:-infinity}
 ITEM_MB=${ITEM_MB:-1024}
@@ -49,8 +39,7 @@ if [ -n "$DATA_MB" ]; then
     KEYS=$((DATA_MB * 1024 * 1024 / PAIR_SIZE))
 fi
 KEYS=${KEYS:-100000}
-# memcached grows its hash table above 1.5 items per bucket. That visits every
-# item, so under a limit it loads many compressed pages and disturbs the run.
+# Growing the hash table visits every item, which would disturb the run.
 if [ -z "$HASHPOWER" ]; then
     HASHPOWER=16
     while [ $((2 * KEYS)) -gt $((3 * (1 << HASHPOWER))) ]; do
@@ -69,7 +58,7 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 CLIENT=$ROOT/workloads/memcached/memcached_client
 BT=$ROOT/tracer/bpftrace/zswaplat.bt
 PORT=11211
-UNIT=memcached-$$.service
+UNIT=${UNIT:-memcached-$$.service}
 TRACER_UNIT=    # set while the tracer runs
 SAMPLER=        # set while memory.current is recorded
 WORK=$(mktemp -d)
@@ -82,9 +71,8 @@ port_open() {
     (exec 3<> "/dev/tcp/127.0.0.1/$PORT") 2> /dev/null
 }
 
-# start_tracer NAME: record to $WORK/trace_NAME.json, wait until it is ready.
-# The tracer runs as a system service, so that stopping the service sends it
-# SIGINT (like Ctrl-C) and waits until it has written its results.
+# start_tracer NAME: record to $WORK/trace_NAME.json. As a service, stopping it
+# sends SIGINT (like Ctrl-C) and waits for its results.
 start_tracer() {
     local out=$WORK/trace_$1.json err=$WORK/trace_$1.err i
     [ "$TRACE" = 1 ] || return 0
@@ -109,8 +97,7 @@ stop_tracer() {
     TRACER_UNIT=
 }
 
-# save_memory NAME: copy the cgroup's files to $WORK/NAME, so that the printed
-# numbers and the JSON file come from the same reading
+# save_memory NAME: copy the cgroup's files to $WORK/NAME
 save_memory() {
     local f
     mkdir "$WORK/$1"
@@ -119,8 +106,7 @@ save_memory() {
     done
 }
 
-# The counters are cumulative: subtract "before_run" from "after_run". They
-# start at 0 with the cgroup, so "after_fill" covers fill and settling.
+# The counters are cumulative: subtract "before_run" from "after_run".
 show_memory() {
     echo "-- cgroup, $1:"
     echo "memory.current $(cat "$WORK/$1/memory.current")"
@@ -164,10 +150,9 @@ memcached_stat() {
     memcstat --servers="127.0.0.1:$PORT" | awk -v name="$1:" '$1 == name { print $2 }'
 }
 
-# warm_up: send requests until the LRU crawler has scanned the data once. Its
-# first scan starts about 65 s after memcached. It is a background scan that
-# loads compressed pages, and the next one starts about 125 s after it ends, so
-# the measurement fits between the two. The seeds differ from the one of run.
+# warm_up: send requests until memcached's background scan (the LRU crawler) has
+# finished. It loads compressed pages, and the next one starts about 125 s later,
+# so the measurement fits in between.
 warm_up() {
     local start=$SECONDS i checked running
     for i in $(seq 60); do
@@ -188,6 +173,7 @@ warm_up() {
 
 cleanup() {
     stop_sampler
+    [ -n "${CONTROLLER_PID:-}" ] && kill "$CONTROLLER_PID" 2> /dev/null
     stop_tracer
     systemctl --user stop "$UNIT" 2> /dev/null
     rm -rf "$WORK"
@@ -235,19 +221,61 @@ settle
 save_memory after_fill
 stop_tracer
 
+# start_controller PHASE: run the controller on memcached's cgroup.
+CTRL_INTERVAL=${CTRL_INTERVAL:-2}
+CTRL_SETTLE=${CTRL_SETTLE:-0}
+CTRL_EARLY=${CTRL_EARLY:-0}
+start_controller() {
+    [ -n "${POLICY:-}" ] && [ -z "${CONTROLLER_PID:-}" ] || return 0
+    local iterations=$(( DURATION / CTRL_INTERVAL + 1 ))
+    if [ "$CTRL_EARLY" = 1 ] || [ "$CTRL_SETTLE" -gt 0 ]; then iterations=0; fi
+    mkdir -p "$ROOT/runs/controller"
+    echo "== starting the controller (policy $POLICY, during $1)"
+    python3 "$ROOT/controller/controller.py" --cgroup "$CG" --apply \
+        --policy "$POLICY" --interval "$CTRL_INTERVAL" --iterations "$iterations" \
+        --min-high "${CTRL_MIN:-64}" --max-high "${CTRL_MAX:-2048}" ${CTRL_ARGS:-} \
+        --phase-file "$WORK/ctrl_phase" \
+        --output "$ROOT/runs/controller/decisions_${POLICY}_$(date +%Y%m%d_%H%M%S).csv" &
+    CONTROLLER_PID=$!
+}
+
+if [ "$CTRL_EARLY" = 1 ]; then
+    echo warmup > "$WORK/ctrl_phase"
+    start_controller warm-up
+fi
 if [ "$WARMUP" = 1 ]; then
     warm_up || exit 1
+fi
+if [ -n "${POLICY:-}" ] && [ "$CTRL_SETTLE" -gt 0 ]; then
+    echo settle > "$WORK/ctrl_phase"
+    start_controller settling
+    echo "== settling: $CTRL_SETTLE s of requests, not measured"
+    taskset -c "$CLIENT_CPUS" "$CLIENT" run "${DATA[@]}" "${REQUESTS[@]}" \
+        -d "$CTRL_SETTLE" > "$WORK/settle.txt" || exit 1
 fi
 
 start_tracer run || exit 1
 memcstat --servers="127.0.0.1:$PORT" > "$WORK/memcstat_before.txt"
 save_memory before_run
 start_sampler
+echo measure > "$WORK/ctrl_phase"
+if [ -n "${POLICY:-}" ]; then
+    echo "memory.high at the start of the measurement: $(cat "$CG/memory.high")"
+fi
+start_controller run
 run_start=$EPOCHREALTIME
 taskset -c "$CLIENT_CPUS" "$CLIENT" run "${DATA[@]}" "${REQUESTS[@]}" \
     -d "$DURATION" > "$WORK/run.txt" || exit 1
 run_end=$EPOCHREALTIME
 stop_sampler
+if [ -n "${CONTROLLER_PID:-}" ]; then
+    if [ "$CTRL_EARLY" = 1 ] || [ "$CTRL_SETTLE" -gt 0 ]; then
+        kill "$CONTROLLER_PID"
+    fi
+    wait "$CONTROLLER_PID" || exit 1
+    CONTROLLER_PID=
+    echo "Final memory.high: $(cat "$CG/memory.high")"
+fi
 save_memory after_run
 stop_tracer
 if [ -n "${COPY_DIR:-}" ]; then

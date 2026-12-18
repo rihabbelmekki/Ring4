@@ -1,0 +1,57 @@
+
+== 2026-12-13 00:12:44 night run of STREAM, commit c6035d5 Night scripts: calibrate at the report's DRAM limits (run_limits.sh)
+user@1000.service: oomd policy is already auto.
+vm.page-cluster is already 0.
+
+== 2026-12-13 00:12:44 1. calibration: no limit and 512 511 510 508 498 489 463 411 360 257 154 MiB, 3 repeats
+cc -O2 -Wall -Wextra -DSTREAM_ARRAY_SIZE=22369621 -DNTIMES=200 -fopenmp -o workloads/stream/stream workloads/stream/stream.c -lm
+workloads/stream/stream.c: In function ‘mysecond’:
+workloads/stream/stream.c:428:13: warning: variable ‘i’ set but not used [-Wunused-but-set-variable]
+  428 |         int i;
+      |             ^
+Results: /home/rania-cs-477/Labs/project/ring4/results/stream/raw/ctrl/ctrl-calib-1t.json
+zstd | 1 threads | max | trial 1 | tracer off | completed
+zstd | 1 threads | 512 MiB | trial 1 | tracer off | completed
+zstd | 1 threads | 511 MiB | trial 1 | tracer off | completed
+zstd | 1 threads | 510 MiB | trial 1 | tracer off | completed
+zstd | 1 threads | 508 MiB | trial 1 | tracer off | completed
+zstd | 1 threads | 498 MiB | trial 1 | tracer off | completed
+zstd | 1 threads | 489 MiB | trial 1 | tracer off | completed
+zstd | 1 threads | 463 MiB | trial 1 | tracer off | completed
+zstd | 1 threads | 411 MiB | trial 1 | tracer off | completed
+zstd | 1 threads | 360 MiB | trial 1 | tracer off | timeout
+zstd | 1 threads | 257 MiB | trial 1 | tracer off | timeout
+zstd | 1 threads | 154 MiB | trial 1 | tracer off | timeout
+zstd | 1 threads | 512 MiB | trial 2 | tracer off | completed
+zstd | 1 threads | 511 MiB | trial 2 | tracer off | completed
+zstd | 1 threads | 510 MiB | trial 2 | tracer off | completed
+zstd | 1 threads | 508 MiB | trial 2 | tracer off | completed
+zstd | 1 threads | 498 MiB | trial 2 | tracer off | completed
+zstd | 1 threads | 489 MiB | trial 2 | tracer off | completed
+zstd | 1 threads | 463 MiB | trial 2 | tracer off | completed
+zstd | 1 threads | 411 MiB | trial 2 | tracer off | completed
+Traceback (most recent call last):
+  File "/home/rania-cs-477/Labs/project/ring4/workloads/stream/benchmark.py", line 714, in <module>
+    main()
+    ~~~~^^
+  File "/home/rania-cs-477/Labs/project/ring4/workloads/stream/benchmark.py", line 468, in main
+    run_batch(args, parser)
+    ~~~~~~~~~^^^^^^^^^^^^^^
+  File "/home/rania-cs-477/Labs/project/ring4/workloads/stream/benchmark.py", line 535, in run_batch
+    run_configuration_groups(args, data, path)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "/home/rania-cs-477/Labs/project/ring4/workloads/stream/benchmark.py", line 692, in run_configuration_groups
+    trial_result = collect_trial(trial_command, args, data, memory_high, tracer_mode)
+  File "/home/rania-cs-477/Labs/project/ring4/workloads/stream/benchmark.py", line 616, in collect_trial
+    stream_result = subprocess.run(command, capture_output=True, text=True, check=False)
+  File "/usr/lib/python3.14/subprocess.py", line 557, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 1221, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 2153, in _communicate
+    ready = selector.select(timeout)
+  File "/usr/lib/python3.14/selectors.py", line 398, in select
+    fd_event_list = self._selector.poll(timeout)
+KeyboardInterrupt

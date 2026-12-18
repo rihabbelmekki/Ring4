@@ -1,3 +1,7 @@
+"""Read the memory files of a cgroup: pressure (PSI), current use and counters.
+
+Run on its own, it prints them for the current shell.
+"""
 from pathlib import Path
 
 
@@ -30,6 +34,18 @@ def read_memory_current(cgroup_path):
     return int(memory_file.read_text().strip())
 
 
+def read_memory_stat(cgroup_path):
+    """Read memory.stat counters for a cgroup."""
+    stat_file = Path(cgroup_path) / "memory.stat"
+    result = {}
+
+    for line in stat_file.read_text().splitlines():
+        key, value = line.split()
+        result[key] = int(value)
+
+    return result
+
+
 if __name__ == "__main__":
     relative_path = next(
         line.split("::", 1)[1]
@@ -43,21 +59,3 @@ if __name__ == "__main__":
 
     print("Memory PSI:", psi)
     print("Memory usage:", memory / (1024 ** 2), "MiB")
-
-
-def read_memory_stat(cgroup_path):
-    """Read memory.stat counters for a cgroup."""
-    stat_file = Path(cgroup_path) / "memory.stat"
-    result = {}
-
-    for line in stat_file.read_text().splitlines():
-        key, value = line.split()
-        result[key] = int(value)
-
-    return result
-
-
-def read_swap_current(cgroup_path):
-    """Read current swap usage in bytes."""
-    swap_file = Path(cgroup_path) / "memory.swap.current"
-    return int(swap_file.read_text().strip())

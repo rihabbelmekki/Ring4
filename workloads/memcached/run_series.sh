@@ -1,20 +1,12 @@
 #!/bin/bash
-# run_series.sh - run memcached with each memory limit several times, then print
-# a summary of the runs. Each run is a call to run_memcached.sh and is saved in
-# runs/memcached/ as usual. With TRACE=1 (the default) it needs sudo.
+# run_series.sh - run memcached several times with each limit, then print a summary.
 #
 # Settings, for example: THREADS=2 run_series.sh
-#   THREADS     memcached server threads (default 1)
-#   LIMITS      memory.high values, "none" for no limit (default "none 894M
-#               695M 497M": 90%, 70% and 50% of the 993.4 MiB footprint of one
-#               server thread without a limit, the same for every thread count)
-#   REPEATS     how many times each limit runs (default 3)
-#   TRACE       1 to run the tracer (default 1)
-# The other settings of run_memcached.sh can be set the same way. The defaults
-# below are the ones chosen for the report, for a VM with 12 CPUs: memcached
-# on CPUs 2-5 for every thread count, the client on CPUs 6-11, and CPUs 0-1
-# left for the system and the tracer. With 8 server threads, two threads share
-# each of memcached's CPUs.
+#   THREADS     server threads (default 1)
+#   LIMITS      memory.high values, "none" for no limit (default "none 894M 695M 497M")
+#   REPEATS     runs of each limit (default 3)
+#   TRACE       1: run the tracer, needs sudo (default 1)
+# and those of run_memcached.sh. The defaults are for a VM with 12 CPUs.
 
 export DATA_MB=${DATA_MB:-720}
 export ITEM_MB=${ITEM_MB:-2048}
@@ -51,8 +43,8 @@ if [ "$TRACE" = 1 ]; then
     KEEPER=$!
 fi
 
-# Each repeat starts the list of limits at a different place, so that a slow
-# drift of the machine does not always hit the same limit.
+# Each repeat starts at a different limit, so that a drift of the machine does not
+# always hit the same one.
 for repeat in $(seq "$REPEATS"); do
     for i in $(seq 0 $((${#LIMITS[@]} - 1))); do
         limit=${LIMITS[$(((i + repeat - 1) % ${#LIMITS[@]}))]}

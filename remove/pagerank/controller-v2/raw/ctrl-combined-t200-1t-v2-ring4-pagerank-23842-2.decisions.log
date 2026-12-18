@@ -1,0 +1,27 @@
+P3 controller started (ACTIVE, policy=combined)
+Cgroup: /sys/fs/cgroup/system.slice/ring4-pagerank-23842-2.service
+Initial limit: 555.0 MiB (from the calibration table)
+Steps: proportional, interval 6 s, PSI from total
+Mode: cliff (--mode auto; calibration steepness 1099 points of slowdown per 1% of memory)
+Target slowdown 200%: swap-low 13751, swap-high 15147 pages/s; psi-low 47.48, psi-high 52.12 %
+[1] PSI=n/a% | RAM=35.8 MiB | rate=n/a pages/s | hold: 555.0 -> 555.0 MiB
+[2] PSI=48.71% | RAM=554.9 MiB | rate=21249 pages/s | hold: 555.0 -> 555.0 MiB
+[3] PSI=3.56% | RAM=555.0 MiB | rate=11078 pages/s | hold: 555.0 -> 555.0 MiB
+[4] PSI=3.73% | RAM=555.0 MiB | rate=5839 pages/s | hold: 555.0 -> 555.0 MiB
+[5] PSI=3.59% | RAM=555.0 MiB | rate=3114 pages/s | hold: 555.0 -> 555.0 MiB
+[6] PSI=3.73% | RAM=555.0 MiB | rate=1695 pages/s | hold: 555.0 -> 555.0 MiB
+[7] PSI=3.23% | RAM=555.0 MiB | rate=991 pages/s | hold: 555.0 -> 555.0 MiB
+[8] PSI=3.65% | RAM=555.0 MiB | rate=762 pages/s | hold: 555.0 -> 555.0 MiB
+[9] PSI=3.17% | RAM=555.0 MiB | rate=578 pages/s | hold: 555.0 -> 555.0 MiB
+[10] PSI=4.02% | RAM=555.0 MiB | rate=536 pages/s | hold: 555.0 -> 555.0 MiB
+[11] PSI=3.36% | RAM=555.0 MiB | rate=404 pages/s | hold: 555.0 -> 555.0 MiB
+[12] PSI=3.72% | RAM=555.0 MiB | rate=330 pages/s | hold: 555.0 -> 555.0 MiB
+[13] PSI=2.53% | RAM=555.0 MiB | rate=305 pages/s | hold: 555.0 -> 555.0 MiB
+[14] PSI=2.56% | RAM=555.0 MiB | rate=253 pages/s | hold: 555.0 -> 555.0 MiB
+[15] PSI=3.20% | RAM=555.0 MiB | rate=251 pages/s | hold: 555.0 -> 555.0 MiB
+[16] PSI=32.41% | RAM=554.7 MiB | rate=5319 pages/s | hold: 555.0 -> 555.0 MiB
+[17] PSI=38.14% | RAM=555.0 MiB | rate=7880 pages/s | hold: 555.0 -> 555.0 MiB
+[18] PSI=41.07% | RAM=555.1 MiB | rate=9775 pages/s | hold: 555.0 -> 555.0 MiB
+[19] PSI=20.30% | RAM=555.0 MiB | rate=7409 pages/s | hold: 555.0 -> 555.0 MiB
+Stopped.
+Decisions saved to /home/rihab/Desktop/Ring4/results/pagerank/raw/ctrl/ctrl-combined-t200-1t-v2-ring4-pagerank-23842-2.decisions.csv
