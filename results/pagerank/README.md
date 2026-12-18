@@ -163,3 +163,15 @@ Set up the VM first ([docs/setup.md](../../docs/setup.md)). New runs go to `runs
 bash run_limits.sh pagerank                          # fixed limits
 bash workloads/pagerank/night_pagerank.sh            # calibration, then the controller
 ```
+
+To make the CSVs of this folder again from `raw/controller/`, from the top of the repository
+(`fixed-limits.txt` and the graphs: see [results/README.md](../README.md#make-everything-again-from-the-raw-data)):
+
+```bash
+R=results/pagerank; C=$R/raw/controller
+python3 -B controller/json_to_sweep.py --app pagerank --time median --out $R/calibration-runs-1t.csv $C/ctrl-calib-1t.json
+python3 -B controller/json_to_sweep.py --app pagerank --time mean --out $R/calibration-runs-mean-1t.csv $C/ctrl-calib-1t.json
+python3 -B controller/calibrate.py --baseline mean --out $R/calibration-1t.csv $R/calibration-runs-1t.csv
+python3 -B controller/json_to_sweep.py --app pagerank --time median --out $R/controller-1t.csv $C/ctrl-baseline-end-1t-v3.json $C/ctrl-{swap,psi,combined}-t*-1t-v3.json
+python3 -B controller/json_to_sweep.py --app pagerank --time mean --out $R/controller-mean-1t.csv $C/ctrl-baseline-end-1t-v3.json $C/ctrl-{swap,psi,combined}-t*-1t-v3.json
+```
